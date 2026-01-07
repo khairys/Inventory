@@ -45,19 +45,14 @@ class ItemReceivedController extends Controller
     public function getDetails($trxUid)
     {
         $user = Session::get('user');
+        $deptId = $user['DeptId'] ?? 14;
         
-        // Menggunakan SP_Gridutama_RMIN dengan @nGrid=0 untuk mendapatkan detail items
-        // Menggunakan parameter yang lebih luas untuk memastikan data ditemukan
-        
-        $deptId = $user['DeptId'] ?? 14; // Default ke 14 jika tidak ada
-        
-        // Gunakan range tahun yang lebar untuk memastikan data ditemukan
+        // Ambil semua detail items dengan range tanggal lebar
         $allDetails = collect(DB::select(
             'EXEC SP_Gridutama_RMIN @nGrid=?, @nModuleId=?, @cLocation=?, @nPeriode=?, @nDeptId=?, @nDateFrom=?, @nDateTo=?',
             [0, 83, 'SKI', 0, $deptId, '2020-01-01', '2030-12-31']
         ));
 
-        // Filter berdasarkan TRX_UID yang spesifik
         $details = $allDetails->filter(function($item) use ($trxUid) {
             return $item->TRX_UID === $trxUid;
         })->values();
@@ -91,18 +86,14 @@ class ItemReceivedController extends Controller
             });
         }
 
-        // Create new Spreadsheet
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
-        
-        // Set document properties
         $spreadsheet->getProperties()
             ->setCreator("Inventory System")
             ->setTitle("Material Received Report")
             ->setSubject("Material Received")
             ->setDescription("Material Received Report");
 
-        // Set header row
         $headers = ['Date', 'Doc Series', 'Doc No', 'Doc References', 'Dept From', 'Dept To', 'Operator', 'Status', 'Remarks'];
         $column = 'A';
         foreach ($headers as $header) {
@@ -110,7 +101,6 @@ class ItemReceivedController extends Controller
             $column++;
         }
 
-        // Style header row
         $headerStyle = [
             'font' => [
                 'bold' => true,
@@ -133,14 +123,10 @@ class ItemReceivedController extends Controller
             ]
         ];
         $sheet->getStyle('A1:I1')->applyFromArray($headerStyle);
-        
-        // Set header row height
         $sheet->getRowDimension(1)->setRowHeight(25);
 
-        // Fill data rows
         $row = 2;
         foreach ($receivedItems as $item) {
-            // Get department names
             $deptFrom = 'N/A';
             $deptTo = 'OFFICE';
             
@@ -154,7 +140,6 @@ class ItemReceivedController extends Controller
                 $deptTo = $dept->Department ?? 'OFFICE';
             }
             
-            // Status text
             $status = 'Unknown';
             if ($item->LastDocStatus == 1) {
                 $status = 'Draft';
@@ -177,7 +162,6 @@ class ItemReceivedController extends Controller
             $row++;
         }
 
-        // Apply borders to all data cells
         $lastRow = $row - 1;
         if ($lastRow > 1) {
             $dataStyle = [
@@ -193,7 +177,6 @@ class ItemReceivedController extends Controller
             ];
             $sheet->getStyle('A2:I' . $lastRow)->applyFromArray($dataStyle);
             
-            // Apply zebra stripes for better readability
             for ($i = 2; $i <= $lastRow; $i++) {
                 if ($i % 2 == 0) {
                     $sheet->getStyle('A' . $i . ':I' . $i)->getFill()
@@ -203,13 +186,11 @@ class ItemReceivedController extends Controller
             }
         }
 
-        // Auto-size columns
         foreach (range('A', 'I') as $col) {
             $sheet->getColumnDimension($col)->setAutoSize(true);
         }
 
-        // Set minimum column widths
-        $sheet->getColumnDimension('A')->setWidth(12); // Date
+        $sheet->getColumnDimension('A')->setWidth(12);
         $sheet->getColumnDimension('B')->setWidth(35); // Doc Series
         $sheet->getColumnDimension('C')->setWidth(15); // Doc No
         $sheet->getColumnDimension('D')->setWidth(18); // Doc References
@@ -222,10 +203,8 @@ class ItemReceivedController extends Controller
         // Generate filename
         $filename = 'Material_Received_' . date('Y-m-d_His') . '.xlsx';
 
-        // Create writer and output file
         $writer = new Xlsx($spreadsheet);
         
-        // Set headers for download
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         header('Content-Disposition: attachment;filename="' . $filename . '"');
         header('Cache-Control: max-age=0');

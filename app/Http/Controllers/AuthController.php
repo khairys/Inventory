@@ -32,8 +32,7 @@ class AuthController extends Controller
             if (!empty($result)) {
                 $user = $result[0];
 
-                // VALIDASI SESUAI DATABASE: Cek LogonStatus DAN PasswordStatus
-                // Stored Procedure SP_ZLoginAuthUser sudah return kedua status ini
+                // Cek username dan password dari stored procedure
                 if (isset($user->LogonStatus) && $user->LogonStatus === 'OK' && 
                     isset($user->PasswordStatus) && $user->PasswordStatus === 'OK') {
                     
@@ -56,7 +55,7 @@ class AuthController extends Controller
                         ->with('success', 'Login berhasil! Selamat datang, ' . $user->NamaUser);
                 }
 
-                // Error handling sesuai return value dari SP_ZLoginAuthUser
+                // Tampilkan pesan error yang spesifik
                 if (isset($user->LogonStatus) && $user->LogonStatus !== 'OK') {
                     return back()->withErrors(['email' => 'Username tidak ditemukan.'])->onlyInput('email');
                 }
@@ -64,8 +63,7 @@ class AuthController extends Controller
                 if (isset($user->PasswordStatus) && $user->PasswordStatus !== 'OK') {
                     return back()->withErrors(['email' => 'Password salah.'])->onlyInput('email');
                 }
-                
-                // Fallback jika status tidak sesuai
+
                 return back()->withErrors(['email' => 'Username atau password salah.'])->onlyInput('email');
             }
 
