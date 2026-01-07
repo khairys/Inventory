@@ -17,11 +17,25 @@
                 <p>Please enter your details to sign in.</p>
             </header>
 
+            @if (session('success'))
+                <div class="alert alert-success" style="background: #d4edda; color: #155724; padding: 12px; border-radius: 8px; margin-bottom: 16px;">
+                    {{ session('success') }}
+                </div>
+            @endif
+
+            @if ($errors->any())
+                <div class="alert alert-danger" style="background: #f8d7da; color: #721c24; padding: 12px; border-radius: 8px; margin-bottom: 16px;">
+                    @foreach ($errors->all() as $error)
+                        <p style="margin: 0;">{{ $error }}</p>
+                    @endforeach
+                </div>
+            @endif
+
             <form action="{{ route('login.post') }}" method="POST">
                 @csrf
                 <div class="input-group">
-                    <label for="email">Email Address</label>
-                    <input type="text" id="email" name="email" placeholder="Email" required>
+                    <label for="email">Username</label>
+                    <input type="text" id="email" name="email" placeholder="Username" value="{{ old('email') }}" required autocomplete="off">
                 </div>
 
                 <div class="input-group">

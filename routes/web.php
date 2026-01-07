@@ -1,36 +1,26 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
 
-// Landing page redirect to dashboard
 Route::get('/', function () {
     return redirect()->route('dashboard');
 });
 
-// Login Routes
-Route::get('/login', function () {
-    return view('auth.login');
-})->name('login');
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
 
-Route::post('/login', function () {
-    // TODO: Implement login logic
-    return redirect()->route('dashboard');
-})->name('login.post');
+Route::middleware(['user.session'])->group(function () {
+    Route::get('/dashboard', function () {
+        $user = session('user');
+        return view('pages.dashboard', compact('user'));
+    })->name('dashboard');
 
-Route::get('/logout', function () {
-    // TODO: Implement logout logic
-    return redirect()->route('login');
-})->name('logout');
+    Route::get('/material-issued', function () {
+        $user = session('user');
+        return view('pages.material-issued', compact('user'));
+    })->name('material-issued');
+});
 
-// Dashboard Route
-Route::get('/dashboard', function () {
-    return view('pages.dashboard');
-})->name('dashboard');
-
-// Material Issued Route
-Route::get('/material-issued', function () {
-    return view('pages.material-issued');
-})->name('material-issued');
-
-// Test Database Connection
 require __DIR__.'/test-db.php';
