@@ -188,7 +188,6 @@
                                 style="min-width: 150px;"
                             >
                         </div>
-                        </div>
                         
                         <!-- Department Dropdown -->
                         <div class="flex items-center gap-2">
