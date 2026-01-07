@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class RawMaterialController extends Controller
 {
@@ -72,10 +73,19 @@ class RawMaterialController extends Controller
             $department = $request->get('department', 'ALL');
             $period = date('Ym', strtotime($dateTo));
             
+            Log::info('Stock data request', [
+                'dateFrom' => $dateFrom,
+                'dateTo' => $dateTo,
+                'department' => $department,
+                'period' => $period
+            ]);
+            
             // Get stock monitoring data from SP
             $rawStocks = DB::select("EXEC SP_Gridutama_INV_sSUM ?, ?, ?", [
                 1, $period, 0
             ]);
+            
+            Log::info('Raw stocks count: ' . count($rawStocks));
             
             // Enrich with price information and calculate totals
             $stocks = collect($rawStocks)->map(function($stock) use ($dateFrom, $dateTo) {
@@ -115,16 +125,25 @@ class RawMaterialController extends Controller
             
             // Apply department filter if specified
             if ($department !== 'ALL') {
-                // Filter based on item's department assignment
-                $stocks = $stocks->filter(function($stock) use ($department) {
-                    // Get item's department from FA_ItemMasterData
-                    $itemDept = DB::selectOne(
-                        "SELECT DeptId FROM FA_ItemMasterData WHERE ItemCode = ?",
-                        [$stock->ItemCode]
-                    );
-                    return $itemDept && $itemDept->DeptId == $department;
+                // More efficient: single query to get all DeptIds first
+                $itemDepts = DB::select(
+                    "SELECT ItemCode, DeptId FROM FA_ItemMasterData WHERE DeptId = ?",
+                    [$department]
+                );
+                
+                $itemCodesInDept = collect($itemDepts)->pluck('ItemCode')->toArray();
+                
+                Log::info('Filtering by department', [
+                    'deptId' => $department,
+                    'itemsInDept' => count($itemCodesInDept)
+                ]);
+                
+                $stocks = $stocks->filter(function($stock) use ($itemCodesInDept) {
+                    return in_array($stock->ItemCode, $itemCodesInDept);
                 });
             }
+            
+            Log::info('Filtered stocks count: ' . $stocks->count());
             
             // Calculate totals
             $totals = [
@@ -143,9 +162,15 @@ class RawMaterialController extends Controller
             ]);
             
         } catch (\Exception $e) {
+            Log::error('Stock data error', [
+                'message' => $e->getMessage(),
+                'line' => $e->getLine(),
+                'file' => $e->getFile()
+            ]);
+            
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => 'Database error: ' . $e->getMessage()
             ], 500);
         }
     }

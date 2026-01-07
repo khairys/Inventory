@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Material Monitoring Stock - WMS Pro</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
     <link rel="stylesheet" href="{{ asset('css/material-issued.css') }}">
     <style>
@@ -14,17 +18,19 @@
             left: 0;
             right: 0;
             bottom: 0;
-            background: rgba(167, 171, 200, 0.95);
+            background: rgba(26, 31, 58, 0.95);
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             z-index: 1000;
             border-radius: 15px;
+            pointer-events: auto;
         }
         
         .loading-overlay.hidden {
             display: none;
+            pointer-events: none;
         }
         
         .spinner {
@@ -41,7 +47,7 @@
         }
         
         .loading-text {
-            color: #000000;
+            color: #fff;
             margin-top: 20px;
             font-size: 14px;
             animation: pulse 1.5s ease-in-out infinite;
@@ -102,6 +108,27 @@
             transform: translateY(-2px);
             box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
         }
+        
+        /* Ensure dropdowns and inputs are clickable */
+        .toolbar-container {
+            position: relative;
+            z-index: 100;
+        }
+        
+        .table-wrapper {
+            position: relative;
+        }
+        
+        select.input-white {
+            cursor: pointer;
+            position: relative;
+            z-index: 10;
+        }
+        
+        select.input-white:focus {
+            outline: 2px solid #00d4ff;
+            outline-offset: 2px;
+        }
     </style>
 </head>
 <body>
@@ -134,44 +161,80 @@
             </header>
 
             <section id="view-list" class="glass-panel full-height-card" style="position: relative;">
-                <!-- Loading Overlay -->
-                <div class="loading-overlay" id="loadingOverlay">
-                    <div class="spinner"></div>
-                    <div class="loading-text">Loading stock data...</div>
-                </div>
-
                 <!-- Error Message -->
-                <div class="error-message" id="errorMessage">
+                <div class="error-message" id="errorMessage" style="display: none;">
                     <strong>Error:</strong> <span id="errorText"></span>
                 </div>
 
-                <div class="toolbar-container" style="display: flex; gap: 15px; align-items: center; padding: 15px; flex-wrap: wrap;">
-                    <div style="display: flex; gap: 10px; align-items: center;">
-                        <label style="font-weight: 600; white-space: nowrap;">Position Stock --&gt; From Date</label>
-                        <input type="date" id="dateFrom" value="{{ $dateFrom }}" class="input-white" style="padding: 5px 10px;">
-                        <label style="font-weight: 600;">to</label>
-                        <input type="date" id="dateTo" value="{{ $dateTo }}" class="input-white" style="padding: 5px 10px;">
-                    </div>
-                    
-                    <div style="display: flex; gap: 10px; align-items: center;">
-                        <label style="font-weight: 600;">Department</label>
-                        <select id="department" class="input-white" style="padding: 5px 10px; min-width: 150px;">
-                            <option value="ALL" {{ $department == 'ALL' ? 'selected' : '' }}>ALL DEPARTMENT</option>
-                            @foreach($departments ?? [] as $dept)
-                                <option value="{{ $dept->Id }}" {{ $department == $dept->Id ? 'selected' : '' }}>
-                                    {{ $dept->Department }} ({{ $dept->Initial }})
-                                </option>
-                            @endforeach
-                        </select>
+                <!-- Filter Toolbar with Tailwind CSS -->
+                <div class="p-4 border-b" style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%) !important; border-color: rgba(59, 130, 246, 0.2) !important; position: relative; z-index: 999;">
+                    <div class="flex flex-wrap gap-4 items-center">
+                        <!-- Date Range -->
+                        <div class="flex items-center gap-2">
+                            <label class="text-gray-800 font-semibold whitespace-nowrap text-sm">Position Stock → From Date</label>
+                            <input 
+                                type="date" 
+                                id="dateFrom" 
+                                value="{{ $dateFrom }}" 
+                                class="px-3 py-2 bg-white text-gray-900 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent cursor-pointer"
+                                style="min-width: 150px;"
+                            >
+                            <label class="text-gray-800 font-semibold text-sm">to</label>
+                            <input 
+                                type="date" 
+                                id="dateTo" 
+                                value="{{ $dateTo }}" 
+                                class="px-3 py-2 bg-white text-gray-900 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent cursor-pointer"
+                                style="min-width: 150px;"
+                            >
+                        </div>
+                        </div>
+                        
+                        <!-- Department Dropdown -->
+                        <div class="flex items-center gap-2">
+                            <label class="text-gray-800 font-semibold text-sm">Department</label>
+                            <select 
+                                id="department" 
+                                class="px-3 py-2 bg-white text-gray-900 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent cursor-pointer"
+                                style="min-width: 200px;"
+                            >
+                                <option value="ALL" style="color: #111827;">ALL DEPARTMENT</option>
+                                @if(count($departments ?? []) > 0)
+                                    @foreach($departments as $dept)
+                                        <option value="{{ $dept->Id }}" {{ $department == $dept->Id ? 'selected' : '' }} style="color: #111827;">
+                                            {{ $dept->Department }} ({{ $dept->Initial }})
+                                        </option>
+                                    @endforeach
+                                @else
+                                    <option value="" disabled style="color: #6b7280;">No departments found</option>
+                                @endif
+                            </select>
+                        </div>
                     </div>
                 </div>
                 
-                <!-- Search Box -->
-                <div class="filter-group" style="padding: 10px 15px;">
-                    <div class="search-box">
-                        <input type="text" id="searchInput" placeholder="Enter text to search...">
-                        <button class="btn-sm" onclick="doSearch()">Find</button>
-                        <button class="btn-sm" onclick="clearSearch()">Clear</button>
+                <!-- Search Box with Tailwind -->
+                <div class="px-4 py-3" style="background: rgba(255, 255, 255, 0.5); border-bottom: 1px solid rgba(59, 130, 246, 0.2);">
+                    <div class="flex gap-3 items-center">
+                        <input 
+                            type="text" 
+                            id="searchInput" 
+                            placeholder="Search by Item Code, Name, Category..." 
+                            class="flex-1 px-4 py-2 bg-white text-gray-900 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-500"
+                            style="max-width: 400px;"
+                        >
+                        <button 
+                            onclick="doSearch()" 
+                            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-colors duration-200 cursor-pointer"
+                        >
+                            Find
+                        </button>
+                        <button 
+                            onclick="clearSearch()" 
+                            class="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white font-semibold rounded-lg transition-colors duration-200 cursor-pointer"
+                        >
+                            Clear
+                        </button>
                     </div>
                 </div>
 
@@ -181,7 +244,14 @@
                     </div>
                 @endif
 
-                <div class="table-responsive" style="max-height: calc(100vh - 350px); overflow-y: auto;">
+                <div class="table-wrapper" style="position: relative;">
+                    <!-- Loading Overlay - Only covers table area -->
+                    <div class="loading-overlay hidden" id="loadingOverlay">
+                        <div class="spinner"></div>
+                        <div class="loading-text">Loading stock data...</div>
+                    </div>
+                    
+                    <div class="table-responsive" style="max-height: calc(100vh - 350px); overflow-y: auto;">
                     <table class="data-table hover-table" style="font-size: 12px;">
                         <thead style="position: sticky; top: 0; background: #1a1f3a; z-index: 10;">
                             <tr>
@@ -206,18 +276,20 @@
                                 </td>
                             </tr>
                         </tbody>
-                        <tfoot style="background: #2a2f4a; font-weight: bold; position: sticky; bottom: 0;">
+                        <tfoot style="background: linear-gradient(135deg, #1e3a8a 0%, #6366f1 100%); font-weight: bold; position: sticky; bottom: 0; color: #ffffff;">
                             <tr>
-                                <td colspan="9" style="text-align: right; padding: 10px;">Grand Total:</td>
-                                <td style="text-align: right;" id="footerSubtotal">0.00</td>
-                                <td style="text-align: right;" id="footerPPN">0.00</td>
-                                <td style="text-align: right;" id="footerTotal">0.00</td>
+                                <td colspan="9" style="text-align: right; padding: 10px; color: #ffffff; font-weight: 700;">Grand Total:</td>
+                                <td style="text-align: right; color: #fbbf24; font-weight: 700;" id="footerSubtotal">0.00</td>
+                                <td style="text-align: right; color: #fbbf24; font-weight: 700;" id="footerPPN">0.00</td>
+                                <td style="text-align: right; color: #10b981; font-weight: 700; font-size: 1.1rem;" id="footerTotal">0.00</td>
                             </tr>
                         </tfoot>
                     </table>
-                </div>
-                <div class="panel-footer">
-                    <span id="entryCount">Showing 0 entries</span>
+                    </div>
+                    
+                    <div class="panel-footer">
+                        <span id="entryCount">Showing 0 entries</span>
+                    </div>
                 </div>
             </section>
 
@@ -233,13 +305,46 @@
         
         // Load data on page load
         document.addEventListener('DOMContentLoaded', function() {
+            console.log('Page loaded, initializing...');
+            
+            // Test if elements exist
+            const deptSelect = document.getElementById('department');
+            const dateFrom = document.getElementById('dateFrom');
+            const dateTo = document.getElementById('dateTo');
+            
+            console.log('Department select found:', deptSelect);
+            console.log('Department options count:', deptSelect ? deptSelect.options.length : 0);
+            
+            // Load initial data
             loadStockData();
             
-            // Auto-reload when date or department changes
-            document.getElementById('dateFrom').addEventListener('change', loadStockData);
-            document.getElementById('dateTo').addEventListener('change', loadStockData);
-            document.getElementById('department').addEventListener('change', loadStockData);
+            // Auto-reload when filters change
+            dateFrom.addEventListener('change', validateAndLoadData);
+            dateTo.addEventListener('change', validateAndLoadData);
+            deptSelect.addEventListener('change', loadStockData);
+            
+            console.log('Auto-reload event listeners registered');
         });
+        
+        // Validate date range and load data
+        function validateAndLoadData() {
+            const dateFrom = document.getElementById('dateFrom').value;
+            const dateTo = document.getElementById('dateTo').value;
+            
+            if (dateFrom && dateTo) {
+                const fromDate = new Date(dateFrom);
+                const toDate = new Date(dateTo);
+                
+                if (fromDate > toDate) {
+                    alert('Error: "From Date" tidak boleh lebih besar dari "To Date"');
+                    // Reset dateTo to dateFrom
+                    document.getElementById('dateTo').value = dateFrom;
+                    return;
+                }
+            }
+            
+            loadStockData();
+        }
         
         // Function to load stock data via AJAX
         function loadStockData() {
@@ -247,14 +352,23 @@
             const dateTo = document.getElementById('dateTo').value;
             const department = document.getElementById('department').value;
             
+            console.log('Loading data with filters:', { dateFrom, dateTo, department });
+            
             // Show loading overlay
             document.getElementById('loadingOverlay').classList.remove('hidden');
             document.getElementById('errorMessage').classList.remove('show');
             
             // Make AJAX request
             fetch(`{{ route('material-stock.data') }}?date_from=${dateFrom}&date_to=${dateTo}&department=${department}`)
-                .then(response => response.json())
+                .then(response => {
+                    console.log('Response status:', response.status);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
                 .then(data => {
+                    console.log('Data received:', data);
                     if (data.success) {
                         currentData = data.data;
                         renderTable(data.data);
@@ -262,10 +376,12 @@
                         updateHeaders(data.dateFrom, data.dateTo);
                         document.getElementById('entryCount').textContent = `Showing ${data.totals.count} entries`;
                     } else {
-                        showError(data.message);
+                        console.error('Server returned success:false', data.message);
+                        showError(data.message || 'Failed to load data');
                     }
                 })
                 .catch(error => {
+                    console.error('Fetch error:', error);
                     showError('Failed to load data: ' + error.message);
                 })
                 .finally(() => {
