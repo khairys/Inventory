@@ -13,14 +13,24 @@ class DashboardController extends Controller
 
         $pendingApprovals = collect(DB::select("
             SELECT TOP 10 
-                DocNo, 
-                TRX_Date, 
-                LastDocStatus,
-                Remarks,
-                CreatedDate
-            FROM INV_FGReceive 
-            WHERE LastDocStatus < 3
-            ORDER BY CreatedDate DESC
+                r.DocNo,
+                r.TRX_Date,
+                r.SeriesNum,
+                r.DocReff,
+                r.LastDocStatus,
+                r.DeptIdFrom,
+                r.DeptIdTo,
+                r.CreatedBy,
+                r.CreatedDate,
+                df.Department as DeptFrom,
+                dt.Department as DeptTo,
+                u.UserLogon as Operator
+            FROM INV_FGReceive r
+            LEFT JOIN HR_mOrganization df ON r.DeptIdFrom = df.Id
+            LEFT JOIN HR_mOrganization dt ON r.DeptIdTo = dt.Id
+            LEFT JOIN ZOPR u ON r.CreatedBy = u.UserId
+            WHERE r.LastDocStatus < 3
+            ORDER BY r.CreatedDate DESC
         "));
 
         $lowStockItems = collect(DB::select("
