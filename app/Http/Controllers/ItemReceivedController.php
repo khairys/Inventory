@@ -19,15 +19,6 @@ class ItemReceivedController extends Controller
         // Menghitung periode dalam format YYYYMM
         $periode = (int) date('Ym', strtotime($dateFrom));
         
-        // Parameter untuk SP_Gridutama_RMIN:
-        // @nGrid = 1 untuk master data (list dokumen)
-        // @nModuleId = 83 (Module ID untuk Material Receive)
-        // @cLocation = 'SKI' (Location code dari data)
-        // @nPeriode = periode dalam format YYYYMM
-        // @nDeptId = User's DeptId atau 0 untuk semua department
-        // @nDateFrom = tanggal awal
-        // @nDateTo = tanggal akhir
-        
         $deptId = $user['DeptId'] ?? 0;
         
         $receivedItems = collect(DB::select(
@@ -51,15 +42,18 @@ class ItemReceivedController extends Controller
         $user = Session::get('user');
         
         // Menggunakan SP_Gridutama_RMIN dengan @nGrid=0 untuk mendapatkan detail items
-        // Berdasarkan analisa SP, @nGrid=0 akan return detail items untuk TRX_UID tertentu
+        // Menggunakan parameter yang lebih luas untuk memastikan data ditemukan
         
-        $deptId = $user['DeptId'] ?? 0;
-        $periode = (int) date('Ym');
+        $deptId = $user['DeptId'] ?? 14; // Default ke 14 jika tidak ada
         
-        $details = collect(DB::select(
+        // Gunakan range tahun yang lebar untuk memastikan data ditemukan
+        $allDetails = collect(DB::select(
             'EXEC SP_Gridutama_RMIN @nGrid=?, @nModuleId=?, @cLocation=?, @nPeriode=?, @nDeptId=?, @nDateFrom=?, @nDateTo=?',
-            [0, 83, 'SKI', $periode, $deptId, date('Y-01-01'), date('Y-12-31')]
-        ))->filter(function($item) use ($trxUid) {
+            [0, 83, 'SKI', 0, $deptId, '2020-01-01', '2030-12-31']
+        ));
+
+        // Filter berdasarkan TRX_UID yang spesifik
+        $details = $allDetails->filter(function($item) use ($trxUid) {
             return $item->TRX_UID === $trxUid;
         })->values();
 
