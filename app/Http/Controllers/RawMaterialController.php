@@ -37,35 +37,59 @@ class RawMaterialController extends Controller
 
     /**
      * Display Material Stock Monitoring (Position Stock)
+     * Page loads immediately, data loaded via AJAX
      */
     public function stock(Request $request)
     {
         $user = session('user');
         $dateFrom = $request->get('date_from', date('Y-m-01'));
         $dateTo = $request->get('date_to', date('Y-m-d'));
-        $department = $request->get('department', 0);
-        $period = date('Ym', strtotime($dateTo)); // Period based on end date
+        $department = $request->get('department', 'ALL');
         
+        // Get department list from database
+        $departments = DB::select(
+            "SELECT Id, Department, Initial FROM HR_mOrganization WHERE Department IS NOT NULL ORDER BY Department"
+        );
+        
+        // Return view without loading heavy data initially
+        return view('pages.material-stock', [
+            'user' => $user,
+            'dateFrom' => $dateFrom,
+            'dateTo' => $dateTo,
+            'department' => $department,
+            'departments' => $departments
+        ]);
+    }
+
+    /**
+     * API endpoint untuk load stock data via AJAX
+     */
+    public function stockData(Request $request)
+    {
         try {
-            // Get stock monitoring data using SP_Gridutama_INV_sSUM
+            $dateFrom = $request->get('date_from', date('Y-m-01'));
+            $dateTo = $request->get('date_to', date('Y-m-d'));
+            $department = $request->get('department', 'ALL');
+            $period = date('Ym', strtotime($dateTo));
+            
+            // Get stock monitoring data from SP
             $rawStocks = DB::select("EXEC SP_Gridutama_INV_sSUM ?, ?, ?", [
-                1,          // @nGrid = 1 (Stock Summary)
-                $period,    // @nPeriod (YYYYMM format)
-                0           // @nFilterData
+                1, $period, 0
             ]);
             
             // Enrich with price information and calculate totals
             $stocks = collect($rawStocks)->map(function($stock) use ($dateFrom, $dateTo) {
-                // Get price from FA_ItemMasterData (BasePrice column, NOT StandardCost)
+                // Get price from FA_ItemMasterData
                 $priceData = DB::selectOne(
-                    "SELECT BasePrice, InvMinStock FROM FA_ItemMasterData WHERE ItemCode = ?",
+                    "SELECT BasePrice, InvMinStock, InvMaxStock FROM FA_ItemMasterData WHERE ItemCode = ?",
                     [$stock->ItemCode]
                 );
                 
-                $stock->ItemPrice = $priceData->BasePrice ?? 0;
+                $stock->BasePrice = $priceData->BasePrice ?? 0;
                 $stock->MinStock = $priceData->InvMinStock ?? 0;
+                $stock->MaxStock = $priceData->InvMaxStock ?? 0;
                 
-                // Get last PO information from INV_MR_IssuedDetail within date range
+                // Get last PO information from INV_MR_IssuedDetail
                 $lastPO = DB::selectOne(
                     "SELECT TOP 1 d.QtyOut 
                      FROM INV_MR_IssuedDetail d
@@ -76,42 +100,53 @@ class RawMaterialController extends Controller
                 );
                 $stock->LastPO = $lastPO->QtyOut ?? 0;
                 
-                // Calculate stock positions
-                $stock->EndUntil = $stock->OnhandStock; // Stock as of end date (OnhandStock)
-                $stock->EndFor = $stock->OnhandStock + $stock->OnPacking; // Total ending position
+                // Use existing column names from SP result
+                $stock->Unit = $stock->UnitStock ?? 'PCS';
+                $stock->EndUntil = $stock->OnhandStock ?? 0;  // Based on FROM date
+                $stock->EndFor = ($stock->OnhandStock ?? 0) + ($stock->OnPacking ?? 0);  // Based on TO date
                 
-                // Calculate financial values
-                $stock->Subtotal = $stock->EndFor * $stock->ItemPrice;
-                $stock->PPN = $stock->Subtotal * 0.11; // 11% VAT
+                // Calculate financial values based on BasePrice
+                $stock->Subtotal = $stock->EndFor * $stock->BasePrice;
+                $stock->PPN = $stock->Subtotal * 0.11;
                 $stock->Total = $stock->Subtotal + $stock->PPN;
                 
                 return $stock;
             });
             
             // Apply department filter if specified
-            if ($department > 0) {
+            if ($department !== 'ALL') {
+                // Filter based on item's department assignment
                 $stocks = $stocks->filter(function($stock) use ($department) {
-                    // Department filtering - customize based on actual dept mapping
-                    return true; // Show all for now
+                    // Get item's department from FA_ItemMasterData
+                    $itemDept = DB::selectOne(
+                        "SELECT DeptId FROM FA_ItemMasterData WHERE ItemCode = ?",
+                        [$stock->ItemCode]
+                    );
+                    return $itemDept && $itemDept->DeptId == $department;
                 });
             }
             
-            return view('pages.material-stock', [
-                'user' => $user,
-                'stocks' => $stocks->values()->all(),
+            // Calculate totals
+            $totals = [
+                'subtotal' => $stocks->sum('Subtotal'),
+                'ppn' => $stocks->sum('PPN'),
+                'total' => $stocks->sum('Total'),
+                'count' => $stocks->count()
+            ];
+            
+            return response()->json([
+                'success' => true,
+                'data' => $stocks->values()->all(),
+                'totals' => $totals,
                 'dateFrom' => $dateFrom,
-                'dateTo' => $dateTo,
-                'department' => $department
+                'dateTo' => $dateTo
             ]);
+            
         } catch (\Exception $e) {
-            return view('pages.material-stock', [
-                'user' => $user,
-                'stocks' => [],
-                'dateFrom' => $dateFrom,
-                'dateTo' => $dateTo,
-                'department' => $department,
-                'error' => $e->getMessage()
-            ]);
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], 500);
         }
     }
 
