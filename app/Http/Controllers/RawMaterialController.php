@@ -110,22 +110,32 @@ class RawMaterialController extends Controller
             
             // Apply department filter if specified
             if ($department !== 'ALL') {
-                // More efficient: single query to get all DeptIds first
-                $itemDepts = DB::select(
-                    "SELECT ItemCode, DeptId FROM FA_ItemMasterData WHERE DeptId = ?",
-                    [$department]
-                );
+                Log::info('Filtering by department', ['deptId' => $department]);
                 
-                $itemCodesInDept = collect($itemDepts)->pluck('ItemCode')->toArray();
+                // Get ItemCodes yang pernah di-issued dari/ke department ini
+                // Karena FA_ItemMasterData tidak punya DeptId, kita cari dari transaksi
+                $itemCodesInDept = DB::select("
+                    SELECT DISTINCT d.ItemCode 
+                    FROM INV_MR_Issued h
+                    INNER JOIN INV_MR_IssuedDetail d ON h.TRX_UID = d.TRX_UID
+                    WHERE h.DeptIdFrom = ? OR h.DeptIdTo = ?
+                ", [$department, $department]);
                 
-                Log::info('Filtering by department', [
-                    'deptId' => $department,
-                    'itemsInDept' => count($itemCodesInDept)
+                $itemCodes = collect($itemCodesInDept)->pluck('ItemCode')->toArray();
+                
+                Log::info('Items in department from transactions', [
+                    'count' => count($itemCodes),
+                    'sample' => array_slice($itemCodes, 0, 5)
                 ]);
                 
-                $stocks = $stocks->filter(function($stock) use ($itemCodesInDept) {
-                    return in_array($stock->ItemCode, $itemCodesInDept);
-                });
+                if (count($itemCodes) > 0) {
+                    $stocks = $stocks->filter(function($stock) use ($itemCodes) {
+                        return in_array($stock->ItemCode, $itemCodes);
+                    });
+                } else {
+                    // Jika tidak ada transaksi untuk department ini, return empty
+                    $stocks = collect([]);
+                }
             }
             
             Log::info('Filtered stocks count: ' . $stocks->count());
