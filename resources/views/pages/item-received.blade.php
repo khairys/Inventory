@@ -257,7 +257,7 @@
             const container = document.querySelector(`#detail-${trxUid} .detail-container`);
             
             try {
-                const response = await fetch(`/item-received/details/${trxUid}`, {
+                const response = await fetch(`/material-received/details/${trxUid}`, {
                     headers: {
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                         'Accept': 'application/json'
