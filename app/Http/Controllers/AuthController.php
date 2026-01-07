@@ -32,9 +32,11 @@ class AuthController extends Controller
             if (!empty($result)) {
                 $user = $result[0];
 
-                // Harus mengecek KEDUA LogonStatus DAN PasswordStatus
+                // VALIDASI SESUAI DATABASE: Cek LogonStatus DAN PasswordStatus
+                // Stored Procedure SP_ZLoginAuthUser sudah return kedua status ini
                 if (isset($user->LogonStatus) && $user->LogonStatus === 'OK' && 
                     isset($user->PasswordStatus) && $user->PasswordStatus === 'OK') {
+                    
                     Session::put('user', [
                         'UserId' => $user->UserId,
                         'UserLogon' => $username,
@@ -54,15 +56,17 @@ class AuthController extends Controller
                         ->with('success', 'Login berhasil! Selamat datang, ' . $user->NamaUser);
                 }
 
-                // Error messages yang lebih spesifik
-                $errorMsg = 'Username atau password salah.';
+                // Error handling sesuai return value dari SP_ZLoginAuthUser
                 if (isset($user->LogonStatus) && $user->LogonStatus !== 'OK') {
-                    $errorMsg = 'Username tidak ditemukan.';
-                } elseif (isset($user->PasswordStatus) && $user->PasswordStatus !== 'OK') {
-                    $errorMsg = 'Password salah.';
+                    return back()->withErrors(['email' => 'Username tidak ditemukan.'])->onlyInput('email');
                 }
-
-                return back()->withErrors(['email' => $errorMsg])->onlyInput('email');
+                
+                if (isset($user->PasswordStatus) && $user->PasswordStatus !== 'OK') {
+                    return back()->withErrors(['email' => 'Password salah.'])->onlyInput('email');
+                }
+                
+                // Fallback jika status tidak sesuai
+                return back()->withErrors(['email' => 'Username atau password salah.'])->onlyInput('email');
             }
 
             return back()->withErrors(['email' => 'Username atau password salah.'])->onlyInput('email');
