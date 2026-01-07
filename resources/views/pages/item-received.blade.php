@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Item Received - Inventory System</title>
+    <title>Material Received - WMS Pro</title>
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -18,9 +18,9 @@
             </div>
             <ul class="nav-links">
                 <li><a href="{{ route('dashboard') }}">Dashboard</a></li>
-                <li class="active"><a href="{{ route('item-received') }}">Item Received</a></li>
-                <li><a href="#">Raw Material Stock</a></li>
+                <li class="active"><a href="{{ route('material-received') }}">Material Received</a></li>
                 <li><a href="{{ route('material-issued') }}">Material Issued</a></li>
+                <li><a href="{{ route('material-stock') }}">Material Monitoring Stock</a></li>
                 <li class="mt-auto"><a href="{{ route('logout') }}" class="logout-btn">Logout</a></li>
             </ul>
         </nav>
@@ -44,7 +44,7 @@
                         <h4>Filter & Search</h4>
                     </div>
                     <div class="card-body">
-                        <form method="GET" action="{{ route('item-received') }}" class="filter-form">
+                        <form method="GET" action="{{ route('material-received') }}" class="filter-form">
                             <div class="form-row">
                                 <div class="form-group" style="flex: 2;">
                                     <label>Search Doc No / Ref</label>
