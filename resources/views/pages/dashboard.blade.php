@@ -17,7 +17,7 @@
             </div>
             <ul class="nav-links">
                 <li class="active"><a href="{{ route('dashboard') }}">Dashboard</a></li>
-                <li><a href="{{ route('raw-material.receive') }}">Item Received</a></li>
+                <li><a href="{{ route('item-received') }}">Item Received</a></li>
                 <li><a href="{{ route('raw-material.stock') }}">Raw Material Stock</a></li>
                 <li><a href="{{ route('material-issued') }}">Material Issued</a></li>
                 <li class="mt-auto"><a href="{{ route('logout') }}" class="logout-btn">Logout</a></li>
@@ -47,31 +47,37 @@
                         <table class="data-table">
                             <thead>
                                 <tr>
-                                    <th>Doc No</th>
                                     <th>Date</th>
+                                    <th>Doc No</th>
+                                    <th>Ref Number</th>
+                                    <th>Dept From</th>
+                                    <th>Dept To</th>
+                                    <th>Operator</th>
                                     <th>Status</th>
-                                    <th>Remarks</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @forelse($pendingApprovals as $doc)
                                 <tr>
+                                    <td>{{ date('d/m/Y', strtotime($doc->TRX_Date)) }}</td>
                                     <td>{{ $doc->DocNo }}</td>
-                                    <td>{{ date('d M', strtotime($doc->TRX_Date)) }}</td>
+                                    <td>{{ $doc->DocReff }}</td>
+                                    <td>{{ $doc->DeptFrom ?? 'N/A' }}</td>
+                                    <td>{{ $doc->DeptTo ?? 'N/A' }}</td>
+                                    <td>{{ $doc->Operator ?? 'N/A' }}</td>
                                     <td>
                                         @if($doc->LastDocStatus == 1)
                                             <span class="status-dot orange"></span> Draft
                                         @elseif($doc->LastDocStatus == 2)
-                                            <span class="status-dot orange"></span> Pending
+                                            <span class="status-dot orange"></span> Dept Verified
                                         @else
                                             <span class="status-dot green"></span> Approved
                                         @endif
                                     </td>
-                                    <td>{{ Str::limit($doc->Remarks, 20) }}</td>
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="4" style="text-align: center;">No pending approvals</td>
+                                    <td colspan="7" style="text-align: center;">No pending approvals</td>
                                 </tr>
                                 @endforelse
                             </tbody>
