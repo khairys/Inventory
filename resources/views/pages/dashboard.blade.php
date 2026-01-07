@@ -40,7 +40,7 @@
                 
                 <section class="card glass-panel area-approval">
                     <div class="card-header">
-                        <h4>Approval List Dokumen IN</h4>
+                        <h4>Approval List Dokumen</h4>
                         <span class="badge warning">{{ count($pendingApprovals) }} Pending</span>
                     </div>
                     <div class="card-body scrollable">
