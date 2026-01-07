@@ -17,8 +17,8 @@
             </div>
             <ul class="nav-links">
                 <li><a href="{{ route('dashboard') }}">Dashboard</a></li>
-                <li><a href="#">Item Received</a></li>
-                <li><a href="#">Raw Material Stock</a></li>
+                <li><a href="{{ route('raw-material.receive') }}">Item Received</a></li>
+                <li><a href="{{ route('raw-material.stock') }}">Raw Material Stock</a></li>
                 <li class="active"><a href="{{ route('material-issued') }}">Material Issued</a></li>
                 <li class="mt-auto"><a href="{{ route('logout') }}" class="logout-btn">Logout</a></li>
             </ul>
