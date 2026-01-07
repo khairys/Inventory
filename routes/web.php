@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\RawMaterialController;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -17,10 +18,15 @@ Route::middleware(['user.session'])->group(function () {
         return view('pages.dashboard', compact('user'));
     })->name('dashboard');
 
+    // Raw Material Routes (following webExecution pattern)
+    Route::get('/raw-material/receive', [RawMaterialController::class, 'receive'])->name('raw-material.receive');
+    Route::get('/raw-material/issued', [RawMaterialController::class, 'issued'])->name('raw-material.stock');
+    Route::get('/raw-material/{docNo}', [RawMaterialController::class, 'show'])->name('raw-material.show');
+    Route::get('/raw-material/export', [RawMaterialController::class, 'export'])->name('raw-material.export');
+
+    // Material Issued (Finished Goods)
     Route::get('/material-issued', function () {
         $user = session('user');
         return view('pages.material-issued', compact('user'));
     })->name('material-issued');
 });
-
-require __DIR__.'/test-db.php';
