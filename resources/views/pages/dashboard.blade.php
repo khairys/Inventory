@@ -29,10 +29,10 @@
             <header class="top-header glass-panel">
                 <div class="header-title">
                     <h3>Overview</h3>
-                    <p>Welcome back, {{ Auth::user()->name ?? 'Axel' }} (On-Site Manager)</p>
+                    <p>Welcome back, {{ $user['NamaUser'] ?? 'User' }} ({{ $user['DeptName'] ?? 'Department' }})</p>
                 </div>
                 <div class="user-profile">
-                    <div class="avatar">{{ substr(Auth::user()->name ?? 'AX', 0, 2) }}</div>
+                    <div class="avatar">{{ strtoupper(substr($user['NamaUser'] ?? 'US', 0, 2)) }}</div>
                 </div>
             </header>
 
@@ -41,37 +41,39 @@
                 <section class="card glass-panel area-approval">
                     <div class="card-header">
                         <h4>Approval List Dokumen IN</h4>
-                        <span class="badge warning">3 Pending</span>
+                        <span class="badge warning">{{ count($pendingApprovals) }} Pending</span>
                     </div>
                     <div class="card-body scrollable">
                         <table class="data-table">
                             <thead>
                                 <tr>
-                                    <th>Doc ID</th>
+                                    <th>Doc No</th>
                                     <th>Date</th>
                                     <th>Status</th>
-                                    <th>Action</th>
+                                    <th>Remarks</th>
                                 </tr>
                             </thead>
                             <tbody>
+                                @forelse($pendingApprovals as $doc)
                                 <tr>
-                                    <td>#IN-001</td>
-                                    <td>06 Jan</td>
-                                    <td><span class="status-dot orange"></span> Pending</td>
-                                    <td><button class="btn-sm">Check</button></td>
+                                    <td>{{ $doc->DocNo }}</td>
+                                    <td>{{ date('d M', strtotime($doc->TRX_Date)) }}</td>
+                                    <td>
+                                        @if($doc->LastDocStatus == 1)
+                                            <span class="status-dot orange"></span> Draft
+                                        @elseif($doc->LastDocStatus == 2)
+                                            <span class="status-dot orange"></span> Pending
+                                        @else
+                                            <span class="status-dot green"></span> Approved
+                                        @endif
+                                    </td>
+                                    <td>{{ Str::limit($doc->Remarks, 20) }}</td>
                                 </tr>
+                                @empty
                                 <tr>
-                                    <td>#IN-002</td>
-                                    <td>05 Jan</td>
-                                    <td><span class="status-dot orange"></span> Pending</td>
-                                    <td><button class="btn-sm">Check</button></td>
+                                    <td colspan="4" style="text-align: center;">No pending approvals</td>
                                 </tr>
-                                <tr>
-                                    <td>#IN-003</td>
-                                    <td>04 Jan</td>
-                                    <td><span class="status-dot red"></span> Urgent</td>
-                                    <td><button class="btn-sm">Check</button></td>
-                                </tr>
+                                @endforelse
                             </tbody>
                         </table>
                     </div>
@@ -84,27 +86,21 @@
                     </div>
                     <div class="card-body">
                         <ul class="stock-list">
+                            @forelse($lowStockItems as $item)
                             <li>
                                 <div class="item-info">
-                                    <span class="item-name">Safety Helmet YL</span>
-                                    <span class="item-sku">SKU-992</span>
+                                    <span class="item-name">{{ $item->ItemName ?? 'Unknown Item' }}</span>
+                                    <span class="item-sku">{{ $item->ItemCode }}</span>
                                 </div>
-                                <div class="item-qty red-text">Qty: 2</div>
-                            </li>
-                            <li>
-                                <div class="item-info">
-                                    <span class="item-name">Gloves Rubber M</span>
-                                    <span class="item-sku">SKU-102</span>
+                                <div class="item-qty {{ $item->EndingStock < 5 ? 'red-text' : 'orange-text' }}">
+                                    Qty: {{ number_format($item->EndingStock, 0) }}
                                 </div>
-                                <div class="item-qty orange-text">Qty: 5</div>
                             </li>
-                            <li>
-                                <div class="item-info">
-                                    <span class="item-name">Hydraulic Oil 5L</span>
-                                    <span class="item-sku">OIL-550</span>
-                                </div>
-                                <div class="item-qty orange-text">Qty: 4</div>
+                            @empty
+                            <li style="text-align: center; padding: 20px;">
+                                <span class="item-name">No low stock items</span>
                             </li>
+                            @endforelse
                         </ul>
                     </div>
                 </section>
@@ -115,35 +111,24 @@
                     </div>
                     <div class="card-body">
                         <div class="bar-chart">
+                            @php
+                                $maxQty = $mostIssuedItems->isNotEmpty() ? $mostIssuedItems->first()->TotalQty : 1;
+                            @endphp
+                            @forelse($mostIssuedItems as $item)
                             <div class="bar-group">
                                 <div class="bar-label">
-                                    <span>Cement 50kg</span>
-                                    <span>850 pcs</span>
+                                    <span>{{ Str::limit($item->ItemName ?? $item->ItemCode, 20) }}</span>
+                                    <span>{{ number_format($item->TotalQty, 0) }} pcs</span>
                                 </div>
                                 <div class="bar-track">
-                                    <div class="bar-fill" style="width: 85%;"></div>
+                                    <div class="bar-fill" style="width: {{ ($item->TotalQty / $maxQty) * 100 }}%;"></div>
                                 </div>
                             </div>
-                            
-                            <div class="bar-group">
-                                <div class="bar-label">
-                                    <span>Steel Rod 10mm</span>
-                                    <span>650 pcs</span>
-                                </div>
-                                <div class="bar-track">
-                                    <div class="bar-fill" style="width: 65%;"></div>
-                                </div>
+                            @empty
+                            <div style="text-align: center; padding: 20px;">
+                                <span>No data for this month</span>
                             </div>
-                            
-                            <div class="bar-group">
-                                <div class="bar-label">
-                                    <span>Bricks Red</span>
-                                    <span>450 pcs</span>
-                                </div>
-                                <div class="bar-track">
-                                    <div class="bar-fill" style="width: 45%;"></div>
-                                </div>
-                            </div>
+                            @endforelse
                         </div>
                     </div>
                 </section>
