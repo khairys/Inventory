@@ -165,6 +165,11 @@
                 <div class="error-message" id="errorMessage" style="display: none;">
                     <strong>Error:</strong> <span id="errorText"></span>
                 </div>
+                
+                <!-- Filter Info Message -->
+                <div id="filterInfoMessage" style="display: none; padding: 15px; margin: 15px; background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%); border-left: 4px solid #3b82f6; border-radius: 8px; color: #1e40af;">
+                    <strong>ℹ️ Info Filter:</strong> <span id="filterInfoText"></span>
+                </div>
 
                 <!-- Filter Toolbar with Tailwind CSS -->
                 <div class="p-4 border-b" style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%) !important; border-color: rgba(59, 130, 246, 0.2) !important; position: relative; z-index: 999;">
@@ -374,6 +379,16 @@
                         updateTotals(data.totals);
                         updateHeaders(data.dateFrom, data.dateTo);
                         document.getElementById('entryCount').textContent = `Showing ${data.totals.count} entries`;
+                        
+                        // Show filter info if exists
+                        const filterInfo = document.getElementById('filterInfoMessage');
+                        const filterInfoText = document.getElementById('filterInfoText');
+                        if (data.filterInfo && data.filterInfo.message) {
+                            filterInfoText.textContent = data.filterInfo.message;
+                            filterInfo.style.display = 'block';
+                        } else {
+                            filterInfo.style.display = 'none';
+                        }
                     } else {
                         console.error('Server returned success:false', data.message);
                         showError(data.message || 'Failed to load data');

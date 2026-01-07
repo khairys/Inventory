@@ -124,6 +124,9 @@ class RawMaterialController extends Controller
             });
             
             // Apply department filter if specified
+            $itemsWithoutTransaction = 0;
+            $totalBeforeFilter = $stocks->count();
+            
             if ($department !== 'ALL') {
                 Log::info('Filtering by department', ['deptId' => $department]);
                 
@@ -144,11 +147,18 @@ class RawMaterialController extends Controller
                 ]);
                 
                 if (count($itemCodes) > 0) {
+                    // Hitung items yang akan di-exclude (tidak punya transaksi)
+                    $itemsWithoutTransaction = $stocks->filter(function($stock) use ($itemCodes) {
+                        return !in_array($stock->ItemCode, $itemCodes);
+                    })->count();
+                    
+                    // Filter hanya items yang ada transaksinya
                     $stocks = $stocks->filter(function($stock) use ($itemCodes) {
                         return in_array($stock->ItemCode, $itemCodes);
                     });
                 } else {
-                    // Jika tidak ada transaksi untuk department ini, return empty
+                    // Jika tidak ada transaksi untuk department ini
+                    $itemsWithoutTransaction = $totalBeforeFilter;
                     $stocks = collect([]);
                 }
             }
@@ -163,13 +173,24 @@ class RawMaterialController extends Controller
                 'count' => $stocks->count()
             ];
             
-            return response()->json([
+            // Prepare response with filter info
+            $response = [
                 'success' => true,
                 'data' => $stocks->values()->all(),
                 'totals' => $totals,
                 'dateFrom' => $dateFrom,
                 'dateTo' => $dateTo
-            ]);
+            ];
+            
+            // Add filter info if department filtered
+            if ($department !== 'ALL' && $itemsWithoutTransaction > 0) {
+                $response['filterInfo'] = [
+                    'itemsExcluded' => $itemsWithoutTransaction,
+                    'message' => "$itemsWithoutTransaction item(s) tidak ditampilkan (tidak ada transaksi issued untuk department ini)"
+                ];
+            }
+            
+            return response()->json($response);
             
         } catch (\Exception $e) {
             Log::error('Stock data error', [
