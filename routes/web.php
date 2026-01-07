@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\RawMaterialController;
+use App\Http\Controllers\MaterialIssuedController;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -16,15 +17,14 @@ Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::middleware(['user.session'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Raw Material Routes (following webExecution pattern)
-    Route::get('/raw-material/receive', [RawMaterialController::class, 'receive'])->name('raw-material.receive');
-    Route::get('/raw-material/issued', [RawMaterialController::class, 'issued'])->name('raw-material.stock');
-    Route::get('/raw-material/{docNo}', [RawMaterialController::class, 'show'])->name('raw-material.show');
-    Route::get('/raw-material/export', [RawMaterialController::class, 'export'])->name('raw-material.export');
-
-    // Material Issued (Finished Goods)
-    Route::get('/material-issued', function () {
-        $user = session('user');
-        return view('pages.material-issued', compact('user'));
-    })->name('material-issued');
+    // Material Received (RMIN) - Raw Material IN
+    Route::get('/material-received', [RawMaterialController::class, 'receive'])->name('material-received');
+    
+    // Material Issued (RMOUT) - Raw Material OUT
+    Route::get('/material-issued', [MaterialIssuedController::class, 'index'])->name('material-issued');
+    Route::get('/material-issued/{docNo}', [MaterialIssuedController::class, 'show'])->name('material-issued.show');
+    Route::get('/material-issued/export', [MaterialIssuedController::class, 'export'])->name('material-issued.export');
+    
+    // Material Monitoring Stock
+    Route::get('/material-stock', [RawMaterialController::class, 'stock'])->name('material-stock');
 });

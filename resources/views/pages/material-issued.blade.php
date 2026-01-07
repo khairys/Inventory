@@ -17,9 +17,9 @@
             </div>
             <ul class="nav-links">
                 <li><a href="{{ route('dashboard') }}">Dashboard</a></li>
-                <li><a href="{{ route('raw-material.receive') }}">Item Received</a></li>
-                <li><a href="{{ route('raw-material.stock') }}">Raw Material Stock</a></li>
+                <li><a href="{{ route('material-received') }}">Material Received</a></li>
                 <li class="active"><a href="{{ route('material-issued') }}">Material Issued</a></li>
+                <li><a href="{{ route('material-stock') }}">Material Monitoring Stock</a></li>
                 <li class="mt-auto"><a href="{{ route('logout') }}" class="logout-btn">Logout</a></li>
             </ul>
         </nav>
@@ -29,17 +29,17 @@
             <header class="top-header glass-panel">
                 <div class="header-title">
                     <h3>Material Issued</h3>
-                    <p>Manage outgoing items and delivery documents</p>
+                    <p>Pengeluaran Bahan Baku (RMOUT)</p>
                 </div>
                 <div class="user-profile">
-                    <div class="avatar">{{ substr(Auth::user()->name ?? 'AX', 0, 2) }}</div>
+                    <div class="avatar">{{ substr($user->UserLogon ?? 'AX', 0, 2) }}</div>
                 </div>
             </header>
 
             <section id="view-list" class="glass-panel full-height-card">
                 <div class="toolbar-container">
                     <div class="action-buttons">
-                        <button class="btn-tool"><span class="icon">↻</span> Refresh</button>
+                        <button class="btn-tool" onclick="location.reload()"><span class="icon">↻</span> Refresh</button>
                         <button class="btn-tool primary-tool" onclick="openDetail()"><span class="icon">+</span> New</button>
                         <button class="btn-tool" disabled><span class="icon">✎</span> Edit</button>
                         <button class="btn-tool" disabled><span class="icon">💾</span> Save</button>
@@ -50,32 +50,75 @@
 
                     <div class="filter-group">
                         <div class="search-box">
-                            <input type="text" placeholder="Search Doc No...">
-                            <button class="btn-sm">Find</button>
+                            <input type="text" id="searchInput" placeholder="Search Doc No...">
+                            <button class="btn-sm" onclick="doSearch()">Find</button>
                         </div>
                     </div>
                 </div>
+
+                @if(isset($error))
+                    <div style="padding: 20px; color: #ff6b6b; background: rgba(255,107,107,0.1); border-radius: 8px; margin: 20px;">
+                        <strong>Error:</strong> {{ $error }}
+                    </div>
+                @endif
 
                 <div class="table-responsive">
                     <table class="data-table hover-table">
                         <thead>
                             <tr>
-                                <th style="width: 40px;">*</th> <th>Date</th><th>Document Series</th><th>Doc No</th><th>Dept From</th><th>Dept To</th><th>Status</th>
+                                <th style="width: 40px;">*</th>
+                                <th>Date</th>
+                                <th>Document Series</th>
+                                <th>Doc No</th>
+                                <th>Reff No</th>
+                                <th>Dept From</th>
+                                <th>Dept To</th>
+                                <th>Vehicle No</th>
+                                <th>Driver</th>
+                                <th>Ship To</th>
+                                <th>Location</th>
+                                <th>Remark</th>
+                                <th>Status</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr onclick="openDetail('SJ.XII.25-0024')">
+                            @forelse($documents as $doc)
+                            <tr onclick="openDetail('{{ $doc->DocNo }}')" style="cursor: pointer;">
                                 <td><input type="checkbox" onclick="event.stopPropagation()"></td>
-                                <td>18/12/2025</td><td>Pengeluaran Barang</td><td><span class="highlight-text">SJ.XII.25-0024</span></td><td>OFFICE</td><td>PROYEK</td><td><span class="badge success">Open Data</span></td>
+                                <td>{{ date('d/m/Y', strtotime($doc->TRX_Date)) }}</td>
+                                <td>{{ $doc->DocSeriesName }}</td>
+                                <td><span class="highlight-text">{{ $doc->DocNo }}</span></td>
+                                <td>{{ $doc->ReffNo ?? '-' }}</td>
+                                <td>{{ $doc->DeptFrom ?? '-' }}</td>
+                                <td>{{ $doc->DeptTo ?? '-' }}</td>
+                                <td>{{ $doc->VehicleNo ?? '-' }}</td>
+                                <td>{{ $doc->DriverName ?? '-' }}</td>
+                                <td>{{ $doc->ShipTo ?? '-' }}</td>
+                                <td>{{ $doc->Location ?? '-' }}</td>
+                                <td>{{ $doc->Remarks ?? '-' }}</td>
+                                <td>
+                                    @if($doc->DataStatus == 'Open Data')
+                                        <span class="badge success">{{ $doc->DataStatus }}</span>
+                                    @elseif($doc->DataStatus == 'Draft')
+                                        <span class="badge warning">{{ $doc->DataStatus }}</span>
+                                    @else
+                                        <span class="badge">{{ $doc->DataStatus }}</span>
+                                    @endif
+                                </td>
                             </tr>
-                             <tr onclick="openDetail('SJ.XII.25-0025')">
-                                <td><input type="checkbox" onclick="event.stopPropagation()"></td>
-                                <td>19/12/2025</td><td>Pengeluaran Barang</td><td><span class="highlight-text">SJ.XII.25-0025</span></td><td>WAREHOUSE</td><td>PROYEK</td><td><span class="badge warning">Draft</span></td>
+                            @empty
+                            <tr>
+                                <td colspan="13" style="text-align: center; padding: 30px; color: #888;">
+                                    No data available
+                                </td>
                             </tr>
+                            @endforelse
                         </tbody>
                     </table>
                 </div>
-                <div class="panel-footer"><span>Showing 1 to 2 of 2 entries</span></div>
+                <div class="panel-footer">
+                    <span>Showing {{ count($documents ?? []) }} entries</span>
+                </div>
             </section>
 
             <!-- DETAIL VIEW -->
