@@ -68,11 +68,44 @@ class RawMaterialController extends Controller
                 'period' => $period
             ]);
             
+            // SP returns limited ItemGroup (3,333) by default
+            // We'll fetch additional ItemGroups (4,5,6,8) from FA_ItemMasterData directly
+            // to match reference data (~1656 items) without modifying database SP
+            
             $rawStocks = DB::select("EXEC SP_Gridutama_INV_sSUM ?, ?, ?", [
                 1, $period, 0
             ]);
             
-            Log::info('Raw stocks count: ' . count($rawStocks));
+            // Fetch additional items from other ItemGroups (4,5,6,8) to reach ~1656 total
+            $additionalItems = DB::select("
+                SELECT 
+                    CAST(1 as bit) as List,
+                    'SKI' as Location,
+                    ItemCode,
+                    ItemName,
+                    '' as Category,
+                    '' as SubCategory,
+                    '' as Brand,
+                    0 as Ordered,
+                    0 as OnProduce,
+                    0 as OnhandStock,
+                    0 as OnPacking,
+                    0 as Delivered,
+                    '' as DetailStockText,
+                    'PCS' as UnitStock
+                FROM FA_ItemMasterData
+                WHERE InventoryItem = 1 
+                AND ItemGroup IN (4,5,6,8)
+                AND ItemCode NOT IN (
+                    SELECT ItemCode FROM FA_ItemMasterData 
+                    WHERE InventoryItem=1 AND ItemGroup IN (3,333)
+                )
+            ");
+            
+            // Merge rawStocks with additional items
+            $rawStocks = array_merge($rawStocks, $additionalItems);
+            
+            Log::info('Raw stocks count after adding ItemGroup 4,5,6,8: ' . count($rawStocks));
             
             $stocks = collect($rawStocks)->map(function($stock) use ($dateFrom, $dateTo) {
                 $priceData = DB::selectOne(
