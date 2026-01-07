@@ -21,6 +21,7 @@ Route::middleware(['user.session'])->group(function () {
     // Material Received (RMIN) - Raw Material IN
     Route::get('/material-received', [ItemReceivedController::class, 'index'])->name('material-received');
     Route::get('/material-received/details/{trxUid}', [ItemReceivedController::class, 'getDetails'])->name('material-received.details');
+    Route::get('/material-received/export', [ItemReceivedController::class, 'export'])->name('material-received.export');
     
     // Material Issued (RMOUT) - Raw Material OUT
     Route::get('/material-issued', [MaterialIssuedController::class, 'index'])->name('material-issued');

@@ -29,7 +29,7 @@
             
             <header class="top-header glass-panel">
                 <div class="header-title">
-                    <h3>Item Received</h3>
+                    <h3>Material Received</h3>
                     <p>Raw Material Receiving Documents</p>
                 </div>
                 <div class="user-profile">
@@ -65,6 +65,15 @@
                                         </svg>
                                         Find
                                     </button>
+                                </div>
+                                <div class="form-group" style="align-self: flex-end;">
+                                    <a href="{{ route('material-received.export', ['search' => $search, 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" class="btn-success">
+                                        <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16" style="margin-right: 5px;">
+                                            <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                                            <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+                                        </svg>
+                                        To Excel
+                                    </a>
                                 </div>
                             </div>
                         </form>
@@ -228,6 +237,26 @@
             padding: 8px 12px;
             border-bottom: 1px solid #dee2e6;
             font-size: 13px;
+        }
+        
+        .btn-success {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 9px 24px;
+            height: 40px;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(17, 153, 142, 0.3);
         }
     </style>
 

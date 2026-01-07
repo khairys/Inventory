@@ -32,7 +32,9 @@ class AuthController extends Controller
             if (!empty($result)) {
                 $user = $result[0];
 
-                if (isset($user->LogonStatus) && $user->LogonStatus === 'OK') {
+                // Harus mengecek KEDUA LogonStatus DAN PasswordStatus
+                if (isset($user->LogonStatus) && $user->LogonStatus === 'OK' && 
+                    isset($user->PasswordStatus) && $user->PasswordStatus === 'OK') {
                     Session::put('user', [
                         'UserId' => $user->UserId,
                         'UserLogon' => $username,
@@ -52,12 +54,12 @@ class AuthController extends Controller
                         ->with('success', 'Login berhasil! Selamat datang, ' . $user->NamaUser);
                 }
 
+                // Error messages yang lebih spesifik
                 $errorMsg = 'Username atau password salah.';
-                if (isset($user->PasswordStatus) && $user->PasswordStatus !== 'OK') {
-                    $errorMsg = 'Password salah.';
-                }
                 if (isset($user->LogonStatus) && $user->LogonStatus !== 'OK') {
                     $errorMsg = 'Username tidak ditemukan.';
+                } elseif (isset($user->PasswordStatus) && $user->PasswordStatus !== 'OK') {
+                    $errorMsg = 'Password salah.';
                 }
 
                 return back()->withErrors(['email' => $errorMsg])->onlyInput('email');
