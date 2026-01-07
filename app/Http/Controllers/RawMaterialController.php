@@ -8,22 +8,19 @@ use Illuminate\Support\Facades\Log;
 
 class RawMaterialController extends Controller
 {
-    /**
-     * Display Raw Material Receive (RMIN) list
-     */
     public function receive()
     {
         $user = session('user');
         
         try {
             $documents = DB::select("EXEC SP_Gridutama_RMIN ?, ?, ?, ?, ?, ?, ?", [
-                1,                      // @nGrid
-                0,                      // @nModuleId
-                'SKI',                  // @cLocation
-                0,                      // @nPeriode (0 = current period)
-                $user->DeptId ?? 1,    // @nDeptId
-                date('Y-m-01'),        // @nDateFrom
-                date('Y-m-d')          // @nDateTo
+                1,
+                0,
+                'SKI',
+                0,
+                $user->DeptId ?? 1,
+                date('Y-m-01'),
+                date('Y-m-d')
             ]);
             
             return view('pages.raw-material-receive', compact('user', 'documents'));
@@ -36,10 +33,6 @@ class RawMaterialController extends Controller
         }
     }
 
-    /**
-     * Display Material Stock Monitoring (Position Stock)
-     * Page loads immediately, data loaded via AJAX
-     */
     public function stock(Request $request)
     {
         $user = session('user');
@@ -47,12 +40,10 @@ class RawMaterialController extends Controller
         $dateTo = $request->get('date_to', date('Y-m-d'));
         $department = $request->get('department', 'ALL');
         
-        // Get department list from database
         $departments = DB::select(
             "SELECT Id, Department, Initial FROM HR_mOrganization WHERE Department IS NOT NULL ORDER BY Department"
         );
         
-        // Return view without loading heavy data initially
         return view('pages.material-stock', [
             'user' => $user,
             'dateFrom' => $dateFrom,
@@ -62,9 +53,6 @@ class RawMaterialController extends Controller
         ]);
     }
 
-    /**
-     * API endpoint untuk load stock data via AJAX
-     */
     public function stockData(Request $request)
     {
         try {
@@ -80,16 +68,13 @@ class RawMaterialController extends Controller
                 'period' => $period
             ]);
             
-            // Get stock monitoring data from SP
             $rawStocks = DB::select("EXEC SP_Gridutama_INV_sSUM ?, ?, ?", [
                 1, $period, 0
             ]);
             
             Log::info('Raw stocks count: ' . count($rawStocks));
             
-            // Enrich with price information and calculate totals
             $stocks = collect($rawStocks)->map(function($stock) use ($dateFrom, $dateTo) {
-                // Get price from FA_ItemMasterData
                 $priceData = DB::selectOne(
                     "SELECT BasePrice, InvMinStock, InvMaxStock FROM FA_ItemMasterData WHERE ItemCode = ?",
                     [$stock->ItemCode]

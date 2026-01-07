@@ -7,22 +7,19 @@ use Illuminate\Support\Facades\DB;
 
 class MaterialIssuedController extends Controller
 {
-    /**
-     * Display Material Issued (RMOUT) list
-     */
     public function index()
     {
         $user = session('user');
         
         try {
             $documents = DB::select("EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?", [
-                1,                      // @nGrid
-                0,                      // @nModuleId
-                'SKI',                  // @cLocation
-                date('Y-m-01'),        // @nDateFrom
-                date('Y-m-d'),         // @nDateTo
-                0,                      // @nPeriode
-                $user->DeptId ?? 1     // @nDeptId
+                1,
+                0,
+                'SKI',
+                date('Y-m-01'),
+                date('Y-m-d'),
+                0,
+                $user->DeptId ?? 1
             ]);
             
             return view('pages.material-issued', compact('user', 'documents'));
@@ -35,9 +32,6 @@ class MaterialIssuedController extends Controller
         }
     }
 
-    /**
-     * Get document detail
-     */
     public function show($docNo)
     {
         try {
@@ -55,12 +49,8 @@ class MaterialIssuedController extends Controller
         }
     }
 
-    /**
-     * Export to Excel
-     */
     public function export(Request $request)
     {
-        // Implement Excel export logic here
         return response()->json([
             'success' => true,
             'message' => 'Export feature coming soon'
