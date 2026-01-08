@@ -9,6 +9,7 @@
     min-height: 100vh; 
     padding: 24px; 
     gap: 24px; 
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
 }
 
 /* Sidebar */
@@ -18,7 +19,8 @@
     display: flex; 
     flex-direction: column; 
     flex-shrink: 0; 
-    background: var(--sidebar-bg); 
+    background: linear-gradient(180deg, #2d3748 0%, #1a202c 100%);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
 }
 
 .brand h2 { 
@@ -26,7 +28,7 @@
     margin: 0 0 36px 0; 
     border-bottom: 1px solid rgba(255,255,255,0.1); 
     padding-bottom: 20px; 
-    color: var(--sidebar-text); 
+    color: #fff; 
 }
 
 .highlight { 
@@ -51,7 +53,7 @@
     padding: 14px 16px; 
     border-radius: 8px; 
     font-weight: 500; 
-    transition: var(--transition); 
+    transition: all 0.3s ease; 
     font-size: 0.95rem; 
 }
 
@@ -76,6 +78,10 @@
     background: rgba(239, 68, 68, 0.25) !important; 
 }
 
+.mt-auto {
+    margin-top: auto;
+}
+
 /* Main Content */
 .main-content { 
     flex-grow: 1; 
@@ -97,6 +103,312 @@
     font-weight: 600; 
     color: #111827; 
     margin-bottom: 4px; 
+}
+
+.header-title p { 
+    font-size: 0.875rem; 
+    color: #6b7280; 
+    margin: 0; 
+}
+
+.user-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.avatar {
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    color: #fff;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 0.95rem;
+    box-shadow: 0 2px 6px rgba(59, 130, 246, 0.3);
+}
+
+/* Dashboard Grid */
+.dashboard-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: 1fr 1fr;
+    gap: 24px;
+    overflow: hidden;
+}
+
+.dashboard-section {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.dashboard-full {
+    grid-column: 1 / -1;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid #e5e7eb;
+    background: linear-gradient(to bottom, #f9fafb 0%, #ffffff 100%);
+    flex-shrink: 0;
+}
+
+.section-header h4 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #111827;
+    margin: 0;
+}
+
+.badge-count {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid;
+}
+
+.badge-count .count {
+    font-weight: 700;
+    font-size: 0.875rem;
+}
+
+.badge-count .label {
+    font-size: 0.75rem;
+    text-transform: capitalize;
+}
+
+.badge-blue {
+    background: rgba(59, 130, 246, 0.1);
+    border-color: rgba(59, 130, 246, 0.3);
+    color: #3b82f6;
+}
+
+.badge-red {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.3);
+    color: #ef4444;
+}
+
+.badge-green {
+    background: rgba(34, 197, 94, 0.1);
+    border-color: rgba(34, 197, 94, 0.3);
+    color: #22c55e;
+}
+
+/* Table Container */
+.table-container {
+    flex: 1;
+    overflow: auto;
+}
+
+.table-container::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.table-container::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+.table-container::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 4px;
+}
+
+.table-container::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+
+/* Data Table */
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.data-table thead {
+    position: sticky;
+    top: 0;
+    background: #f9fafb;
+    border-bottom: 2px solid #e5e7eb;
+    z-index: 10;
+}
+
+.data-table th {
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 600;
+    color: #374151;
+    white-space: nowrap;
+    font-size: 0.85rem;
+}
+
+.data-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #f3f4f6;
+    color: #374151;
+}
+
+.data-table .hover-row:hover {
+    background: rgba(59, 130, 246, 0.05);
+}
+
+.text-right {
+    text-align: right !important;
+}
+
+.text-center {
+    text-align: center !important;
+}
+
+/* Badge Styles */
+.badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid;
+}
+
+.badge.warning {
+    background: rgba(251, 191, 36, 0.1);
+    color: #f59e0b;
+    border-color: rgba(251, 191, 36, 0.3);
+}
+
+.badge.info {
+    background: rgba(59, 130, 246, 0.1);
+    color: #3b82f6;
+    border-color: rgba(59, 130, 246, 0.3);
+}
+
+.badge.success {
+    background: rgba(34, 197, 94, 0.1);
+    color: #22c55e;
+    border-color: rgba(34, 197, 94, 0.3);
+}
+
+/* Text Colors */
+.highlight-text {
+    color: #3b82f6;
+    font-weight: 600;
+}
+
+.text-danger {
+    color: #ef4444;
+    font-weight: 600;
+}
+
+.text-warning {
+    color: #f59e0b;
+    font-weight: 600;
+}
+
+.text-info {
+    color: #f59e0b;
+}
+
+/* Row Colors */
+.row-danger {
+    background: rgba(239, 68, 68, 0.03);
+}
+
+.row-warning {
+    background: rgba(251, 191, 36, 0.03);
+}
+
+.row-info {
+    background: rgba(251, 191, 36, 0.02);
+}
+
+/* Item Display */
+.item-name {
+    font-weight: 600;
+    color: #111827;
+}
+
+.item-code {
+    font-size: 0.75rem;
+    color: #6b7280;
+    margin-top: 2px;
+}
+
+/* Rank Badges */
+.rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border: 1px solid;
+}
+
+.badge-gold {
+    background: linear-gradient(135deg, #fef3c7 0%, #fbbf24 100%);
+    color: #92400e;
+    border-color: #f59e0b;
+}
+
+.badge-silver {
+    background: linear-gradient(135deg, #f3f4f6 0%, #d1d5db 100%);
+    color: #374151;
+    border-color: #9ca3af;
+}
+
+.badge-bronze {
+    background: linear-gradient(135deg, #fed7aa 0%, #fb923c 100%);
+    color: #7c2d12;
+    border-color: #f97316;
+}
+
+.badge-rank {
+    background: #f9fafb;
+    color: #6b7280;
+    border-color: #e5e7eb;
+}
+
+/* Progress Bar */
+.progress-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.progress-bar {
+    flex: 1;
+    height: 16px;
+    background: #e5e7eb;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%);
+    border-radius: 8px;
+    transition: width 0.3s ease;
+}
+
+.progress-text {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #374151;
+    min-width: 40px;
+    text-align: right;
 }
 
 .header-title p { 
