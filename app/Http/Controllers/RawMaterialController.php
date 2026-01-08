@@ -107,31 +107,68 @@ class RawMaterialController extends Controller
             
             Log::info('Raw stocks count after adding ItemGroup 4,5,6,8: ' . count($rawStocks));
             
-            $stocks = collect($rawStocks)->map(function($stock) use ($dateFrom, $dateTo) {
-                $priceData = DB::selectOne(
-                    "SELECT BasePrice, InvMinStock, InvMaxStock FROM FA_ItemMasterData WHERE ItemCode = ?",
-                    [$stock->ItemCode]
+            // ═══════════════════════════════════════════════════════════════════
+            // OPTIMASI: Batch query untuk menghindari N+1 problem
+            // Sebelumnya: 1644 items × 2 queries = 3,288 queries (SANGAT LAMBAT!)
+            // Sekarang: Hanya 2 queries untuk semua data (SUPER CEPAT!)
+            // ═══════════════════════════════════════════════════════════════════
+            
+            $itemCodes = collect($rawStocks)->pluck('ItemCode')->unique()->toArray();
+            
+            // Batch query 1: Get all price data sekaligus (1 query untuk semua items)
+            $priceDataMap = [];
+            if (!empty($itemCodes)) {
+                $placeholders = implode(',', array_fill(0, count($itemCodes), '?'));
+                $allPriceData = DB::select(
+                    "SELECT ItemCode, BasePrice, InvMinStock, InvMaxStock 
+                     FROM FA_ItemMasterData 
+                     WHERE ItemCode IN ($placeholders)",
+                    $itemCodes
                 );
+                
+                foreach ($allPriceData as $price) {
+                    $priceDataMap[$price->ItemCode] = $price;
+                }
+            }
+            
+            // Batch query 2: Get all last PO sekaligus (1 query untuk semua items)
+            $lastPOMap = [];
+            if (!empty($itemCodes)) {
+                // Gunakan ROW_NUMBER untuk get latest per ItemCode (lebih efisien dari subquery)
+                $allLastPO = DB::select("
+                    SELECT ItemCode, QtyOut
+                    FROM (
+                        SELECT 
+                            d.ItemCode,
+                            d.QtyOut,
+                            ROW_NUMBER() OVER (PARTITION BY d.ItemCode ORDER BY h.TRX_Date DESC) as rn
+                        FROM INV_MR_IssuedDetail d
+                        INNER JOIN INV_MR_Issued h ON d.TRX_UID = h.TRX_UID
+                        WHERE h.TRX_Date BETWEEN ? AND ?
+                        AND d.ItemCode IN (" . implode(',', array_fill(0, count($itemCodes), '?')) . ")
+                    ) as ranked
+                    WHERE rn = 1
+                ", array_merge([$dateFrom, $dateTo], $itemCodes));
+                
+                foreach ($allLastPO as $po) {
+                    $lastPOMap[$po->ItemCode] = $po->QtyOut;
+                }
+            }
+            
+            // Map data ke stocks (tidak ada query lagi, hanya lookup dari array)
+            $stocks = collect($rawStocks)->map(function($stock) use ($priceDataMap, $lastPOMap) {
+                // Lookup dari array (O(1) complexity, super cepat!)
+                $priceData = $priceDataMap[$stock->ItemCode] ?? null;
                 
                 $stock->BasePrice = $priceData->BasePrice ?? 0;
                 $stock->MinStock = $priceData->InvMinStock ?? 0;
                 $stock->MaxStock = $priceData->InvMaxStock ?? 0;
-                
-                // Get last PO information from INV_MR_IssuedDetail
-                $lastPO = DB::selectOne(
-                    "SELECT TOP 1 d.QtyOut 
-                     FROM INV_MR_IssuedDetail d
-                     INNER JOIN INV_MR_Issued h ON d.TRX_UID = h.TRX_UID
-                     WHERE d.ItemCode = ? AND h.TRX_Date BETWEEN ? AND ?
-                     ORDER BY h.TRX_Date DESC",
-                    [$stock->ItemCode, $dateFrom, $dateTo]
-                );
-                $stock->LastPO = $lastPO->QtyOut ?? 0;
+                $stock->LastPO = $lastPOMap[$stock->ItemCode] ?? 0;
                 
                 // Use existing column names from SP result
                 $stock->Unit = $stock->UnitStock ?? 'PCS';
-                $stock->EndUntil = $stock->OnhandStock ?? 0;  // Based on FROM date
-                $stock->EndFor = ($stock->OnhandStock ?? 0) + ($stock->OnPacking ?? 0);  // Based on TO date
+                $stock->EndUntil = $stock->OnhandStock ?? 0;
+                $stock->EndFor = ($stock->OnhandStock ?? 0) + ($stock->OnPacking ?? 0);
                 
                 // Calculate financial values based on BasePrice
                 $stock->Subtotal = $stock->EndFor * $stock->BasePrice;
