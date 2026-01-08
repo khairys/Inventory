@@ -30,6 +30,8 @@ Route::middleware(['user.session'])->group(function () {
     Route::get('/material-issued/shipto', [MaterialIssuedController::class, 'getShipTo'])->name('material-issued.shipto');
     Route::get('/material-issued/vehicles', [MaterialIssuedController::class, 'getVehicles'])->name('material-issued.vehicles');
     Route::get('/material-issued/drivers', [MaterialIssuedController::class, 'getDrivers'])->name('material-issued.drivers');
+    Route::get('/material-issued/search-stock', [MaterialIssuedController::class, 'searchStock'])->name('material-issued.search-stock');
+    Route::get('/material-issued/generate-docno', [MaterialIssuedController::class, 'generateDocNo'])->name('material-issued.generate-docno');
     Route::get('/material-issued/detail-items/{trxUid}', [MaterialIssuedController::class, 'getDetailItems'])->name('material-issued.detail-items');
     Route::get('/material-issued/{docNo}', [MaterialIssuedController::class, 'show'])->name('material-issued.show');
     

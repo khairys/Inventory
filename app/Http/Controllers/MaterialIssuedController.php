@@ -202,37 +202,93 @@ class MaterialIssuedController extends Controller
         }
     }
 
+    /**
+     * Get departments list using V_HR_mOrganization
+     * Includes both HR_mOrganization departments + FA_mPOGroup projects
+     */
     public function getDepartments()
     {
         try {
-            // Get departments from HR_mOrganization
-            $departments = DB::select("SELECT Id, Department FROM HR_mOrganization WHERE Department IS NOT NULL ORDER BY Department");
+            // Use V_HR_mOrganization VIEW (combines HR_mOrganization + FA_mPOGroup)
+            $departments = DB::select(
+                "SELECT Id, Department, Initial 
+                 FROM V_HR_mOrganization 
+                 WHERE Department IS NOT NULL 
+                 ORDER BY Department"
+            );
             
-            // Get POGroups from FA_mPOGroup
-            $poGroups = DB::select("SELECT Id, POGroup FROM FA_mPOGroup WHERE POGroup IS NOT NULL ORDER BY POGroup");
+            return response()->json([
+                'success' => true,
+                'departments' => $departments
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Search available stock for Material Issued using SP_Cari_StockRM
+     * This will be used in Add/Edit form for item selection
+     */
+    public function searchStock(Request $request)
+    {
+        try {
+            $search = $request->input('search', '');
+            $deptId = $request->input('dept_id', 0);
+            $location = $request->input('location', 'SKI');
+            $seriesNum = $request->input('series', 273); // 273 for Material Issued
             
-            // Combine both into single array
-            $allDepts = [];
+            // Use SP_Cari_StockRM to search available stock
+            $items = DB::select("EXEC SP_Cari_StockRM ?, ?, ?, ?", [
+                $search,
+                $deptId,
+                $location,
+                $seriesNum
+            ]);
             
-            foreach ($departments as $dept) {
-                $allDepts[] = [
-                    'id' => $dept->Id,
-                    'name' => $dept->Department,
-                    'type' => 'dept'
-                ];
-            }
+            return response()->json([
+                'success' => true,
+                'items' => $items
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Generate document number using SP_ZDocNumbering
+     * Will be used in Add/Edit form to auto-generate DocNo
+     */
+    public function generateDocNo(Request $request)
+    {
+        try {
+            $transactionDate = $request->input('date', date('Y-m-d'));
+            $seriesNum = $request->input('series', 273); // 273 for Material Issued
             
-            foreach ($poGroups as $po) {
-                $allDepts[] = [
-                    'id' => $po->Id,
-                    'name' => $po->POGroup,
-                    'type' => 'pogroup'
-                ];
+            // Use SP_ZDocNumbering to generate next document number
+            $docInfo = DB::selectOne("EXEC SP_ZDocNumbering ?, ?", [
+                $transactionDate,
+                $seriesNum
+            ]);
+            
+            if (!$docInfo) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Failed to generate document number'
+                ], 500);
             }
             
             return response()->json([
                 'success' => true,
-                'departments' => $allDepts
+                'docNo' => $docInfo->DocNo,
+                'docNum' => $docInfo->DocNum,
+                'uniqueId' => $docInfo->NoUnik
             ]);
         } catch (\Exception $e) {
             return response()->json([

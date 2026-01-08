@@ -658,14 +658,15 @@
                     // Add all departments
                     let count = 0;
                     result.departments.forEach(dept => {
+                        // Backend now returns: { Id, Department, Initial } from V_HR_mOrganization
                         const optionTo = document.createElement('option');
-                        optionTo.value = dept.name;
-                        optionTo.textContent = dept.name;
+                        optionTo.value = dept.Id;
+                        optionTo.textContent = `${dept.Department}${dept.Initial ? ' (' + dept.Initial + ')' : ''}`;
                         toDeptSelect.appendChild(optionTo);
                         
                         const optionFrom = document.createElement('option');
-                        optionFrom.value = dept.name;
-                        optionFrom.textContent = dept.name;
+                        optionFrom.value = dept.Id;
+                        optionFrom.textContent = `${dept.Department}${dept.Initial ? ' (' + dept.Initial + ')' : ''}`;
                         fromDeptSelect.appendChild(optionFrom);
                         count++;
                     });
