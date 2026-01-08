@@ -5,20 +5,35 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Material Monitoring Stock - WMS Pro</title>
     
-    <!-- Tailwind CSS CDN -->
+    <!-- Critical CSS to prevent FOUC -->
+    <style>
+        /* Prevent flash of unstyled content */
+        body { margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        .sidebar { min-width: 260px; }
+        [class*="bg-gradient"] { background: #f5f7fa; }
+    </style>
+    
+    <!-- Preconnect to CDN for faster loading -->
+    <link rel="preconnect" href="https://cdn.tailwindcss.com">
+    <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
+    
+    <!-- Tailwind CSS - blocking for instant styling -->
     <script src="https://cdn.tailwindcss.com"></script>
     
+    <!-- Local CSS -->
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
     <link rel="stylesheet" href="{{ asset('css/material-issued.css') }}">
+    
     <style>
-        /* Loading Spinner Styles */
+        /* Modern Tailwind-based Loading Overlay */
         .loading-overlay {
             position: absolute;
             top: 0;
             left: 0;
             right: 0;
             bottom: 0;
-            background: rgba(26, 31, 58, 0.95);
+            background: rgba(255, 255, 255, 0.95);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -31,31 +46,6 @@
         .loading-overlay.hidden {
             display: none;
             pointer-events: none;
-        }
-        
-        .spinner {
-            width: 60px;
-            height: 60px;
-            border: 4px solid rgba(255, 255, 255, 0.1);
-            border-top-color: #00d4ff;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-        }
-        
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-        
-        .loading-text {
-            color: #fff;
-            margin-top: 20px;
-            font-size: 14px;
-            animation: pulse 1.5s ease-in-out infinite;
-        }
-        
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
         }
         
         .error-message {
@@ -131,32 +121,26 @@
         }
     </style>
 </head>
-<body>
+<body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
 
-    <div class="dashboard-container">
+    <div class="p-2 sm:p-4 min-h-screen flex flex-col lg:flex-row gap-3 sm:gap-4">
         
-        <nav class="sidebar glass-panel">
-            <div class="brand">
-                <h2>WMS<span class="highlight">Pro</span></h2>
-            </div>
-            <ul class="nav-links">
-                <li><a href="{{ route('dashboard') }}">Dashboard</a></li>
-                <li><a href="{{ route('material-received') }}">Material Received</a></li>
-                <li><a href="{{ route('material-issued') }}">Material Issued</a></li>
-                <li class="active"><a href="{{ route('material-stock') }}">Material Monitoring Stock</a></li>
-                <li class="mt-auto"><a href="{{ route('logout') }}" class="logout-btn">Logout</a></li>
-            </ul>
-        </nav>
+        @include('components.sidebar')
 
-        <main class="main-content">
+        <main class="flex-1 flex flex-col gap-3 sm:gap-4 overflow-hidden">
             
-            <header class="top-header glass-panel">
-                <div class="header-title">
-                    <h3>Material Monitoring Stock</h3>
-                    <p>Position Stock - Monitoring Stok Bahan Baku</p>
-                </div>
-                <div class="user-profile">
-                    <div class="avatar">{{ substr($user->UserLogon ?? 'AX', 0, 2) }}</div>
+            <!-- Header -->
+            <header class="bg-white rounded-2xl border border-gray-200 px-4 sm:px-6 py-3.5 shadow-lg flex-shrink-0">
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-800">Material Monitoring Stock</h3>
+                        <p class="text-xs text-gray-500 mt-0.5">Position Stock - Monitoring Stok Bahan Baku</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-sm font-semibold shadow-md">
+                            {{ strtoupper(substr($user->UserLogon ?? 'AX', 0, 2)) }}
+                        </div>
+                    </div>
                 </div>
             </header>
 
@@ -249,10 +233,13 @@
                 @endif
 
                 <div class="table-wrapper" style="position: relative;">
-                    <!-- Loading Overlay - Only covers table area -->
+                    <!-- Modern Loading Overlay -->
                     <div class="loading-overlay hidden" id="loadingOverlay">
-                        <div class="spinner"></div>
-                        <div class="loading-text">Loading stock data...</div>
+                        <svg class="animate-spin h-12 w-12 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <p class="mt-4 text-sm text-gray-700 font-medium">Loading stock data...</p>
                     </div>
                     
                     <div class="table-responsive" style="max-height: calc(100vh - 350px); overflow-y: auto;">
@@ -531,7 +518,21 @@
         }
 
         function exportExcel() {
-            alert('Export to Excel feature coming soon');
+            const dateFrom = document.getElementById('dateFrom').value;
+            const dateTo = document.getElementById('dateTo').value;
+            const department = document.getElementById('department').value;
+            const searchInput = document.getElementById('searchInput').value;
+            
+            // Build URL with parameters
+            const params = new URLSearchParams({
+                date_from: dateFrom,
+                date_to: dateTo,
+                department: department,
+                search: searchInput
+            });
+            
+            // Redirect to export endpoint
+            window.location.href = `/material-stock/export?${params.toString()}`;
         }
         
         // Toggle price column visibility

@@ -5,6 +5,12 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 
 class RawMaterialController extends Controller
 {
@@ -283,16 +289,273 @@ class RawMaterialController extends Controller
     }
 
     /**
-     * Export to Excel
+     * Export Material Stock to Excel
      */
-    public function export(Request $request)
+    public function exportStock(Request $request)
     {
-        $type = $request->type; // 'receive' or 'issued'
-        
-        // Implement Excel export logic here
-        return response()->json([
-            'success' => true,
-            'message' => 'Export feature coming soon'
-        ]);
+        try {
+            $dateFrom = $request->get('date_from', date('Y-m-01'));
+            $dateTo = $request->get('date_to', date('Y-m-d'));
+            $department = $request->get('department', 'ALL');
+            $search = $request->get('search', '');
+            $period = date('Ym', strtotime($dateTo));
+            
+            // Get stock data using same logic as stockData
+            $rawStocks = DB::select("EXEC SP_Gridutama_INV_sSUM ?, ?, ?", [
+                1, $period, 0
+            ]);
+            
+            $additionalItems = DB::select("
+                SELECT 
+                    CAST(1 as bit) as List,
+                    'SKI' as Location,
+                    ItemCode,
+                    ItemName,
+                    '' as Category,
+                    '' as SubCategory,
+                    '' as Brand,
+                    0 as Ordered,
+                    0 as OnProduce,
+                    0 as OnhandStock,
+                    0 as OnPacking,
+                    0 as Delivered,
+                    '' as DetailStockText,
+                    'PCS' as UnitStock
+                FROM FA_ItemMasterData
+                WHERE InventoryItem = 1 
+                AND ItemGroup IN (4,5,6,8)
+                AND ItemCode NOT IN (
+                    SELECT ItemCode FROM FA_ItemMasterData 
+                    WHERE InventoryItem=1 AND ItemGroup IN (3,333)
+                )
+            ");
+            
+            $rawStocks = array_merge($rawStocks, $additionalItems);
+            $itemCodes = collect($rawStocks)->pluck('ItemCode')->unique()->toArray();
+            
+            // Batch get price data
+            $priceDataMap = [];
+            if (!empty($itemCodes)) {
+                $placeholders = implode(',', array_fill(0, count($itemCodes), '?'));
+                $allPriceData = DB::select(
+                    "SELECT ItemCode, BasePrice, InvMinStock, InvMaxStock 
+                     FROM FA_ItemMasterData 
+                     WHERE ItemCode IN ($placeholders)",
+                    $itemCodes
+                );
+                
+                foreach ($allPriceData as $price) {
+                    $priceDataMap[$price->ItemCode] = $price;
+                }
+            }
+            
+            // Batch get last PO
+            $lastPOMap = [];
+            if (!empty($itemCodes)) {
+                $allLastPO = DB::select("
+                    SELECT ItemCode, QtyOut
+                    FROM (
+                        SELECT 
+                            d.ItemCode,
+                            d.QtyOut,
+                            ROW_NUMBER() OVER (PARTITION BY d.ItemCode ORDER BY h.TRX_Date DESC) as rn
+                        FROM INV_MR_IssuedDetail d
+                        INNER JOIN INV_MR_Issued h ON d.TRX_UID = h.TRX_UID
+                        WHERE h.TRX_Date BETWEEN ? AND ?
+                        AND d.ItemCode IN (" . implode(',', array_fill(0, count($itemCodes), '?')) . ")
+                    ) as ranked
+                    WHERE rn = 1
+                ", array_merge([$dateFrom, $dateTo], $itemCodes));
+                
+                foreach ($allLastPO as $po) {
+                    $lastPOMap[$po->ItemCode] = $po->QtyOut;
+                }
+            }
+            
+            // Process stocks
+            $stocks = collect($rawStocks)->map(function($stock) use ($priceDataMap, $lastPOMap) {
+                $priceData = $priceDataMap[$stock->ItemCode] ?? null;
+                $basePrice = $priceData->BasePrice ?? 0;
+                $onhandStock = $stock->OnhandStock ?? 0;
+                $lastPO = $lastPOMap[$stock->ItemCode] ?? 0;
+                
+                $subtotal = $onhandStock * $basePrice;
+                $ppn = $subtotal * 0.11;
+                $total = $subtotal + $ppn;
+                
+                return (object) [
+                    'ItemCode' => $stock->ItemCode,
+                    'ItemName' => $stock->ItemName,
+                    'Category' => $stock->Category ?? '',
+                    'UnitStock' => $stock->UnitStock ?? 'PCS',
+                    'ItemPrice' => $basePrice,
+                    'LastPO' => $lastPO,
+                    'EndingStock' => $onhandStock,
+                    'Subtotal' => $subtotal,
+                    'PPN' => $ppn,
+                    'Total' => $total
+                ];
+            });
+            
+            // Apply search filter if provided
+            if (!empty($search)) {
+                $stocks = $stocks->filter(function($item) use ($search) {
+                    return stripos($item->ItemCode ?? '', $search) !== false || 
+                           stripos($item->ItemName ?? '', $search) !== false;
+                });
+            }
+            
+            // Create Excel
+            $spreadsheet = new Spreadsheet();
+            $sheet = $spreadsheet->getActiveSheet();
+            $spreadsheet->getProperties()
+                ->setCreator("Inventory System")
+                ->setTitle("Material Stock Report")
+                ->setSubject("Material Stock")
+                ->setDescription("Material Stock Report from $dateFrom to $dateTo");
+            
+            // Headers
+            $headers = ['No', 'Item Code', 'Item Name', 'Category', 'Unit', 'Item Price', 'Last PO', 'Ending Stock', 'Subtotal', 'PPN (11%)', 'Total'];
+            $column = 'A';
+            foreach ($headers as $header) {
+                $sheet->setCellValue($column . '1', $header);
+                $column++;
+            }
+            
+            // Header styling
+            $headerStyle = [
+                'font' => [
+                    'bold' => true,
+                    'color' => ['rgb' => 'FFFFFF'],
+                    'size' => 11
+                ],
+                'fill' => [
+                    'fillType' => Fill::FILL_SOLID,
+                    'startColor' => ['rgb' => '4472C4']
+                ],
+                'alignment' => [
+                    'horizontal' => Alignment::HORIZONTAL_CENTER,
+                    'vertical' => Alignment::VERTICAL_CENTER
+                ],
+                'borders' => [
+                    'allBorders' => [
+                        'borderStyle' => Border::BORDER_THIN,
+                        'color' => ['rgb' => '000000']
+                    ]
+                ]
+            ];
+            $sheet->getStyle('A1:K1')->applyFromArray($headerStyle);
+            $sheet->getRowDimension(1)->setRowHeight(25);
+            
+            // Data rows
+            $row = 2;
+            $no = 1;
+            $totalSubtotal = 0;
+            $totalPPN = 0;
+            $grandTotal = 0;
+            
+            foreach ($stocks as $stock) {
+                $sheet->setCellValue('A' . $row, $no);
+                $sheet->setCellValue('B' . $row, $stock->ItemCode);
+                $sheet->setCellValue('C' . $row, $stock->ItemName);
+                $sheet->setCellValue('D' . $row, $stock->Category);
+                $sheet->setCellValue('E' . $row, $stock->UnitStock);
+                $sheet->setCellValue('F' . $row, $stock->ItemPrice);
+                $sheet->setCellValue('G' . $row, $stock->LastPO);
+                $sheet->setCellValue('H' . $row, $stock->EndingStock);
+                $sheet->setCellValue('I' . $row, $stock->Subtotal);
+                $sheet->setCellValue('J' . $row, $stock->PPN);
+                $sheet->setCellValue('K' . $row, $stock->Total);
+                
+                $totalSubtotal += $stock->Subtotal;
+                $totalPPN += $stock->PPN;
+                $grandTotal += $stock->Total;
+                
+                $row++;
+                $no++;
+            }
+            
+            // Apply data styling
+            $lastRow = $row - 1;
+            if ($lastRow > 1) {
+                $dataStyle = [
+                    'borders' => [
+                        'allBorders' => [
+                            'borderStyle' => Border::BORDER_THIN,
+                            'color' => ['rgb' => '000000']
+                        ]
+                    ],
+                    'alignment' => [
+                        'vertical' => Alignment::VERTICAL_TOP
+                    ]
+                ];
+                $sheet->getStyle('A2:K' . $lastRow)->applyFromArray($dataStyle);
+                
+                // Number format for currency columns
+                $sheet->getStyle('F2:F' . $lastRow)->getNumberFormat()->setFormatCode('#,##0');
+                $sheet->getStyle('G2:H' . $lastRow)->getNumberFormat()->setFormatCode('#,##0');
+                $sheet->getStyle('I2:K' . $lastRow)->getNumberFormat()->setFormatCode('#,##0.00');
+            }
+            
+            // Add totals row
+            $totalRow = $row;
+            $sheet->setCellValue('A' . $totalRow, '');
+            $sheet->setCellValue('B' . $totalRow, '');
+            $sheet->setCellValue('C' . $totalRow, '');
+            $sheet->setCellValue('D' . $totalRow, '');
+            $sheet->setCellValue('E' . $totalRow, '');
+            $sheet->setCellValue('F' . $totalRow, '');
+            $sheet->setCellValue('G' . $totalRow, '');
+            $sheet->setCellValue('H' . $totalRow, 'TOTAL:');
+            $sheet->setCellValue('I' . $totalRow, $totalSubtotal);
+            $sheet->setCellValue('J' . $totalRow, $totalPPN);
+            $sheet->setCellValue('K' . $totalRow, $grandTotal);
+            
+            // Total row styling
+            $totalStyle = [
+                'font' => ['bold' => true, 'size' => 11],
+                'fill' => [
+                    'fillType' => Fill::FILL_SOLID,
+                    'startColor' => ['rgb' => 'E7E6E6']
+                ],
+                'borders' => [
+                    'allBorders' => [
+                        'borderStyle' => Border::BORDER_THIN,
+                        'color' => ['rgb' => '000000']
+                    ]
+                ]
+            ];
+            $sheet->getStyle('A' . $totalRow . ':K' . $totalRow)->applyFromArray($totalStyle);
+            $sheet->getStyle('I' . $totalRow . ':K' . $totalRow)->getNumberFormat()->setFormatCode('#,##0.00');
+            $sheet->getStyle('H' . $totalRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+            
+            // Auto-size columns
+            foreach (range('A', 'K') as $col) {
+                $sheet->getColumnDimension($col)->setAutoSize(true);
+            }
+            
+            // Generate filename
+            $filename = 'Material_Stock_' . date('Ymd_His') . '.xlsx';
+            
+            // Write to file
+            $writer = new Xlsx($spreadsheet);
+            
+            // Set headers for download
+            header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            header('Content-Disposition: attachment;filename="' . $filename . '"');
+            header('Cache-Control: max-age=0');
+            
+            $writer->save('php://output');
+            exit;
+            
+        } catch (\Exception $e) {
+            Log::error('Stock export error', [
+                'message' => $e->getMessage(),
+                'line' => $e->getLine(),
+                'file' => $e->getFile()
+            ]);
+            
+            return back()->with('error', 'Export failed: ' . $e->getMessage());
+        }
     }
 }

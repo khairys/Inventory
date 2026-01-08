@@ -36,4 +36,5 @@ Route::middleware(['user.session'])->group(function () {
     // Material Monitoring Stock (Position Stock)
     Route::get('/material-stock', [RawMaterialController::class, 'stock'])->name('material-stock');
     Route::get('/material-stock/data', [RawMaterialController::class, 'stockData'])->name('material-stock.data');
+    Route::get('/material-stock/export', [RawMaterialController::class, 'exportStock'])->name('material-stock.export');
 });

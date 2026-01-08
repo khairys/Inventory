@@ -4,35 +4,46 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - WMS Pro</title>
+    
+    <!-- Critical CSS to prevent FOUC -->
+    <style>
+        /* Prevent flash of unstyled content */
+        body { margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        .sidebar { min-width: 260px; }
+        [class*="bg-gradient"] { background: #f5f7fa; }
+    </style>
+    
+    <!-- Preconnect to CDN for faster loading -->
+    <link rel="preconnect" href="https://cdn.tailwindcss.com">
+    <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
+    
+    <!-- Tailwind CSS - blocking for instant styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Local CSS -->
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
 </head>
-<body>
+<body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
 
-    <div class="dashboard-container">
+    <div class="p-2 sm:p-4 min-h-screen flex flex-col lg:flex-row gap-3 sm:gap-4">
         
-        <nav class="sidebar glass-panel">
-            <div class="brand">
-                <h2>WMS<span class="highlight">Pro</span></h2>
-            </div>
-            <ul class="nav-links">
-                <li class="active"><a href="{{ route('dashboard') }}">Dashboard</a></li>
-                <li><a href="{{ route('material-received') }}">Material Received</a></li>
-                <li><a href="{{ route('material-issued') }}">Material Issued</a></li>
-                <li><a href="{{ route('material-stock') }}">Material Monitoring Stock</a></li>
-                <li class="mt-auto"><a href="{{ route('logout') }}" class="logout-btn" style="text-align: center;">Logout</a></li>
-            </ul>
-        </nav>
+        @include('components.sidebar')
 
-        <main class="main-content">
+        <main class="flex-1 flex flex-col gap-3 sm:gap-4 overflow-hidden">
             
-            <header class="top-header glass-panel">
-                <div class="header-title">
-                    <h3>Dashboard Overview</h3>
-                    <p>{{ $user['NamaUser'] ?? 'User' }} • {{ $user['DeptName'] ?? 'Department' }} • {{ date('d M Y, H:i') }}</p>
-                </div>
-                <div class="user-profile">
-                    <div class="avatar">{{ strtoupper(substr($user['NamaUser'] ?? 'US', 0, 2)) }}</div>
+            <!-- Header -->
+            <header class="bg-white rounded-2xl border border-gray-200 px-4 sm:px-6 py-3.5 shadow-lg flex-shrink-0">
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-800">Dashboard Overview</h3>
+                        <p class="text-xs text-gray-500 mt-0.5">{{ $user['NamaUser'] ?? 'User' }} • {{ $user['DeptName'] ?? 'Department' }} • {{ date('d M Y, H:i') }}</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-sm font-semibold shadow-md">
+                            {{ strtoupper(substr($user['NamaUser'] ?? 'US', 0, 2)) }}
+                        </div>
+                    </div>
                 </div>
             </header>
 
@@ -69,30 +80,38 @@
                                 @forelse($pendingApprovals as $doc)
                                 @php
                                     $daysPending = now()->diffInDays($doc->TRX_Date);
-                                    $statusClass = $doc->LastDocStatus == 1 ? 'warning' : 'info';
+                                    $statusClass = $doc->LastDocStatus == 1 ? 'bg-yellow-100 text-yellow-800 border-yellow-200' : 'bg-blue-100 text-blue-800 border-blue-200';
                                     $statusText = $doc->LastDocStatus == 1 ? 'Draft' : 'Verified';
-                                    $urgencyClass = $daysPending > 7 ? 'text-danger' : ($daysPending > 3 ? 'text-warning' : '');
+                                    $urgencyClass = $daysPending > 7 ? 'text-red-600 font-bold' : ($daysPending > 3 ? 'text-yellow-600 font-semibold' : 'text-gray-700');
                                 @endphp
-                                <tr class="hover-row">
-                                    <td>{{ date('d/m/y', strtotime($doc->TRX_Date)) }}</td>
-                                    <td><span class="highlight-text">{{ $doc->DocNo }}</span></td>
-                                    <td>{{ $doc->DocReff ?? '-' }}</td>
-                                    <td>{{ $doc->DocType ?? 'FGIN' }}</td>
-                                    <td>{{ $doc->DeptFrom ?? 'N/A' }}</td>
-                                    <td>{{ $doc->DeptTo ?? 'N/A' }}</td>
-                                    <td>{{ $doc->Operator ?? '-' }}</td>
-                                    <td class="text-right">{{ isset($doc->QtyItems) ? number_format($doc->QtyItems) : '-' }}</td>
-                                    <td class="text-right"><strong>{{ isset($doc->TotalValue) ? 'Rp ' . number_format($doc->TotalValue, 0) : '-' }}</strong></td>
-                                    <td class="text-center">
-                                        <span class="badge {{ $statusClass }}">{{ $statusText }}</span>
+                                <tr class="hover:bg-blue-50 border-b border-gray-100 transition-colors">
+                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700">{{ date('d/m/y', strtotime($doc->TRX_Date)) }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5">
+                                        <span class="font-semibold text-blue-600">{{ $doc->DocNo }}</span>
                                     </td>
-                                    <td class="text-right {{ $urgencyClass }}"><strong>{{ $daysPending }}d</strong></td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden md:table-cell">{{ $doc->DocReff ?? '-' }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden lg:table-cell">{{ $doc->DocType ?? 'FGIN' }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden lg:table-cell">{{ $doc->DeptFrom ?? 'N/A' }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden lg:table-cell">{{ $doc->DeptTo ?? 'N/A' }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden xl:table-cell">{{ $doc->Operator ?? '-' }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-right text-gray-700 hidden xl:table-cell">{{ isset($doc->QtyItems) ? number_format($doc->QtyItems) : '-' }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-right font-semibold text-gray-900 hidden lg:table-cell">{{ isset($doc->TotalValue) ? 'Rp ' . number_format($doc->TotalValue, 0) : '-' }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-center">
+                                        <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border {{ $statusClass }}">
+                                            {{ $statusText }}
+                                        </span>
+                                    </td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-right {{ $urgencyClass }}">{{ $daysPending }}d</td>
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="11" class="text-center" style="padding: 40px;">
-                                        <div style="font-size: 3rem; opacity: 0.2; margin-bottom: 8px;">✓</div>
-                                        <div style="color: #999;">No pending approvals</div>
+                                    <td colspan="11" class="px-4 py-12 text-center">
+                                        <div class="flex flex-col items-center gap-3">
+                                            <svg class="w-16 h-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                            </svg>
+                                            <p class="text-gray-500 font-medium">No pending approvals found</p>
+                                        </div>
                                     </td>
                                 </tr>
                                 @endforelse
@@ -102,46 +121,51 @@
                 </section>
 
                 <!-- Low Stock Item List -->
-                <section class="glass-panel dashboard-section">
-                    <div class="section-header">
-                        <h4>Low Stock Item List</h4>
-                        <div class="badge-count badge-red">
-                            <span class="count">{{ count($lowStockItems) }}</span>
-                            <span class="label">Critical</span>
+                <section class="bg-white rounded-2xl border border-gray-200 shadow-lg flex-1 flex flex-col overflow-hidden">
+                    <div class="border-b border-gray-200 px-4 sm:px-6 py-3 bg-gray-50 flex items-center justify-between">
+                        <h4 class="text-base font-semibold text-gray-800">Low Stock Item List</h4>
+                        <div class="flex items-center gap-2">
+                            <span class="px-3 py-1 bg-red-100 text-red-800 rounded-full text-xs font-semibold">{{ count($lowStockItems) }}</span>
+                            <span class="text-xs text-gray-600 font-medium">Critical</span>
                         </div>
                     </div>
-                    <div class="table-container">
-                        <table class="data-table">
-                            <thead>
+                    <div class="flex-1 overflow-auto p-4 sm:p-6">
+                        <table class="w-full text-xs sm:text-sm">
+                            <thead class="bg-gray-100 sticky top-0 z-10">
                                 <tr>
-                                    <th>Item</th>
-                                    <th class="text-right">Current</th>
-                                    <th class="text-right">Min</th>
-                                    <th class="text-right">Level</th>
+                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap">Item</th>
+                                    <th class="px-2 sm:px-3 py-2.5 text-right font-semibold text-gray-700 whitespace-nowrap">Current</th>
+                                    <th class="px-2 sm:px-3 py-2.5 text-right font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Min</th>
+                                    <th class="px-2 sm:px-3 py-2.5 text-right font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Max</th>
+                                    <th class="px-2 sm:px-3 py-2.5 text-right font-semibold text-gray-700 whitespace-nowrap">Level</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @forelse($lowStockItems as $item)
                                 @php
                                     $percentage = $item->StockPercentage ?? 0;
-                                    $levelClass = $percentage < 30 ? 'text-danger' : ($percentage < 60 ? 'text-warning' : 'text-info');
-                                    $rowClass = $percentage < 30 ? 'row-danger' : ($percentage < 60 ? 'row-warning' : 'row-info');
+                                    $levelClass = $percentage < 30 ? 'text-red-600 font-bold' : ($percentage < 60 ? 'text-yellow-600 font-semibold' : 'text-blue-600');
+                                    $rowClass = $percentage < 30 ? 'bg-red-50' : ($percentage < 60 ? 'bg-yellow-50' : 'bg-blue-50');
                                 @endphp
-                                <tr class="hover-row {{ $rowClass }}">
-                                    <td>
-                                        <div class="item-name">{{ Str::limit($item->ItemName ?? 'Unknown', 35) }}</div>
-                                        <div class="item-code">{{ $item->ItemCode }}</div>
+                                <tr class="hover:{{ $rowClass }} border-b border-gray-100 transition-colors">
+                                    <td class="px-2 sm:px-3 py-2.5">
+                                        <div class="font-semibold text-gray-900 text-sm">{{ Str::limit($item->ItemName ?? 'Unknown', 35) }}</div>
+                                        <div class="text-xs text-gray-500 mt-0.5">{{ $item->ItemCode }}</div>
                                     </td>
-                                    <td class="text-right"><strong class="{{ $levelClass }}">{{ number_format($item->EndingStock ?? 0) }}</strong></td>
-                                    <td class="text-right">{{ number_format($item->MinStock ?? 0) }}</td>
-                                    <td class="text-right" style="color: #999;">{{ number_format($item->MaxStock ?? 0) }}</td>
-                                    <td class="text-right"><strong class="{{ $levelClass }}">{{ round($percentage) }}%</strong></td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-right font-semibold {{ $levelClass }}">{{ number_format($item->EndingStock ?? 0) }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-right text-gray-700 hidden md:table-cell">{{ number_format($item->MinStock ?? 0) }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-right text-gray-500 hidden lg:table-cell">{{ number_format($item->MaxStock ?? 0) }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-right font-semibold {{ $levelClass }}">{{ round($percentage) }}%</td>
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="5" class="text-center" style="padding: 40px;">
-                                        <div style="font-size: 3rem; opacity: 0.2; margin-bottom: 8px;">✓</div>
-                                        <div style="color: #999;">All stock levels are safe</div>
+                                    <td colspan="5" class="px-4 py-12 text-center">
+                                        <div class="flex flex-col items-center gap-3">
+                                            <svg class="w-16 h-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                            </svg>
+                                            <p class="text-gray-500 font-medium">All stock levels are safe</p>
+                                        </div>
                                     </td>
                                 </tr>
                                 @endforelse
@@ -151,23 +175,23 @@
                 </section>
 
                 <!-- Most Outgoing Item (Full Width) -->
-                <section class="glass-panel dashboard-section dashboard-full">
-                    <div class="section-header">
-                        <h4>Most Outgoing Item ({{ date('F Y') }})</h4>
-                        <div class="badge-count badge-green">
-                            <span class="count">{{ count($mostIssuedItems) }}</span>
-                            <span class="label">Items</span>
+                <section class="bg-white rounded-2xl border border-gray-200 shadow-lg lg:col-span-2">
+                    <div class="border-b border-gray-200 px-4 sm:px-6 py-3 bg-gray-50 flex items-center justify-between">
+                        <h4 class="text-base font-semibold text-gray-800">Most Outgoing Item ({{ date('F Y') }})</h4>
+                        <div class="flex items-center gap-2">
+                            <span class="px-3 py-1 bg-green-100 text-green-800 rounded-full text-xs font-semibold">{{ count($mostIssuedItems) }}</span>
+                            <span class="text-xs text-gray-600 font-medium">Items</span>
                         </div>
                     </div>
-                    <div class="table-container">
-                        <table class="data-table">
-                            <thead>
+                    <div class="flex-1 overflow-auto p-4 sm:p-6">
+                        <table class="w-full text-xs sm:text-sm">
+                            <thead class="bg-gray-100 sticky top-0 z-10">
                                 <tr>
-                                    <th style="width: 50px;">#</th>
-                                    <th>Item</th>
-                                    <th class="text-right">Total Qty</th>
-                                    <th class="text-right">Transactions</th>
-                                    <th style="width: 250px;">Percentage</th>
+                                    <th class="px-2 sm:px-3 py-2.5 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 50px;">#</th>
+                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap">Item</th>
+                                    <th class="px-2 sm:px-3 py-2.5 text-right font-semibold text-gray-700 whitespace-nowrap">Total Qty</th>
+                                    <th class="px-2 sm:px-3 py-2.5 text-right font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Transactions</th>
+                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap" style="width: 250px;">Percentage</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -175,32 +199,36 @@
                                 @php
                                     $maxQty = $mostIssuedItems->first()->TotalQty ?? 1;
                                     $percentage = round(($item->TotalQty / $maxQty) * 100);
-                                    $rankBadge = $index == 0 ? 'badge-gold' : ($index == 1 ? 'badge-silver' : ($index == 2 ? 'badge-bronze' : 'badge-rank'));
+                                    $rankBadgeClass = $index == 0 ? 'bg-yellow-400 text-yellow-900' : ($index == 1 ? 'bg-gray-300 text-gray-900' : ($index == 2 ? 'bg-orange-400 text-orange-900' : 'bg-blue-100 text-blue-800'));
                                 @endphp
-                                <tr class="hover-row">
-                                    <td class="text-center">
-                                        <span class="rank-badge {{ $rankBadge }}">{{ $index + 1 }}</span>
+                                <tr class="hover:bg-blue-50 border-b border-gray-100 transition-colors">
+                                    <td class="px-2 sm:px-3 py-2.5 text-center">
+                                        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full font-bold text-xs {{ $rankBadgeClass }}">{{ $index + 1 }}</span>
                                     </td>
-                                    <td>
-                                        <div class="item-name">{{ Str::limit($item->ItemName ?? 'Unknown', 50) }}</div>
-                                        <div class="item-code">{{ $item->ItemCode }}</div>
+                                    <td class="px-2 sm:px-3 py-2.5">
+                                        <div class="font-semibold text-gray-900 text-sm">{{ Str::limit($item->ItemName ?? 'Unknown', 50) }}</div>
+                                        <div class="text-xs text-gray-500 mt-0.5">{{ $item->ItemCode }}</div>
                                     </td>
-                                    <td class="text-right"><strong style="color: #3b82f6;">{{ number_format($item->TotalQty ?? 0) }}</strong></td>
-                                    <td class="text-right">{{ $item->TransactionCount ?? 0 }}×</td>
-                                    <td>
-                                        <div class="progress-container">
-                                            <div class="progress-bar">
-                                                <div class="progress-fill" style="width: {{ $percentage }}%"></div>
+                                    <td class="px-2 sm:px-3 py-2.5 text-right font-semibold text-blue-600">{{ number_format($item->TotalQty ?? 0) }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-right text-gray-700 hidden md:table-cell">{{ $item->TransactionCount ?? 0 }}×</td>
+                                    <td class="px-2 sm:px-3 py-2.5">
+                                        <div class="flex items-center gap-3">
+                                            <div class="flex-1 bg-gray-200 rounded-full h-2 overflow-hidden">
+                                                <div class="bg-gradient-to-r from-blue-500 to-blue-600 h-full rounded-full transition-all" style="width: {{ $percentage }}%"></div>
                                             </div>
-                                            <span class="progress-text">{{ $percentage }}%</span>
+                                            <span class="text-xs font-semibold text-gray-700 min-w-[3rem] text-right">{{ $percentage }}%</span>
                                         </div>
                                     </td>
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="5" class="text-center" style="padding: 40px;">
-                                        <div style="font-size: 3rem; opacity: 0.2; margin-bottom: 8px;">📊</div>
-                                        <div style="color: #999;">No outgoing data for this month</div>
+                                    <td colspan="5" class="px-4 py-12 text-center">
+                                        <div class="flex flex-col items-center gap-3">
+                                            <svg class="w-16 h-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+                                            </svg>
+                                            <p class="text-gray-500 font-medium">No outgoing items this month</p>
+                                        </div>
                                     </td>
                                 </tr>
                                 @endforelse
@@ -210,6 +238,11 @@
                 </section>
 
             </div>
+
+            <!-- Footer -->
+            <footer class="bg-white rounded-2xl border border-gray-200 shadow-lg px-4 sm:px-6 py-3 text-center flex-shrink-0">
+                <p class="text-sm text-gray-600">&copy; {{ date('Y') }} Inventory System. On-Site V.1.0</p>
+            </footer>
 
         </main>
     </div>

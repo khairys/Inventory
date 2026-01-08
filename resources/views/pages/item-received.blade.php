@@ -4,131 +4,159 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Material Received - WMS Pro</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    
+    <!-- Critical CSS to prevent FOUC -->
+    <style>
+        /* Prevent flash of unstyled content */
+        body { margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        .sidebar { min-width: 260px; }
+        [class*="bg-gradient"] { background: #f5f7fa; }
+    </style>
+    
+    <!-- Preconnect to CDN for faster loading -->
+    <link rel="preconnect" href="https://cdn.tailwindcss.com">
+    <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
+    
+    <!-- Tailwind CSS - blocking for instant styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Local CSS -->
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
 </head>
-<body>
+<body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
 
-    <div class="dashboard-container">
+    <div class="p-2 sm:p-4 min-h-screen flex flex-col lg:flex-row gap-3 sm:gap-4">
         
-        <nav class="sidebar glass-panel">
-            <div class="brand">
-                <h2>WMS<span class="highlight">Pro</span></h2>
-            </div>
-            <ul class="nav-links">
-                <li><a href="{{ route('dashboard') }}">Dashboard</a></li>
-                <li class="active"><a href="{{ route('material-received') }}">Material Received</a></li>
-                <li><a href="{{ route('material-issued') }}">Material Issued</a></li>
-                <li><a href="{{ route('material-stock') }}">Material Monitoring Stock</a></li>
-                <li class="mt-auto"><a href="{{ route('logout') }}" class="logout-btn">Logout</a></li>
-            </ul>
-        </nav>
+        @include('components.sidebar')
 
-        <main class="main-content">
+        <main class="flex-1 flex flex-col gap-3 sm:gap-4 overflow-hidden">
             
-            <header class="top-header glass-panel">
-                <div class="header-title">
-                    <h3>Material Received</h3>
-                    <p>Raw Material Receiving Documents</p>
-                </div>
-                <div class="user-profile">
-                    <div class="avatar">{{ strtoupper(substr($user['NamaUser'] ?? 'US', 0, 2)) }}</div>
+            <!-- Header -->
+            <header class="bg-white rounded-2xl border border-gray-200 px-4 sm:px-6 py-3.5 shadow-lg flex-shrink-0">
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-800">Material Received</h3>
+                        <p class="text-xs text-gray-500 mt-0.5">Raw Material Receiving Documents</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-sm font-semibold shadow-md">
+                            {{ strtoupper(substr($user['NamaUser'] ?? 'US', 0, 2)) }}
+                        </div>
+                    </div>
                 </div>
             </header>
 
-            <div class="content-grid" style="grid-template-columns: 1fr;">
+            <div class="flex flex-col gap-3 sm:gap-4">
                 
-                <section class="card glass-panel">
-                    <div class="card-header">
-                        <h4>Filter & Search</h4>
+                <!-- Filter & Search Section -->
+                <section class="bg-white rounded-2xl border border-gray-200 shadow-lg">
+                    <div class="border-b border-gray-200 px-4 sm:px-6 py-3 bg-gray-50">
+                        <h4 class="text-base font-semibold text-gray-800">Filter & Search</h4>
                     </div>
-                    <div class="card-body">
-                        <form method="GET" action="{{ route('material-received') }}" class="filter-form">
-                            <div class="form-row">
-                                <div class="form-group" style="flex: 2;">
-                                    <label>Search Doc No / Ref</label>
-                                    <input type="text" name="search" value="{{ $search }}" placeholder="Enter Doc No or Ref Number" class="form-control">
+                    <div class="p-4 sm:p-6">
+                        <form method="GET" action="{{ route('material-received') }}" class="flex flex-col gap-4">
+                            <div class="flex flex-col lg:flex-row gap-3">
+                                <div class="flex-1">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Search Doc No / Ref</label>
+                                    <input type="text" name="search" value="{{ $search }}" placeholder="Enter Doc No or Ref Number" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                                 </div>
-                                <div class="form-group">
-                                    <label>Date From</label>
-                                    <input type="date" name="date_from" value="{{ $dateFrom }}" class="form-control">
+                                <div class="flex-1">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Date From</label>
+                                    <input type="date" name="date_from" value="{{ $dateFrom }}" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                                 </div>
-                                <div class="form-group">
-                                    <label>Date To</label>
-                                    <input type="date" name="date_to" value="{{ $dateTo }}" class="form-control">
+                                <div class="flex-1">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Date To</label>
+                                    <input type="date" name="date_to" value="{{ $dateTo }}" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                                 </div>
-                                <div class="form-group" style="align-self: flex-end;">
-                                    <button type="submit" class="btn-primary">
-                                        <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16" style="margin-right: 5px;">
-                                            <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
-                                        </svg>
-                                        Find
-                                    </button>
-                                </div>
-                                <div class="form-group" style="align-self: flex-end;">
-                                    <a href="{{ route('material-received.export', ['search' => $search, 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" class="btn-success">
-                                        <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16" style="margin-right: 5px;">
-                                            <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
-                                            <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
-                                        </svg>
-                                        To Excel
-                                    </a>
-                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors shadow-md hover:shadow-lg flex items-center gap-2">
+                                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                        <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
+                                    </svg>
+                                    Find
+                                </button>
+                                <a href="{{ route('material-received.export', ['search' => $search, 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" 
+                                   class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm font-medium transition-colors shadow-md hover:shadow-lg flex items-center gap-2">
+                                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                        <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                                        <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+                                    </svg>
+                                    To Excel
+                                </a>
                             </div>
                         </form>
                     </div>
                 </section>
 
-                <section class="card glass-panel">
-                    <div class="card-header">
-                        <h4>Item Received List</h4>
-                        <span class="badge">{{ count($receivedItems) }} Records</span>
+                <!-- Data Table Section -->
+                <section class="bg-white rounded-2xl border border-gray-200 shadow-lg flex-1 flex flex-col overflow-hidden">
+                    <div class="border-b border-gray-200 px-4 sm:px-6 py-3 bg-gray-50 flex items-center justify-between">
+                        <h4 class="text-base font-semibold text-gray-800">Item Received List</h4>
+                        <span class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-semibold">{{ count($receivedItems) }} Records</span>
                     </div>
-                    <div class="card-body scrollable" style="max-height: 600px;">
-                        <table class="data-table expandable-table">
-                            <thead>
+                    <div class="flex-1 overflow-auto p-4 sm:p-6">
+                        <table class="w-full text-xs sm:text-sm">
+                            <thead class="bg-gray-100 sticky top-0 z-10">
                                 <tr>
-                                    <th style="width: 40px;"></th>
-                                    <th>Date</th>
-                                    <th>Doc Series</th>
-                                    <th>Doc No</th>
-                                    <th>Doc References</th>
-                                    <th>Dept From</th>
-                                    <th>Dept To</th>
-                                    <th>Created By</th>
-                                    <th>Status</th>
+                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap"></th>
+                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap">Date</th>
+                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Doc Series</th>
+                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap">Doc No</th>
+                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Doc References</th>
+                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept From</th>
+                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept To</th>
+                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Created By</th>
+                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap">Status</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @forelse($receivedItems as $item)
-                                <tr class="master-row" data-trx-uid="{{ $item->TRX_UID }}">
-                                    <td>
-                                        <button class="expand-btn" onclick="toggleDetails('{{ $item->TRX_UID }}')">▶</button>
+                                <tr class="hover:bg-blue-50 border-b border-gray-100 cursor-pointer transition-colors" data-trx-uid="{{ $item->TRX_UID }}">
+                                    <td class="px-2 sm:px-3 py-2.5">
+                                        <button class="w-6 h-6 flex items-center justify-center text-gray-600 hover:text-blue-600 transition-colors" onclick="toggleDetails('{{ $item->TRX_UID }}')">
+                                            ▶
+                                        </button>
                                     </td>
-                                    <td>{{ date('d/m/Y', strtotime($item->TRX_Date)) }}</td>
-                                    <td>{{ $item->DocSeriesName ?? 'N/A' }}</td>
-                                    <td>{{ $item->DocNo }}</td>
-                                    <td>{{ $item->RefNumber }}</td>
-                                    <td>{{ $item->DeptFrom ?? 'N/A' }}</td>
-                                    <td>{{ $item->DeptTo ?? 'OFFICE' }}</td>
-                                    <td>{{ $item->Operator ?? 'N/A' }}</td>
-                                    <td>
-                                        @if($item->LastDocStatus == 1)
-                                            <span class="status-dot orange"></span> Draft
-                                        @elseif($item->LastDocStatus == 2)
-                                            <span class="status-dot orange"></span> {{ $item->DataStatus }}
-                                        @elseif($item->LastDocStatus == 3)
-                                            <span class="status-dot green"></span> {{ $item->DataStatus }}
-                                        @else
-                                            <span class="status-dot gray"></span> {{ $item->DataStatus ?? 'Unknown' }}
-                                        @endif
+                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700">{{ date('d/m/Y', strtotime($item->TRX_Date)) }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden md:table-cell">{{ $item->DocSeriesName ?? 'N/A' }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5">
+                                        <span class="font-semibold text-blue-600">{{ $item->DocNo }}</span>
+                                    </td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden lg:table-cell">{{ $item->RefNumber }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden lg:table-cell">{{ $item->DeptFrom ?? 'N/A' }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden lg:table-cell">{{ $item->DeptTo ?? 'OFFICE' }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden xl:table-cell">{{ $item->Operator ?? 'N/A' }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5">
+                                        @php
+                                            $statusConfig = match($item->LastDocStatus ?? 0) {
+                                                1 => ['class' => 'bg-yellow-100 text-yellow-800 border-yellow-200', 'text' => 'Draft'],
+                                                2 => ['class' => 'bg-blue-100 text-blue-800 border-blue-200', 'text' => $item->DataStatus ?? 'Processing'],
+                                                3 => ['class' => 'bg-green-100 text-green-800 border-green-200', 'text' => $item->DataStatus ?? 'Verified'],
+                                                default => ['class' => 'bg-gray-100 text-gray-800 border-gray-200', 'text' => $item->DataStatus ?? 'Unknown']
+                                            };
+                                        @endphp
+                                        <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border {{ $statusConfig['class'] }}">
+                                            {{ $statusConfig['text'] }}
+                                        </span>
                                     </td>
                                 </tr>
                                 <tr class="detail-row" id="detail-{{ $item->TRX_UID }}" style="display: none;">
-                                    <td colspan="9">
-                                        <div class="detail-container">
-                                            <div class="loading">Loading details...</div>
+                                    <td colspan="9" class="px-0 py-0">
+                                        <div class="detail-container bg-gray-50 p-4 border-t border-gray-200">
+                                            <div class="loading-spinner flex flex-col items-center justify-center py-8">
+                                                <svg class="animate-spin h-10 w-10 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                                </svg>
+                                                <p class="mt-3 text-sm text-gray-600 font-medium">Loading details...</p>
+                                            </div>
+                                        </div>
                                         </div>
                                     </td>
                                 </tr>
@@ -191,34 +219,12 @@
             height: 40px;
         }
 
-        .expandable-table .expand-btn {
-            background: none;
-            border: none;
-            cursor: pointer;
-            font-size: 14px;
-            padding: 4px 8px;
-            color: #667eea;
-            transition: transform 0.2s;
+        /* Expand Button Styles */
+        .expand-btn {
+            transition: transform 0.2s ease;
         }
-        .expandable-table .expand-btn.expanded {
+        .expand-btn.expanded {
             transform: rotate(90deg);
-        }
-        .expandable-table .master-row {
-            cursor: pointer;
-        }
-        .expandable-table .master-row:hover {
-            background-color: #f8f9fa;
-        }
-        .expandable-table .detail-row {
-            background-color: #f8f9fa;
-        }
-        .detail-container {
-            padding: 20px;
-        }
-        .detail-container .loading {
-            text-align: center;
-            color: #999;
-            padding: 20px;
         }
         .detail-table {
             width: 100%;
@@ -265,9 +271,10 @@
 
         async function toggleDetails(trxUid) {
             const detailRow = document.getElementById(`detail-${trxUid}`);
-            const expandBtn = document.querySelector(`[data-trx-uid="${trxUid}"] .expand-btn`);
+            const masterRow = document.querySelector(`tr[data-trx-uid="${trxUid}"]`);
+            const expandBtn = masterRow.querySelector('button');
             
-            if (detailRow.style.display === 'none') {
+            if (detailRow.style.display === 'none' || detailRow.style.display === '') {
                 detailRow.style.display = 'table-row';
                 expandBtn.classList.add('expanded');
                 
@@ -298,40 +305,43 @@
                 const data = await response.json();
                 
                 if (data.details && data.details.length > 0) {
-                    let html = '<h5 style="margin-bottom: 15px;">Detail Items:</h5>';
-                    html += '<table class="detail-table">';
-                    html += '<thead><tr>';
-                    html += '<th>TRX Date</th>';
-                    html += '<th>Item Code</th>';
-                    html += '<th>Item Name</th>';
-                    html += '<th>Brand</th>';
-                    html += '<th>Qty Total</th>';
-                    html += '<th>Unit Content</th>';
-                    html += '<th>Remark</th>';
-                    html += '<th>Ref No</th>';
+                    let html = '<h5 class="text-base font-semibold text-gray-800 mb-4">Detail Items:</h5>';
+                    html += '<div class="overflow-x-auto">';
+                    html += '<table class="w-full text-xs sm:text-sm">';
+                    html += '<thead class="bg-gray-200">';
+                    html += '<tr>';
+                    html += '<th class="px-3 py-2 text-left font-semibold text-gray-700">TRX Date</th>';
+                    html += '<th class="px-3 py-2 text-left font-semibold text-gray-700">Item Code</th>';
+                    html += '<th class="px-3 py-2 text-left font-semibold text-gray-700">Item Name</th>';
+                    html += '<th class="px-3 py-2 text-left font-semibold text-gray-700">Brand</th>';
+                    html += '<th class="px-3 py-2 text-right font-semibold text-gray-700">Qty Total</th>';
+                    html += '<th class="px-3 py-2 text-left font-semibold text-gray-700">Unit</th>';
+                    html += '<th class="px-3 py-2 text-left font-semibold text-gray-700">Remark</th>';
+                    html += '<th class="px-3 py-2 text-left font-semibold text-gray-700">Ref No</th>';
                     html += '</tr></thead><tbody>';
                     
-                    data.details.forEach(item => {
-                        html += '<tr>';
-                        html += `<td>${item.TRX_Date ? new Date(item.TRX_Date).toLocaleDateString('en-GB') : ''}</td>`;
-                        html += `<td>${item.ItemCode || ''}</td>`;
-                        html += `<td>${item.ItemName || ''}</td>`;
-                        html += `<td>${item.Brand || '--'}</td>`;
-                        html += `<td>${item.QtyTotal || 0} ${item.UnitContent || ''}</td>`;
-                        html += `<td>${item.UnitContent || ''}</td>`;
-                        html += `<td>${item.LineRemark || ''}</td>`;
-                        html += `<td>${item.RefNo || ''}</td>`;
+                    data.details.forEach((item, index) => {
+                        const rowClass = index % 2 === 0 ? 'bg-white' : 'bg-gray-50';
+                        html += `<tr class="${rowClass} border-b border-gray-200">`;
+                        html += `<td class="px-3 py-2.5 text-gray-700">${item.TRX_Date ? new Date(item.TRX_Date).toLocaleDateString('en-GB') : ''}</td>`;
+                        html += `<td class="px-3 py-2.5 text-gray-700">${item.ItemCode || ''}</td>`;
+                        html += `<td class="px-3 py-2.5 text-gray-700">${item.ItemName || ''}</td>`;
+                        html += `<td class="px-3 py-2.5 text-gray-700">${item.Brand || '--'}</td>`;
+                        html += `<td class="px-3 py-2.5 text-right font-semibold text-gray-900">${item.QtyTotal || 0}</td>`;
+                        html += `<td class="px-3 py-2.5 text-gray-700">${item.UnitContent || ''}</td>`;
+                        html += `<td class="px-3 py-2.5 text-gray-700">${item.LineRemark || ''}</td>`;
+                        html += `<td class="px-3 py-2.5 text-gray-700">${item.RefNo || ''}</td>`;
                         html += '</tr>';
                     });
                     
-                    html += '</tbody></table>';
+                    html += '</tbody></table></div>';
                     container.innerHTML = html;
                 } else {
-                    container.innerHTML = '<p style="text-align: center; color: #999;">No detail items found</p>';
+                    container.innerHTML = '<div class="flex flex-col items-center justify-center py-8"><svg class="w-16 h-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path></svg><p class="mt-3 text-gray-500 font-medium">No detail items found</p></div>';
                 }
             } catch (error) {
                 console.error('Error loading details:', error);
-                container.innerHTML = '<p style="text-align: center; color: #dc3545;">Failed to load details</p>';
+                container.innerHTML = '<div class="flex flex-col items-center justify-center py-8"><svg class="w-16 h-16 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><p class="mt-3 text-red-600 font-medium">Failed to load details. Please try again.</p></div>';
             }
         }
     </script>

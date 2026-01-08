@@ -4,7 +4,25 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Material Issued - WMS Pro</title>
+    
+    <!-- Critical CSS to prevent FOUC -->
+    <style>
+        /* Prevent flash of unstyled content */
+        body { margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        .sidebar { min-width: 260px; }
+        [class*="bg-gradient"] { background: #f5f7fa; }
+    </style>
+    
+    <!-- Preconnect to CDN for faster loading -->
+    <link rel="preconnect" href="https://cdn.tailwindcss.com">
+    <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
+    
+    <!-- Tailwind CSS - blocking for instant styling -->
     <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Global CSS for shared components -->
+    <link rel="stylesheet" href="{{ asset('css/global.css') }}">
+    
     <style>
         .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
         .scrollbar-thin::-webkit-scrollbar-track { background: #f1f1f1; }
@@ -71,24 +89,9 @@
 <body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
     <div class="p-2 sm:p-4 min-h-screen flex flex-col lg:flex-row gap-3 sm:gap-4">
         
-        <!-- Floating Sidebar -->
-        <nav class="w-full lg:w-56 bg-gradient-to-b from-gray-900 to-gray-800 text-white flex flex-col shadow-2xl rounded-2xl overflow-hidden">
-            <div class="p-4 border-b border-gray-700">
-                <h2 class="text-xl font-bold tracking-tight">WMS<span class="text-blue-400">Pro</span></h2>
-            </div>
-            <ul class="flex-1 py-2 sm:py-4">
-                <li><a href="{{ route('dashboard') }}" class="block px-4 py-2.5 hover:bg-gray-800 border-l-4 border-transparent hover:border-gray-600 transition-all">Dashboard</a></li>
-                <li><a href="{{ route('material-received') }}" class="block px-4 py-2.5 hover:bg-gray-800 border-l-4 border-transparent hover:border-gray-600 transition-all">Material Received</a></li>
-                <li><a href="{{ route('material-issued') }}" class="block px-4 py-2.5 bg-blue-600 font-medium border-l-4 border-blue-400">Material Issued</a></li>
-                <li><a href="{{ route('material-stock') }}" class="block px-4 py-2.5 hover:bg-gray-800 border-l-4 border-transparent hover:border-gray-600 transition-all">Material Stock</a></li>
-            </ul>
-            <div class="p-4 border-t border-gray-700">
-                <a href="{{ route('logout') }}" class="block px-4 py-2 bg-red-600 hover:bg-red-700 rounded text-center text-sm transition-colors">Logout</a>
-            </div>
-        </nav>
+        @include('components.sidebar')
 
         <!-- Main Content -->
-        <main class="flex-1 flex flex-col gap-3 sm:gap-4 overflow-hidden"
         <main class="flex-1 flex flex-col gap-3 sm:gap-4 overflow-hidden">
             
             <!-- Header -->
@@ -98,8 +101,10 @@
                         <h3 class="text-lg font-semibold text-gray-800">Material Issued</h3>
                         <p class="text-xs text-gray-500 mt-0.5">Pengeluaran Bahan Baku (RMOUT)</p>
                     </div>
-                    <div class="w-10 h-10 bg-gradient-to-br from-blue-600 to-blue-700 text-white rounded-lg flex items-center justify-center font-bold text-sm shadow-md">
-                        {{ strtoupper(substr($user->UserLogon ?? 'AX', 0, 2)) }}
+                    <div class="flex items-center gap-2">
+                        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-sm font-semibold shadow-md">
+                            {{ strtoupper(substr($user->UserLogon ?? 'AX', 0, 2)) }}
+                        </div>
                     </div>
                 </div>
             </header>
@@ -288,7 +293,7 @@
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Ship To:</label>
                             <div class="flex gap-2">
-                                <input type="text" id="shipToInput" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" value="PT NEW ASIA PACIFIC COPPER INDONESIA" disabled>
+                                <input type="text" id="shipToInput" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" value="" disabled>
                                 <button id="btnShipTo" class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors" onclick="openCustomerLookup()">🔍</button>
                             </div>
                         </div>
@@ -296,7 +301,7 @@
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Vehicle:</label>
                             <div class="flex gap-2">
-                                <input type="text" id="vehicleInput" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" value="B 1234 CD" disabled>
+                                <input type="text" id="vehicleInput" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" value="" disabled>
                                 <button id="btnVehicle" class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors" onclick="openVehicleLookup()">🔍</button>
                             </div>
                         </div>
@@ -304,7 +309,7 @@
                         <div class="lg:col-span-2">
                             <label class="block text-sm font-medium text-gray-700 mb-1">Driver:</label>
                             <div class="flex gap-2">
-                                <input type="text" id="driverInput" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" value="Ika" disabled>
+                                <input type="text" id="driverInput" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" value="" disabled>
                                 <button id="btnDriver" class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors" onclick="openDriverLookup()">🔍</button>
                             </div>
                         </div>
@@ -384,25 +389,17 @@
                             </tr>
                         </thead>
                         <tbody id="vehicleTableBody" class="divide-y divide-gray-100">
-                            <tr onclick="selectVehicle('B 1234 CD', 'Truck Fuso 2015')" class="hover:bg-blue-50 cursor-pointer transition-colors">
-                                <td class="px-4 py-3 text-gray-700">B 1234 CD</td>
-                                <td class="px-4 py-3 text-gray-600">Truck Fuso 2015</td>
-                            </tr>
-                            <tr onclick="selectVehicle('B 5678 EF', 'Van Toyota Hiace')" class="hover:bg-blue-50 cursor-pointer transition-colors">
-                                <td class="px-4 py-3 text-gray-700">B 5678 EF</td>
-                                <td class="px-4 py-3 text-gray-600">Van Toyota Hiace</td>
-                            </tr>
-                            <tr onclick="selectVehicle('B 9012 GH', 'Pick Up Mitsubishi Triton')" class="hover:bg-blue-50 cursor-pointer transition-colors">
-                                <td class="px-4 py-3 text-gray-700">B 9012 GH</td>
-                                <td class="px-4 py-3 text-gray-600">Pick Up Mitsubishi Triton</td>
-                            </tr>
-                            <tr onclick="selectVehicle('B 3456 IJ', 'Box Isuzu Elf')" class="hover:bg-blue-50 cursor-pointer transition-colors">
-                                <td class="px-4 py-3 text-gray-700">B 3456 IJ</td>
-                                <td class="px-4 py-3 text-gray-600">Box Isuzu Elf</td>
-                            </tr>
-                            <tr onclick="selectVehicle('B 7890 KL', 'Truck Hino Ranger')" class="hover:bg-blue-50 cursor-pointer transition-colors">
-                                <td class="px-4 py-3 text-gray-700">B 7890 KL</td>
-                                <td class="px-4 py-3 text-gray-600">Truck Hino Ranger</td>
+                            <!-- Vehicle data will be loaded from backend API -->
+                            <tr>
+                                <td colspan="2" class="px-4 py-8 text-center text-gray-400">
+                                    <div class="flex items-center justify-center gap-2">
+                                        <svg class="animate-spin h-5 w-5 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                        </svg>
+                                        <span>Loading vehicles...</span>
+                                    </div>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
@@ -433,25 +430,17 @@
                             </tr>
                         </thead>
                         <tbody id="driverTableBody" class="divide-y divide-gray-100">
-                            <tr onclick="selectDriver('1080', 'Ika')" class="hover:bg-blue-50 cursor-pointer transition-colors">
-                                <td class="px-4 py-3 text-gray-700">1080</td>
-                                <td class="px-4 py-3 text-gray-600">Ika</td>
-                            </tr>
-                            <tr onclick="selectDriver('1081', 'Budi Santoso')" class="hover:bg-blue-50 cursor-pointer transition-colors">
-                                <td class="px-4 py-3 text-gray-700">1081</td>
-                                <td class="px-4 py-3 text-gray-600">Budi Santoso</td>
-                            </tr>
-                            <tr onclick="selectDriver('1082', 'Ahmad Yani')" class="hover:bg-blue-50 cursor-pointer transition-colors">
-                                <td class="px-4 py-3 text-gray-700">1082</td>
-                                <td class="px-4 py-3 text-gray-600">Ahmad Yani</td>
-                            </tr>
-                            <tr onclick="selectDriver('1083', 'Rudi Hartono')" class="hover:bg-blue-50 cursor-pointer transition-colors">
-                                <td class="px-4 py-3 text-gray-700">1083</td>
-                                <td class="px-4 py-3 text-gray-600">Rudi Hartono</td>
-                            </tr>
-                            <tr onclick="selectDriver('1084', 'Slamet Riyadi')" class="hover:bg-blue-50 cursor-pointer transition-colors">
-                                <td class="px-4 py-3 text-gray-700">1084</td>
-                                <td class="px-4 py-3 text-gray-600">Slamet Riyadi</td>
+                            <!-- Driver data will be loaded from backend API -->
+                            <tr>
+                                <td colspan="2" class="px-4 py-8 text-center text-gray-400">
+                                    <div class="flex items-center justify-center gap-2">
+                                        <svg class="animate-spin h-5 w-5 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                        </svg>
+                                        <span>Loading drivers...</span>
+                                    </div>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
@@ -485,96 +474,18 @@
                             </tr>
                         </thead>
                         <tbody id="itemSelectionTableBody" class="divide-y divide-gray-100">
+                            <!-- Item data will be loaded from backend API -->
                             <tr>
-                                <td><input type="checkbox" class="item-checkbox" data-itemcode="034" data-itemname="PANEL SPN DB-1 WATER S TANK (PUMP ROOM)" data-docpo="0188/ME/V/2023" data-lineuid="CFFC9B02-9CEF-4490-AD6D-455DE48341F6"></td>
-                                <td>0188/ME/V/2023</td>
-                                <td>CFFC9B02-9CEF-4490-AD6D-455DE48341F6</td>
-                                <td>034</td>
-                                <td>PANEL SPN DB-1 WATER S TANK (PUMP ROOM)</td>
-                            </tr>
-                            <tr>
-                                <td><input type="checkbox" class="item-checkbox" data-itemcode="10A 250VG2" data-itemname="10A 250V 2 Gang 1 Way Switch" data-docpo="0127/ME/IV/2023" data-lineuid="893B2ABF-5D43-450B-845B-08838ABEB53E"></td>
-                                <td>0127/ME/IV/2023</td>
-                                <td>893B2ABF-5D43-450B-845B-08838ABEB53E</td>
-                                <td>10A 250VG2</td>
-                                <td>10A 250V 2 Gang 1 Way Switch</td>
-                            </tr>
-                            <tr>
-                                <td><input type="checkbox" class="item-checkbox" data-itemcode="10A 250VG3" data-itemname="10A 250V 3 Gang 1 Way Switch" data-docpo="0127/ME/IV/2023" data-lineuid="2E614875-C0FF-4B28-8D6B-A96B5D1ADE3A"></td>
-                                <td>0127/ME/IV/2023</td>
-                                <td>2E614875-C0FF-4B28-8D6B-A96B5D1ADE3A</td>
-                                <td>10A 250VG3</td>
-                                <td>10A 250V 3 Gang 1 Way Switch</td>
-                            </tr>
-                            <tr>
-                                <td><input type="checkbox" class="item-checkbox" data-itemcode="10A 250VG4" data-itemname="10A 250V 4 Gang 1 Way Switch" data-docpo="0127/ME/IV/2023" data-lineuid="6B814039-30AC-4B2E-9915-FCB2D8A20327"></td>
-                                <td>0127/ME/IV/2023</td>
-                                <td>6B814039-30AC-4B2E-9915-FCB2D8A20327</td>
-                                <td>10A 250VG4</td>
-                                <td>10A 250V 4 Gang 1 Way Switch</td>
-                            </tr>
-                            <tr>
-                                <td><input type="checkbox" class="item-checkbox" data-itemcode="10A250V" data-itemname="10A 250V 1 Gang 1 Way Switch" data-docpo="0127/ME/IV/2023" data-lineuid="7614C46E-EE48-4B97-B94D-71BAF2891AD4"></td>
-                                <td>0127/ME/IV/2023</td>
-                                <td>7614C46E-EE48-4B97-B94D-71BAF2891AD4</td>
-                                <td>10A250V</td>
-                                <td>10A 250V 1 Gang 1 Way Switch</td>
-                            </tr>
-                            <tr>
-                                <td><input type="checkbox" class="item-checkbox" data-itemcode="16A 250V" data-itemname="16A 250V 1 gang Shuko-Socket Outlet+Safety Shutter" data-docpo="0127/ME/IV/2023" data-lineuid="10BB05D9-67A6-4D8D-8AEC-A83522F458AC"></td>
-                                <td>0127/ME/IV/2023</td>
-                                <td>10BB05D9-67A6-4D8D-8AEC-A83522F458AC</td>
-                                <td>16A 250V</td>
-                                <td>16A 250V 1 gang Shuko-Socket Outlet+Safety Shutter</td>
-                            </tr>
-                            <tr>
-                                <td><input type="checkbox" class="item-checkbox" data-itemcode="1stISO9001" data-itemname="1st Survelliance Audit of ISO 9001:2015" data-docpo="0001/ME/I/2025" data-lineuid="70337FD9-FA91-4692-94B8-B1F5E6E0B840"></td>
-                                <td>0001/ME/I/2025</td>
-                                <td>70337FD9-FA91-4692-94B8-B1F5E6E0B840</td>
-                                <td>1stISO9001</td>
-                                <td>1st Survelliance Audit of ISO 9001:2015</td>
-                            </tr>
-                            <tr>
-                                <td><input type="checkbox" class="item-checkbox" data-itemcode="20A - 500V" data-itemname="20A - 500V 4 Rounds Pins Surface Socket Outlet IP56" data-docpo="0127/ME/IV/2023" data-lineuid="E974A48E-9054-4CAD-B95E-AB2889B79F76"></td>
-                                <td>0127/ME/IV/2023</td>
-                                <td>E974A48E-9054-4CAD-B95E-AB2889B79F76</td>
-                                <td>20A - 500V</td>
-                                <td>20A - 500V 4 Rounds Pins Surface Socket Outlet IP56</td>
-                            </tr>
-                            <tr>
-                                <td><input type="checkbox" class="item-checkbox" data-itemcode="AB01" data-itemname="Asuransi Barang" data-docpo="0146/ME/V/2025" data-lineuid="A3948CD2-2F6B-4C16-B176-29FA1AFA9A36"></td>
-                                <td>0146/ME/V/2025</td>
-                                <td>A3948CD2-2F6B-4C16-B176-29FA1AFA9A36</td>
-                                <td>AB01</td>
-                                <td>Asuransi Barang</td>
-                            </tr>
-                            <tr>
-                                <td><input type="checkbox" class="item-checkbox" data-itemcode="AB01" data-itemname="Asuransi Barang" data-docpo="0027/ME/XI/2022" data-lineuid="B3132D3B-9E9C-45C9-80B0-13623DFD774A"></td>
-                                <td>0027/ME/XI/2022</td>
-                                <td>B3132D3B-9E9C-45C9-80B0-13623DFD774A</td>
-                                <td>AB01</td>
-                                <td>Asuransi Barang</td>
-                            </tr>
-                            <tr>
-                                <td><input type="checkbox" class="item-checkbox" data-itemcode="AB01" data-itemname="Asuransi Barang" data-docpo="0184/ME/VI/2025" data-lineuid="D876AE2E-E362-4044-A0D4-539F4B1C1C6A"></td>
-                                <td>0184/ME/VI/2025</td>
-                                <td>D876AE2E-E362-4044-A0D4-539F4B1C1C6A</td>
-                                <td>AB01</td>
-                                <td>Asuransi Barang</td>
-                            </tr>
-                            <tr>
-                                <td><input type="checkbox" class="item-checkbox" data-itemcode="AKC1" data-itemname="Akta Kantor Cabang PT. MEI" data-docpo="0196/ME/XII/2024" data-lineuid="D01F52BB-087C-4DE0-8C5F-9F969511C485"></td>
-                                <td>0196/ME/XII/2024</td>
-                                <td>D01F52BB-087C-4DE0-8C5F-9F969511C485</td>
-                                <td>AKC1</td>
-                                <td>Akta Kantor Cabang PT. MEI</td>
-                            </tr>
-                            <tr>
-                                <td><input type="checkbox" class="item-checkbox" data-itemcode="AKC1" data-itemname="Akta Kantor Cabang PT. MEI" data-docpo="0169/ME/VI/2025" data-lineuid="46726667-2FBF-453C-8C2E-3E2FBEFD76E2"></td>
-                                <td>0169/ME/VI/2025</td>
-                                <td>46726667-2FBF-453C-8C2E-3E2FBEFD76E2</td>
-                                <td>AKC1</td>
-                                <td>Akta Kantor Cabang PT. MEI</td>
+                                <td colspan="5" class="px-4 py-12 text-center text-gray-400">
+                                    <div class="flex flex-col items-center justify-center gap-3">
+                                        <svg class="animate-spin h-8 w-8 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                        </svg>
+                                        <span class="text-sm font-medium">Loading items from database...</span>
+                                        <span class="text-xs">Please wait</span>
+                                    </div>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
@@ -614,80 +525,18 @@
                             </tr>
                         </thead>
                         <tbody id="customerTableBody" class="divide-y divide-gray-100">
-                            <tr onclick="selectCustomer('Andrian Sulaeman', 'Jakarta Pusat')" class="hover:bg-blue-50 cursor-pointer transition-colors">
-                                <td class="px-3 sm:px-4 py-3 text-gray-700">Andrian Sulaeman</td>
-                                <td class="px-3 sm:px-4 py-3 text-gray-600 hidden md:table-cell">Bpk</td>
-                                <td class="px-3 sm:px-4 py-3 text-gray-600 hidden lg:table-cell">Jakarta Pusat</td>
-                            </tr>
-                            <tr onclick="selectCustomer('PT NEW ASIA PACIFIC COPPER INDONESIA', 'Serang, Banten')" class="hover:bg-blue-50 cursor-pointer transition-colors">
-                                <td class="px-3 sm:px-4 py-3 text-gray-700">PT NEW ASIA PACIFIC COPPER INDONESIA</td>
-                                <td class="px-3 sm:px-4 py-3 text-gray-600 hidden md:table-cell">PT</td>
-                                <td class="px-3 sm:px-4 py-3 text-gray-600 hidden lg:table-cell">Serang, Banten</td>
-                            </tr>
-                            <tr onclick="selectCustomer('A2 Box Panel', '')" class="hover:bg-blue-50 cursor-pointer transition-colors">
-                                <td class="px-3 sm:px-4 py-3 text-gray-700">A2 Box Panel</td>
-                                <td class="px-3 sm:px-4 py-3 text-gray-600 hidden md:table-cell"></td>
-                                <td class="px-3 sm:px-4 py-3 text-gray-600 hidden lg:table-cell"></td>
-                            </tr>
-                            <tr onclick="selectCustomer('Abadi Berkat Makmur', '')" class="hover:bg-blue-50 cursor-pointer transition-colors">
-                                <td class="px-3 sm:px-4 py-3 text-gray-700">Abadi Berkat Makmur</td>
-                                <td class="px-3 sm:px-4 py-3 text-gray-600 hidden md:table-cell">PT</td>
-                                <td></td>
-                            </tr>
-                            <tr onclick="selectCustomer('ACA ASURANSI', 'BOGOR')">
-                                <td>ACA ASURANSI</td>
-                                <td>PT</td>
-                                <td>BOGOR</td>
-                            </tr>
-                            <tr onclick="selectCustomer('ACS Listrik', '')">
-                                <td>ACS Listrik</td>
-                                <td></td>
-                                <td></td>
-                            </tr>
-                            <tr onclick="selectCustomer('ADELINDO GEMILANG', 'Gedung Kenari Lama AKS Lantai II No. 117-178, Jl Salemba Raya No.2 Jakarta Pusat 10430')">
-                                <td>ADELINDO GEMILANG</td>
-                                <td>PT</td>
-                                <td>Gedung Kenari Lama AKS Lantai II No. 117-178, Jl Salemba Raya No.2 Jakarta Pusat 10430</td>
-                            </tr>
-                            <tr onclick="selectCustomer('AFRA KONEKTRA UTAMA', 'JL. BINTARO UTAMA SEKTOR 9 JB1 NO.10, RT.001/RW.010, PD. PUCUNG, PD. AREN - TANGGERANG SELATAN 1521')">
-                                <td>AFRA KONEKTRA UTAMA</td>
-                                <td></td>
-                                <td>JL. BINTARO UTAMA SEKTOR 9 JB1 NO.10, RT.001/RW.010, PD. PUCUNG, PD. AREN - TANGGERANG SELATAN 1521</td>
-                            </tr>
-                            <tr onclick="selectCustomer('AGRES INFO TEKNOLOGI', 'RUKAN MANGGA DUA SQUARE, JL GUNUNG SAHARI RAYA NO. 1 A NO.1 - 8, RT 000, RW 000, ANCOL, PADEMANG')">
-                                <td>AGRES INFO TEKNOLOGI</td>
-                                <td></td>
-                                <td>RUKAN MANGGA DUA SQUARE, JL GUNUNG SAHARI RAYA NO. 1 A NO.1 - 8, RT 000, RW 000, ANCOL, PADEMANG</td>
-                            </tr>
-                            <tr onclick="selectCustomer('AKLI', 'JAKARTA 12530')">
-                                <td>AKLI</td>
-                                <td>PT</td>
-                                <td>JAKARTA 12530</td>
-                            </tr>
-                            <tr onclick="selectCustomer('ANIUGRAH JAYA ABADI', 'Jl.Tanjung Pura II No.49A')">
-                                <td>ANIUGRAH JAYA ABADI</td>
-                                <td>PT</td>
-                                <td>Jl.Tanjung Pura II No.49A</td>
-                            </tr>
-                            <tr onclick="selectCustomer('APC Official Store', 'Jakarta Utara')">
-                                <td>APC Official Store</td>
-                                <td>PT</td>
-                                <td>Jakarta Utara</td>
-                            </tr>
-                            <tr onclick="selectCustomer('ARKHAN JAYA', 'CIKARANG BARAT')">
-                                <td>ARKHAN JAYA</td>
-                                <td>PT</td>
-                                <td>CIKARANG BARAT</td>
-                            </tr>
-                            <tr onclick="selectCustomer('ASKONAS', '')">
-                                <td>ASKONAS</td>
-                                <td>PT</td>
-                                <td></td>
-                            </tr>
-                            <tr onclick="selectCustomer('AURA ELECTRINDO', 'GEDUNG KENARI MAS LT/LG BLOK B NO.193')">
-                                <td>AURA ELECTRINDO</td>
-                                <td>PT</td>
-                                <td>GEDUNG KENARI MAS LT/LG BLOK B NO.193</td>
+                            <!-- Customer data will be loaded from backend API -->
+                            <tr>
+                                <td colspan="3" class="px-4 py-12 text-center text-gray-400">
+                                    <div class="flex flex-col items-center justify-center gap-3">
+                                        <svg class="animate-spin h-8 w-8 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                        </svg>
+                                        <span class="text-sm font-medium">Loading customers from database...</span>
+                                        <span class="text-xs">Please wait</span>
+                                    </div>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
