@@ -4,173 +4,269 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Material Issued - WMS Pro</title>
-    <link rel="stylesheet" href="{{ asset('css/global.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/material-issued.css') }}">
-</head>
-<body>
-
-    <div class="dashboard-container">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+        .scrollbar-thin::-webkit-scrollbar-track { background: #f1f1f1; }
+        .scrollbar-thin::-webkit-scrollbar-thumb { background: #888; border-radius: 3px; }
+        .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #555; }
         
-        <nav class="sidebar glass-panel">
-            <div class="brand">
-                <h2>WMS<span class="highlight">Pro</span></h2>
+        /* Item Table Buttons */
+        .btn-icon-table {
+            padding: 6px 10px;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.2s;
+        }
+        .btn-icon-table:hover {
+            background: #f3f4f6;
+            transform: scale(1.05);
+        }
+        .btn-icon-table.delete-btn:hover {
+            background: #fee2e2;
+            border-color: #fca5a5;
+        }
+        
+        /* Table Input */
+        .table-input {
+            padding: 6px 8px;
+            border: 1px solid #e5e7eb;
+            border-radius: 4px;
+            width: 100%;
+            font-size: 13px;
+        }
+        .table-input:focus {
+            outline: 2px solid #3b82f6;
+            border-color: #3b82f6;
+        }
+        
+        /* Note Item */
+        .note-item {
+            padding: 12px;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-left: 3px solid #10b981;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            gap: 12px;
+        }
+        
+        .note-item:hover {
+            background: #f3f4f6;
+            border-left-color: #059669;
+        }
+        
+        /* Modal Overlay for body */
+        body.modal-open {
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
+    <div class="p-2 sm:p-4 min-h-screen flex flex-col lg:flex-row gap-3 sm:gap-4">
+        
+        <!-- Floating Sidebar -->
+        <nav class="w-full lg:w-56 bg-gradient-to-b from-gray-900 to-gray-800 text-white flex flex-col shadow-2xl rounded-2xl overflow-hidden">
+            <div class="p-4 border-b border-gray-700">
+                <h2 class="text-xl font-bold tracking-tight">WMS<span class="text-blue-400">Pro</span></h2>
             </div>
-            <ul class="nav-links">
-                <li><a href="{{ route('dashboard') }}">Dashboard</a></li>
-                <li><a href="{{ route('material-received') }}">Material Received</a></li>
-                <li class="active"><a href="{{ route('material-issued') }}">Material Issued</a></li>
-                <li><a href="{{ route('material-stock') }}">Material Monitoring Stock</a></li>
-                <li class="mt-auto"><a href="{{ route('logout') }}" class="logout-btn">Logout</a></li>
+            <ul class="flex-1 py-2 sm:py-4">
+                <li><a href="{{ route('dashboard') }}" class="block px-4 py-2.5 hover:bg-gray-800 border-l-4 border-transparent hover:border-gray-600 transition-all">Dashboard</a></li>
+                <li><a href="{{ route('material-received') }}" class="block px-4 py-2.5 hover:bg-gray-800 border-l-4 border-transparent hover:border-gray-600 transition-all">Material Received</a></li>
+                <li><a href="{{ route('material-issued') }}" class="block px-4 py-2.5 bg-blue-600 font-medium border-l-4 border-blue-400">Material Issued</a></li>
+                <li><a href="{{ route('material-stock') }}" class="block px-4 py-2.5 hover:bg-gray-800 border-l-4 border-transparent hover:border-gray-600 transition-all">Material Stock</a></li>
             </ul>
+            <div class="p-4 border-t border-gray-700">
+                <a href="{{ route('logout') }}" class="block px-4 py-2 bg-red-600 hover:bg-red-700 rounded text-center text-sm transition-colors">Logout</a>
+            </div>
         </nav>
 
-        <main class="main-content">
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col gap-3 sm:gap-4 overflow-hidden"
+        <main class="flex-1 flex flex-col gap-3 sm:gap-4 overflow-hidden">
             
-            <header class="top-header glass-panel">
-                <div class="header-title">
-                    <h3>Material Issued</h3>
-                    <p>Pengeluaran Bahan Baku (RMOUT)</p>
-                </div>
-                <div class="user-profile">
-                    <div class="avatar">{{ substr($user->UserLogon ?? 'AX', 0, 2) }}</div>
+            <!-- Header -->
+            <header class="bg-white rounded-2xl border border-gray-200 px-4 sm:px-6 py-3.5 shadow-lg flex-shrink-0">
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-800">Material Issued</h3>
+                        <p class="text-xs text-gray-500 mt-0.5">Pengeluaran Bahan Baku (RMOUT)</p>
+                    </div>
+                    <div class="w-10 h-10 bg-gradient-to-br from-blue-600 to-blue-700 text-white rounded-lg flex items-center justify-center font-bold text-sm shadow-md">
+                        {{ strtoupper(substr($user->UserLogon ?? 'AX', 0, 2)) }}
+                    </div>
                 </div>
             </header>
 
-            <section id="view-list" class="glass-panel full-height-card">
-                <div class="toolbar-container">
-                    <div class="action-buttons">
-                        <button class="btn-tool" onclick="location.reload()"><span class="icon">↻</span> Refresh</button>
-                        <button class="btn-tool primary-tool" onclick="openDetail()"><span class="icon">+</span> New</button>
-                        <button class="btn-tool" disabled><span class="icon">✎</span> Edit</button>
-                        <button class="btn-tool" disabled><span class="icon">💾</span> Save</button>
-                        <button class="btn-tool" disabled><span class="icon">✕</span> Cancel</button>
-                        
-                        <a href="{{ route('material-issued.export', ['search' => $search ?? '', 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" class="btn-tool excel-tool" style="text-decoration: none; display: inline-flex; align-items: center;">
-                            <span class="icon">📊</span> To Excel
-                        </a>
-                    </div>
-
-                    <div class="filter-group">
-                        <div class="search-box">
-                            <input type="text" id="searchInput" placeholder="Search Doc No..." value="{{ $search ?? '' }}">
-                            <button class="btn-sm" onclick="doSearch()">Find</button>
+            <!-- Main Table Section -->
+            <section id="view-list" class="bg-white rounded-2xl border border-gray-200 shadow-lg flex-1 flex flex-col overflow-hidden">
+                <!-- Toolbar - Single Row -->
+                <div class="border-b border-gray-200 p-3 sm:p-4 bg-gray-50 flex-shrink-0">
+                    <div class="flex flex-col xl:flex-row gap-3">
+                        <!-- Action Buttons - Left Side -->
+                        <div class="flex flex-wrap gap-2">
+                            <button class="px-3 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-xs sm:text-sm font-medium text-gray-700 transition-colors flex items-center gap-1 whitespace-nowrap" onclick="location.reload()">
+                                <span>↻</span> Refresh
+                            </button>
+                            <button class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-xs sm:text-sm font-medium transition-colors flex items-center gap-1 whitespace-nowrap" onclick="openDetail()">
+                                <span>+</span> New
+                            </button>
+                            <button class="px-3 py-2 bg-white border border-gray-300 rounded-lg text-xs sm:text-sm font-medium text-gray-400 cursor-not-allowed flex items-center gap-1 whitespace-nowrap" disabled>
+                                <span>✎</span> Edit
+                            </button>
+                            <button class="px-3 py-2 bg-white border border-gray-300 rounded-lg text-xs sm:text-sm font-medium text-gray-400 cursor-not-allowed flex items-center gap-1 whitespace-nowrap" disabled>
+                                <span>💾</span> Save
+                            </button>
+                            <button class="px-3 py-2 bg-white border border-gray-300 rounded-lg text-xs sm:text-sm font-medium text-gray-400 cursor-not-allowed flex items-center gap-1 whitespace-nowrap" disabled>
+                                <span>✕</span> Cancel
+                            </button>
+                            <a href="{{ route('material-issued.export', ['search' => $search ?? '', 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" class="px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-xs sm:text-sm font-medium transition-colors flex items-center gap-1 whitespace-nowrap">
+                                <span>📊</span> To Excel
+                            </a>
                         </div>
-                        <div class="date-filter" style="display: flex; gap: 8px; align-items: center;">
-                            <input type="text" id="yearSelector" value="2026" readonly style="width: 70px; padding: 8px; border-radius: 6px; border: 1px solid #ddd; background: #fff; color: #333; text-align: center; font-weight: bold;">
-                            <input type="date" id="dateFrom" value="{{ $dateFrom }}" style="padding: 8px; border-radius: 6px; border: 1px solid #ddd; background: #fff; color: #333;">
-                            <input type="date" id="dateTo" value="{{ $dateTo }}" style="padding: 8px; border-radius: 6px; border: 1px solid #ddd; background: #fff; color: #333;">
-                            <button class="btn-sm" onclick="filterByDate()">Filter</button>
+
+                        <!-- Filters - Right Side -->
+                        <div class="flex flex-wrap gap-2 xl:ml-auto">
+                            <input type="text" id="searchInput" placeholder="Search Doc No..." value="{{ $search ?? '' }}" class="w-full sm:w-48 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors whitespace-nowrap" onclick="doSearch()">Find</button>
+                            <input type="text" id="yearSelector" value="2026" readonly class="w-16 px-2 py-2 border border-gray-300 rounded-lg text-sm text-center font-bold bg-white">
+                            <input type="date" id="dateFrom" value="{{ $dateFrom }}" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <input type="date" id="dateTo" value="{{ $dateTo }}" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors whitespace-nowrap" onclick="filterByDate()">Filter</button>
                         </div>
                     </div>
                 </div>
 
                 @if(isset($error))
-                    <div style="padding: 20px; color: #ff6b6b; background: rgba(255,107,107,0.1); border-radius: 8px; margin: 20px;">
-                        <strong>Error:</strong> {{ $error }}
+                    <div class="mx-4 my-3 px-4 py-3 bg-red-50 border border-red-200 rounded-lg">
+                        <p class="text-sm text-red-700"><strong>Error:</strong> {{ $error }}</p>
                     </div>
                 @endif
 
-                <div class="table-responsive">
-                    <table class="data-table hover-table" id="mainDataTable">
-                        <thead>
+                <!-- Table Container -->
+                <div class="flex-1 overflow-auto scrollbar-thin">
+                    <table class="w-full text-xs sm:text-sm">
+                        <thead class="bg-gray-100 sticky top-0 border-b border-gray-200">
                             <tr>
-                                <th style="width: 40px;">*</th>
-                                <th style="width: 50px;"></th>
-                                <th>Date</th>
-                                <th>Document Series</th>
-                                <th>Doc No</th>
-                                <th>Reff No</th>
-                                <th>Dept From</th>
-                                <th>Dept To</th>
-                                <th>Vehicle No</th>
-                                <th>Driver</th>
-                                <th>Ship To</th>
-                                <th>Plant Location</th>
-                                <th>Remark</th>
-                                <th>Status</th>
+                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap">*</th>
+                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap"></th>
+                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap">Date</th>
+                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Document Series</th>
+                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap">Doc No</th>
+                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Reff No</th>
+                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept From</th>
+                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept To</th>
+                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Vehicle No</th>
+                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Driver</th>
+                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Ship To</th>
+                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Plant Location</th>
+                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Remark</th>
+                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap">Status</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody class="divide-y divide-gray-100">
                             @forelse($documents as $doc)
-                            <tr class="main-row" data-docno="{{ $doc->DocNo }}" data-trxuid="{{ $doc->TRX_UID }}">
-                                <td><input type="checkbox" onclick="event.stopPropagation()"></td>
-                                <td>
-                                    <button class="btn-expand" onclick="toggleDetail(event, '{{ $doc->TRX_UID }}')" title="Show/Hide Details">
+                            <tr class="hover:bg-blue-50 transition-colors" data-docno="{{ $doc->DocNo }}" data-trxuid="{{ $doc->TRX_UID }}">
+                                <td class="px-2 sm:px-3 py-2.5"><input type="checkbox" onclick="event.stopPropagation()" class="rounded border-gray-300"></td>
+                                <td class="px-2 sm:px-3 py-2.5">
+                                    <button class="text-blue-600 hover:text-blue-800 font-bold transition-colors" onclick="toggleDetail(event, '{{ $doc->TRX_UID }}')" title="Show/Hide Details">
                                         <span class="icon-expand">▶</span>
                                     </button>
                                 </td>
-                                <td onclick="openDetail('{{ $doc->DocNo }}')">{{ date('d/m/Y', strtotime($doc->TRX_Date)) }}</td>
-                                <td onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DocSeriesName }}</td>
-                                <td onclick="openDetail('{{ $doc->DocNo }}')"><span class="highlight-text">{{ $doc->DocNo }}</span></td>
-                                <td onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ReffNo ?? '' }}</td>
-                                <td onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptFrom ?? '' }}</td>
-                                <td onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptTo ?? '' }}</td>
-                                <td onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->VehicleNo ?? '' }}</td>
-                                <td onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DriverName ?? '' }}</td>
-                                <td onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ShipTo ?? '' }}</td>
-                                <td onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Location ?? 'SKI' }}</td>
-                                <td onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Remarks ?? '' }}</td>
-                                <td onclick="openDetail('{{ $doc->DocNo }}')">
+                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap text-gray-600" onclick="openDetail('{{ $doc->DocNo }}')">{{ date('d/m/Y', strtotime($doc->TRX_Date)) }}</td>
+                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap text-gray-600 hidden lg:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DocSeriesName }}</td>
+                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap font-medium text-blue-600 cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DocNo }}</td>
+                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap text-gray-600 hidden md:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ReffNo ?? '' }}</td>
+                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap text-gray-700 hidden lg:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptFrom ?? '' }}</td>
+                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap text-gray-700 hidden lg:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptTo ?? '' }}</td>
+                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->VehicleNo ?? '' }}</td>
+                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DriverName ?? '' }}</td>
+                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ShipTo ?? '' }}</td>
+                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Location ?? 'SKI' }}</td>
+                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Remarks ?? '' }}</td>
+                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap" onclick="openDetail('{{ $doc->DocNo }}')">
                                     @if($doc->DataStatus == 'Open Data')
-                                        <span class="badge success">{{ $doc->DataStatus }}</span>
+                                        <span class="inline-block px-2 py-1 bg-green-100 text-green-700 border border-green-300 rounded text-xs font-semibold whitespace-nowrap">{{ $doc->DataStatus }}</span>
                                     @elseif($doc->DataStatus == 'Draft')
-                                        <span class="badge warning">{{ $doc->DataStatus }}</span>
+                                        <span class="inline-block px-2 py-1 bg-yellow-100 text-yellow-700 border border-yellow-300 rounded text-xs font-semibold whitespace-nowrap">{{ $doc->DataStatus }}</span>
                                     @else
-                                        <span class="badge">{{ $doc->DataStatus }}</span>
+                                        <span class="inline-block px-2 py-1 bg-gray-100 text-gray-700 border border-gray-300 rounded text-xs font-semibold whitespace-nowrap">{{ $doc->DataStatus }}</span>
                                     @endif
                                 </td>
                             </tr>
                             <tr class="detail-row" id="detail-{{ $doc->TRX_UID }}" style="display: none;">
-                                <td colspan="14" style="padding: 0; background: #f8f9fa;">
-                                    <div class="detail-container" style="padding: 15px;">
-                                        <strong style="display: block; margin-bottom: 10px; color: #333;">Detail Item :</strong>
-                                        <div class="loading-detail" style="text-align: center; padding: 20px;">Loading...</div>
+                                <td colspan="14" class="p-0 bg-gray-50">
+                                    <div class="p-4">
+                                        <strong class="block mb-2 text-gray-700">Detail Item:</strong>
+                                        <div class="loading-detail text-center py-5 text-gray-500">Loading...</div>
                                     </div>
                                 </td>
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="14" style="text-align: center; padding: 30px; color: #888;">
-                                    No data available
+                                <td colspan="14" class="px-4 py-12 text-center text-gray-400">
+                                    <div class="text-sm">No data available</div>
                                 </td>
                             </tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
-                <div class="panel-footer">
-                    <span>Showing {{ count($documents ?? []) }} entries</span>
+
+                <!-- Footer -->
+                <div class="border-t border-gray-200 px-4 py-3 bg-gray-50 flex-shrink-0">
+                    <span class="text-sm text-gray-600">Showing {{ count($documents ?? []) }} entries</span>
                 </div>
             </section>
 
             <!-- DETAIL VIEW -->
-            <section id="view-detail" class="glass-panel full-height-card" style="display: none;">
-                <div class="detail-toolbar">
-                    <button class="btn-action back-btn" onclick="handleBack()">← Back</button>
-                    <button class="btn-action save-btn" onclick="handleSave()">💾 Save</button>
-                    <button class="btn-action" onclick="handleCancel()">✕ Cancel</button>
-                    <button class="btn-action excel-action" onclick="exportExcel()">📊 To Excel</button>
+            <section id="view-detail" class="bg-white rounded-2xl border border-gray-200 shadow-lg flex-1 flex flex-col overflow-hidden" style="display: none;">
+                <!-- Toolbar -->
+                <div class="border-b border-gray-200 p-3 sm:p-4 bg-gray-50 flex-shrink-0">
+                    <div class="flex flex-wrap gap-2">
+                        <button class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 text-sm font-medium transition-colors flex items-center gap-1" onclick="handleBack()">
+                            <span>←</span> <span>Back</span>
+                        </button>
+                        <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors flex items-center gap-1" onclick="handleSave()">
+                            <span>💾</span> <span>Save</span>
+                        </button>
+                        <button class="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-sm font-medium text-gray-700 transition-colors flex items-center gap-1" onclick="handleCancel()">
+                            <span>✕</span> <span>Cancel</span>
+                        </button>
+                        <button class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm font-medium transition-colors flex items-center gap-1" onclick="exportExcel()">
+                            <span>📊</span> <span>To Excel</span>
+                        </button>
+                    </div>
                 </div>
 
-                <div class="status-row">
-                    <span id="statusBadge" class="success-pill">Status: Open Data</span>
+                <!-- Status Badge -->
+                <div class="px-4 py-2 bg-gray-50 border-b border-gray-200 flex-shrink-0">
+                    <span id="statusBadge" class="inline-block px-3 py-1.5 bg-green-100 text-green-700 border border-green-300 rounded-lg text-sm font-semibold">Status: Open Data</span>
                 </div>
 
-                <div style="flex-grow: 1; overflow-y: auto; padding-bottom: 20px;">
-                    <div class="form-container">
-                        <div class="form-row">
-                            <label>Doc No:</label>
-                            <input type="text" id="docNoInput" class="input-white" value="SJ.XII.25-0024" disabled>
+                <!-- Form Content -->
+                <div class="flex-1 overflow-y-auto scrollbar-thin p-4">
+                    <!-- Form Fields -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Doc No:</label>
+                            <input type="text" id="docNoInput" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" value="SJ.XII.25-0024" disabled>
                         </div>
 
-                        <div class="form-row">
-                            <label>Doc Date:</label>
-                            <input type="date" id="docDateInput" class="input-white" value="2025-12-18" disabled>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Doc Date:</label>
+                            <input type="date" id="docDateInput" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500" value="2025-12-18" disabled>
                         </div>
 
-                        <div class="form-row">
-                            <label>From Dept:</label>
-                            <select id="fromDeptSelect" class="input-white" onchange="markFormChanged()" disabled>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">From Dept:</label>
+                            <select id="fromDeptSelect" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" onchange="markFormChanged()" disabled>
                                 <option value="">- Pilih Dept -</option>
                                 <option value="OFFICE" selected>OFFICE</option>
                                 <option value="WAREHOUSE">WAREHOUSE</option>
@@ -182,78 +278,82 @@
                             </select>
                         </div>
 
-                        <div class="form-row">
-                            <label>To Dept:</label>
-                            <select id="toDeptSelect" class="input-white" onchange="markFormChanged()">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">To Dept:</label>
+                            <select id="toDeptSelect" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500" onchange="markFormChanged()">
                                 <option value="">- Pilih Dept -</option>
-                                <!-- Options will be loaded dynamically -->
                             </select>
                         </div>
 
-                        <div class="form-row">
-                            <label>Ship To:</label>
-                            <div class="input-group-icon">
-                                <input type="text" id="shipToInput" class="input-white" value="PT NEW ASIA PACIFIC COPPER INDONESIA" disabled>
-                                <button id="btnShipTo" class="icon-btn-blue" onclick="openCustomerLookup()">🔍</button>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Ship To:</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="shipToInput" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" value="PT NEW ASIA PACIFIC COPPER INDONESIA" disabled>
+                                <button id="btnShipTo" class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors" onclick="openCustomerLookup()">🔍</button>
                             </div>
                         </div>
 
-                        <div class="form-row">
-                            <label>Vehicle:</label>
-                            <div class="input-group-icon">
-                                <input type="text" id="vehicleInput" class="input-white" value="B 1234 CD" disabled>
-                                <button id="btnVehicle" class="icon-btn-blue" onclick="openVehicleLookup()">🔍</button>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Vehicle:</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="vehicleInput" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" value="B 1234 CD" disabled>
+                                <button id="btnVehicle" class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors" onclick="openVehicleLookup()">🔍</button>
                             </div>
                         </div>
 
-                        <div class="form-row">
-                            <label>Driver:</label>
-                            <div class="input-group-icon">
-                                <input type="text" id="driverInput" class="input-white" value="Ika" disabled>
-                                <button id="btnDriver" class="icon-btn-blue" onclick="openDriverLookup()">🔍</button>
+                        <div class="lg:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Driver:</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="driverInput" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" value="Ika" disabled>
+                                <button id="btnDriver" class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors" onclick="openDriverLookup()">🔍</button>
                             </div>
                         </div>
                     </div>
 
-                    <div class="detail-area">
-                        <table class="data-table transparent-table">
-                            <thead>
-                                <tr>
-                                    <th style="width: 50px;">+</th>
-                                    <th style="width: 50px;">X</th>
-                                    <th style="width: 50px;">L</th>
-                                    <th style="width: 150px;">Job Order</th>
-                                    <th>Item Code</th>
-                                    <th>Item Name</th>
-                                    <th>Brand</th>
-                                    <th style="width: 100px;">Qty Out</th>
-                                    <th>Unit Out</th>
-                                    <th>Line Remark</th>
-                                </tr>
-                            </thead>
-                            <tbody id="itemTableBody">
-                                <!-- Items will be populated dynamically -->
-                            </tbody>
-                        </table>
+                    <!-- Items Table -->
+                    <div class="mb-6">
+                        <h4 class="text-sm font-semibold text-gray-700 mb-2">Detail Items</h4>
+                        <div class="overflow-x-auto border border-gray-200 rounded-lg">
+                            <table class="w-full text-xs sm:text-sm">
+                                <thead class="bg-gray-100 border-b border-gray-200">
+                                    <tr>
+                                        <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">+</th>
+                                        <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">X</th>
+                                        <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">L</th>
+                                        <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Job Order</th>
+                                        <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Code</th>
+                                        <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Name</th>
+                                        <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden sm:table-cell">Brand</th>
+                                        <th class="px-2 sm:px-3 py-2 text-right font-semibold text-gray-700 whitespace-nowrap">Qty Out</th>
+                                        <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Unit</th>
+                                        <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Line Remark</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="itemTableBody" class="divide-y divide-gray-100">
+                                    <!-- Items will be populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
 
-                    <div class="detail-footer">
-                        <div class="remark-box">
-                            <label>Remark:</label>
-                            <textarea id="remarkTextarea" placeholder="Add notes here..." onkeydown="handleRemarkEnter(event)"></textarea>
-                            <div class="remark-buttons">
-                                <button type="button" class="btn-remark-add" onclick="addRemarkNote()">
-                                    <span>✓</span> Add Note
+                    <!-- Remarks Section -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Remark:</label>
+                            <textarea id="remarkTextarea" placeholder="Add notes here..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none" rows="4" onkeydown="handleRemarkEnter(event)"></textarea>
+                            <div class="flex gap-2 mt-2">
+                                <button type="button" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm font-medium transition-colors flex items-center gap-1" onclick="addRemarkNote()">
+                                    <span>✓</span> <span>Add Note</span>
                                 </button>
-                                <button type="button" class="btn-remark-cancel" onclick="clearRemarkTextarea()">
-                                    <span>✕</span> Clear
+                                <button type="button" class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 text-sm font-medium transition-colors flex items-center gap-1" onclick="clearRemarkTextarea()">
+                                    <span>✕</span> <span>Clear</span>
                                 </button>
                             </div>
                         </div>
-                        <div class="notes-list" id="notesList">
-                            <label>Notes History:</label>
-                            <div class="notes-items" id="notesItems">
-                                <p style="color: rgba(0,0,0,0.5); font-style: italic; font-size: 0.9rem;">No notes yet. Press Enter to add from Remark.</p>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Notes History:</label>
+                            <div id="notesItems" class="border border-gray-200 rounded-lg p-3 bg-gray-50 min-h-[140px] max-h-[200px] overflow-y-auto scrollbar-thin">
+                                <p class="text-gray-400 italic text-sm">No notes yet. Press Enter to add from Remark.</p>
                             </div>
                         </div>
                     </div>
@@ -263,46 +363,46 @@
     </div>
 
     <!-- Modal Popup Vehicle Lookup -->
-    <div id="vehicleModal" class="modal" style="display: none;">
-        <div class="modal-content glass-panel">
-            <div class="modal-header">
-                <h3>Find dan choice Vehicle use For expedition</h3>
+    <div id="vehicleModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-2xl">
+                <h3 class="text-lg font-semibold text-gray-800">Find and choose Vehicle for expedition</h3>
             </div>
-            <div class="modal-body">
-                <div class="modal-search">
-                    <input type="text" id="vehicleSearch" placeholder="Enter text to search..." class="input-white" onkeyup="filterVehicles()">
-                    <button class="btn-action" onclick="filterVehicles()">Find</button>
-                    <button class="btn-action" onclick="clearVehicleSearch()">Clear</button>
-                    <button class="btn-action" onclick="closeVehicleLookup()">Close</button>
+            <div class="p-6 flex-1 overflow-hidden flex flex-col">
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <input type="text" id="vehicleSearch" placeholder="Enter text to search..." class="flex-1 min-w-[200px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" onkeyup="filterVehicles()">
+                    <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors" onclick="filterVehicles()">Find</button>
+                    <button class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 text-sm font-medium transition-colors" onclick="clearVehicleSearch()">Clear</button>
+                    <button class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm font-medium transition-colors" onclick="closeVehicleLookup()">Close</button>
                 </div>
-                <div class="modal-table-wrapper">
-                    <table id="vehicleTable" class="data-table modal-table">
-                        <thead>
+                <div class="flex-1 overflow-auto border border-gray-200 rounded-lg scrollbar-thin">
+                    <table id="vehicleTable" class="w-full text-sm">
+                        <thead class="bg-gray-100 sticky top-0">
                             <tr>
-                                <th onclick="sortVehicleTable(0)" style="cursor: pointer;">Vehicle No ▲▼</th>
-                                <th onclick="sortVehicleTable(1)" style="cursor: pointer;">Vehicle Description ▲▼</th>
+                                <th onclick="sortVehicleTable(0)" class="px-4 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors">Vehicle No ▲▼</th>
+                                <th onclick="sortVehicleTable(1)" class="px-4 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors">Vehicle Description ▲▼</th>
                             </tr>
                         </thead>
-                        <tbody id="vehicleTableBody">
-                            <tr onclick="selectVehicle('B 1234 CD', 'Truck Fuso 2015')">
-                                <td>B 1234 CD</td>
-                                <td>Truck Fuso 2015</td>
+                        <tbody id="vehicleTableBody" class="divide-y divide-gray-100">
+                            <tr onclick="selectVehicle('B 1234 CD', 'Truck Fuso 2015')" class="hover:bg-blue-50 cursor-pointer transition-colors">
+                                <td class="px-4 py-3 text-gray-700">B 1234 CD</td>
+                                <td class="px-4 py-3 text-gray-600">Truck Fuso 2015</td>
                             </tr>
-                            <tr onclick="selectVehicle('B 5678 EF', 'Van Toyota Hiace')">
-                                <td>B 5678 EF</td>
-                                <td>Van Toyota Hiace</td>
+                            <tr onclick="selectVehicle('B 5678 EF', 'Van Toyota Hiace')" class="hover:bg-blue-50 cursor-pointer transition-colors">
+                                <td class="px-4 py-3 text-gray-700">B 5678 EF</td>
+                                <td class="px-4 py-3 text-gray-600">Van Toyota Hiace</td>
                             </tr>
-                            <tr onclick="selectVehicle('B 9012 GH', 'Pick Up Mitsubishi Triton')">
-                                <td>B 9012 GH</td>
-                                <td>Pick Up Mitsubishi Triton</td>
+                            <tr onclick="selectVehicle('B 9012 GH', 'Pick Up Mitsubishi Triton')" class="hover:bg-blue-50 cursor-pointer transition-colors">
+                                <td class="px-4 py-3 text-gray-700">B 9012 GH</td>
+                                <td class="px-4 py-3 text-gray-600">Pick Up Mitsubishi Triton</td>
                             </tr>
-                            <tr onclick="selectVehicle('B 3456 IJ', 'Box Isuzu Elf')">
-                                <td>B 3456 IJ</td>
-                                <td>Box Isuzu Elf</td>
+                            <tr onclick="selectVehicle('B 3456 IJ', 'Box Isuzu Elf')" class="hover:bg-blue-50 cursor-pointer transition-colors">
+                                <td class="px-4 py-3 text-gray-700">B 3456 IJ</td>
+                                <td class="px-4 py-3 text-gray-600">Box Isuzu Elf</td>
                             </tr>
-                            <tr onclick="selectVehicle('B 7890 KL', 'Truck Hino Ranger')">
-                                <td>B 7890 KL</td>
-                                <td>Truck Hino Ranger</td>
+                            <tr onclick="selectVehicle('B 7890 KL', 'Truck Hino Ranger')" class="hover:bg-blue-50 cursor-pointer transition-colors">
+                                <td class="px-4 py-3 text-gray-700">B 7890 KL</td>
+                                <td class="px-4 py-3 text-gray-600">Truck Hino Ranger</td>
                             </tr>
                         </tbody>
                     </table>
@@ -312,46 +412,46 @@
     </div>
 
     <!-- Modal Popup Driver Lookup -->
-    <div id="driverModal" class="modal" style="display: none;">
-        <div class="modal-content glass-panel">
-            <div class="modal-header">
-                <h3>Find dan choice Driver expedition</h3>
+    <div id="driverModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-2xl">
+                <h3 class="text-lg font-semibold text-gray-800">Find and choose Driver expedition</h3>
             </div>
-            <div class="modal-body">
-                <div class="modal-search">
-                    <input type="text" id="driverSearch" placeholder="Enter text to search..." class="input-white" onkeyup="filterDrivers()">
-                    <button class="btn-action" onclick="filterDrivers()">Find</button>
-                    <button class="btn-action" onclick="clearDriverSearch()">Clear</button>
-                    <button class="btn-action" onclick="closeDriverLookup()">Close</button>
+            <div class="p-6 flex-1 overflow-hidden flex flex-col">
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <input type="text" id="driverSearch" placeholder="Enter text to search..." class="flex-1 min-w-[200px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" onkeyup="filterDrivers()">
+                    <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors" onclick="filterDrivers()">Find</button>
+                    <button class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 text-sm font-medium transition-colors" onclick="clearDriverSearch()">Clear</button>
+                    <button class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm font-medium transition-colors" onclick="closeDriverLookup()">Close</button>
                 </div>
-                <div class="modal-table-wrapper">
-                    <table id="driverTable" class="data-table modal-table">
-                        <thead>
+                <div class="flex-1 overflow-auto border border-gray-200 rounded-lg scrollbar-thin">
+                    <table id="driverTable" class="w-full text-sm">
+                        <thead class="bg-gray-100 sticky top-0">
                             <tr>
-                                <th onclick="sortDriverTable(0)" style="cursor: pointer;">Id ▲▼</th>
-                                <th onclick="sortDriverTable(1)" style="cursor: pointer;">Driver Name ▲▼</th>
+                                <th onclick="sortDriverTable(0)" class="px-4 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors">Id ▲▼</th>
+                                <th onclick="sortDriverTable(1)" class="px-4 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors">Driver Name ▲▼</th>
                             </tr>
                         </thead>
-                        <tbody id="driverTableBody">
-                            <tr onclick="selectDriver('1080', 'Ika')">
-                                <td>1080</td>
-                                <td>Ika</td>
+                        <tbody id="driverTableBody" class="divide-y divide-gray-100">
+                            <tr onclick="selectDriver('1080', 'Ika')" class="hover:bg-blue-50 cursor-pointer transition-colors">
+                                <td class="px-4 py-3 text-gray-700">1080</td>
+                                <td class="px-4 py-3 text-gray-600">Ika</td>
                             </tr>
-                            <tr onclick="selectDriver('1081', 'Budi Santoso')">
-                                <td>1081</td>
-                                <td>Budi Santoso</td>
+                            <tr onclick="selectDriver('1081', 'Budi Santoso')" class="hover:bg-blue-50 cursor-pointer transition-colors">
+                                <td class="px-4 py-3 text-gray-700">1081</td>
+                                <td class="px-4 py-3 text-gray-600">Budi Santoso</td>
                             </tr>
-                            <tr onclick="selectDriver('1082', 'Ahmad Yani')">
-                                <td>1082</td>
-                                <td>Ahmad Yani</td>
+                            <tr onclick="selectDriver('1082', 'Ahmad Yani')" class="hover:bg-blue-50 cursor-pointer transition-colors">
+                                <td class="px-4 py-3 text-gray-700">1082</td>
+                                <td class="px-4 py-3 text-gray-600">Ahmad Yani</td>
                             </tr>
-                            <tr onclick="selectDriver('1083', 'Rudi Hartono')">
-                                <td>1083</td>
-                                <td>Rudi Hartono</td>
+                            <tr onclick="selectDriver('1083', 'Rudi Hartono')" class="hover:bg-blue-50 cursor-pointer transition-colors">
+                                <td class="px-4 py-3 text-gray-700">1083</td>
+                                <td class="px-4 py-3 text-gray-600">Rudi Hartono</td>
                             </tr>
-                            <tr onclick="selectDriver('1084', 'Slamet Riyadi')">
-                                <td>1084</td>
-                                <td>Slamet Riyadi</td>
+                            <tr onclick="selectDriver('1084', 'Slamet Riyadi')" class="hover:bg-blue-50 cursor-pointer transition-colors">
+                                <td class="px-4 py-3 text-gray-700">1084</td>
+                                <td class="px-4 py-3 text-gray-600">Slamet Riyadi</td>
                             </tr>
                         </tbody>
                     </table>
@@ -361,30 +461,30 @@
     </div>
 
     <!-- Modal Popup Item Selection -->
-    <div id="itemModal" class="modal" style="display: none;">
-        <div class="modal-content glass-panel" style="max-width: 1400px;">
-            <div class="modal-header">
-                <h3>Find dan choice Raw Material Item Good for issued process : Pengeluaran Barang (Retur/Dll) :</h3>
+    <div id="itemModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-2xl">
+                <h3 class="text-base sm:text-lg font-semibold text-gray-800">Find and choose Raw Material Item for issued process</h3>
             </div>
-            <div class="modal-body">
-                <div class="modal-search">
-                    <input type="text" id="itemSearch" placeholder="Enter text to search..." class="input-white" onkeyup="filterItems()">
-                    <button class="btn-action" onclick="filterItems()">Find</button>
-                    <button class="btn-action" onclick="clearItemSearch()">Clear</button>
-                    <button class="btn-action" onclick="choiceAllItems()" style="background: rgba(46, 204, 113, 0.2); border-color: rgba(46, 204, 113, 0.4); color: #2ecc71;">✓ Choice All</button>
+            <div class="p-4 sm:p-6 flex-1 overflow-hidden flex flex-col">
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <input type="text" id="itemSearch" placeholder="Enter text to search..." class="flex-1 min-w-[200px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" onkeyup="filterItems()">
+                    <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors whitespace-nowrap" onclick="filterItems()">Find</button>
+                    <button class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 text-sm font-medium transition-colors whitespace-nowrap" onclick="clearItemSearch()">Clear</button>
+                    <button class="px-4 py-2 bg-green-100 text-green-700 border border-green-300 rounded-lg hover:bg-green-200 text-sm font-medium transition-colors whitespace-nowrap" onclick="choiceAllItems()">✓ Choice All</button>
                 </div>
-                <div class="modal-table-wrapper">
-                    <table id="itemSelectionTable" class="data-table modal-table">
-                        <thead>
+                <div class="flex-1 overflow-auto border border-gray-200 rounded-lg scrollbar-thin">
+                    <table id="itemSelectionTable" class="w-full text-xs sm:text-sm">
+                        <thead class="bg-gray-100 sticky top-0">
                             <tr>
-                                <th style="width: 60px;">Choice</th>
-                                <th onclick="sortItemTable(1)" style="cursor: pointer;">Doc PO ▲▼</th>
-                                <th onclick="sortItemTable(2)" style="cursor: pointer;">Line UID ▲▼</th>
-                                <th onclick="sortItemTable(3)" style="cursor: pointer;">Item Code ▲▼</th>
-                                <th onclick="sortItemTable(4)" style="cursor: pointer;">Item Name ▲▼</th>
+                                <th class="px-3 py-3 text-center font-semibold text-gray-700 whitespace-nowrap">Choice</th>
+                                <th onclick="sortItemTable(1)" class="px-3 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap hidden md:table-cell">Doc PO ▲▼</th>
+                                <th onclick="sortItemTable(2)" class="px-3 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap hidden lg:table-cell">Line UID ▲▼</th>
+                                <th onclick="sortItemTable(3)" class="px-3 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Item Code ▲▼</th>
+                                <th onclick="sortItemTable(4)" class="px-3 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Item Name ▲▼</th>
                             </tr>
                         </thead>
-                        <tbody id="itemSelectionTableBody">
+                        <tbody id="itemSelectionTableBody" class="divide-y divide-gray-100">
                             <tr>
                                 <td><input type="checkbox" class="item-checkbox" data-itemcode="034" data-itemname="PANEL SPN DB-1 WATER S TANK (PUMP ROOM)" data-docpo="0188/ME/V/2023" data-lineuid="CFFC9B02-9CEF-4490-AD6D-455DE48341F6"></td>
                                 <td>0188/ME/V/2023</td>
@@ -479,12 +579,12 @@
                         </tbody>
                     </table>
                 </div>
-                <div style="padding: 15px; border-top: 1px solid rgba(255,255,255,0.2); display: flex; justify-content: space-between; align-items: center;">
-                    <span id="selectedCount" style="color: #000;">Selected: 0 items</span>
-                    <div style="display: flex; gap: 10px;">
-                        <button class="btn-action" onclick="addSelectedItems()" style="background: rgba(46, 204, 113, 0.3); border-color: rgba(46, 204, 113, 0.5); color: #2ecc71; font-weight: bold;">✓ OK</button>
-                        <button class="btn-action" onclick="exportItemsExcel()" style="background: rgba(46, 204, 113, 0.2); border-color: rgba(46, 204, 113, 0.4); color: #2ecc71;">📊 To Excel</button>
-                        <button class="btn-action" onclick="closeItemLookup()">Close</button>
+                <div class="border-t border-gray-200 pt-4 mt-4 flex flex-col sm:flex-row justify-between items-center gap-3">
+                    <span id="selectedCount" class="text-sm font-medium text-gray-700">Selected: 0 items</span>
+                    <div class="flex flex-wrap gap-2">
+                        <button class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold text-sm transition-colors whitespace-nowrap" onclick="addSelectedItems()">✓ OK</button>
+                        <button class="px-4 py-2 bg-green-100 text-green-700 border border-green-300 rounded-lg hover:bg-green-200 text-sm font-medium transition-colors whitespace-nowrap" onclick="exportItemsExcel()">📊 To Excel</button>
+                        <button class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm font-medium transition-colors whitespace-nowrap" onclick="closeItemLookup()">Close</button>
                     </div>
                 </div>
             </div>
@@ -492,46 +592,46 @@
     </div>
 
     <!-- Modal Popup Customer Lookup -->
-    <div id="customerModal" class="modal" style="display: none;">
-        <div class="modal-content glass-panel">
-            <div class="modal-header">
-                <h3>Find dan choice Customer</h3>
+    <div id="customerModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-2xl">
+                <h3 class="text-lg font-semibold text-gray-800">Find and choose Customer</h3>
             </div>
-            <div class="modal-body">
-                <div class="modal-search">
-                    <input type="text" id="customerSearch" placeholder="Enter text to search..." class="input-white" onkeyup="filterCustomers()">
-                    <button class="btn-action" onclick="filterCustomers()">Find</button>
-                    <button class="btn-action" onclick="clearSearch()">Clear</button>
-                    <button class="btn-action" onclick="closeCustomerLookup()">Close</button>
+            <div class="p-4 sm:p-6 flex-1 overflow-hidden flex flex-col">
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <input type="text" id="customerSearch" placeholder="Enter text to search..." class="flex-1 min-w-[200px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" onkeyup="filterCustomers()">
+                    <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors whitespace-nowrap" onclick="filterCustomers()">Find</button>
+                    <button class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 text-sm font-medium transition-colors whitespace-nowrap" onclick="clearSearch()">Clear</button>
+                    <button class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm font-medium transition-colors whitespace-nowrap" onclick="closeCustomerLookup()">Close</button>
                 </div>
-                <div class="modal-table-wrapper">
-                    <table id="customerTable" class="data-table modal-table">
-                        <thead>
+                <div class="flex-1 overflow-auto border border-gray-200 rounded-lg scrollbar-thin">
+                    <table id="customerTable" class="w-full text-xs sm:text-sm">
+                        <thead class="bg-gray-100 sticky top-0">
                             <tr>
-                                <th onclick="sortTable(0)" style="cursor: pointer;">Customer Name ▲▼</th>
-                                <th onclick="sortTable(1)" style="cursor: pointer;">Pre Name ▲▼</th>
-                                <th onclick="sortTable(2)" style="cursor: pointer;">Shipment Address ▲▼</th>
+                                <th onclick="sortTable(0)" class="px-3 sm:px-4 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Customer Name ▲▼</th>
+                                <th onclick="sortTable(1)" class="px-3 sm:px-4 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap hidden md:table-cell">Pre Name ▲▼</th>
+                                <th onclick="sortTable(2)" class="px-3 sm:px-4 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap hidden lg:table-cell">Shipment Address ▲▼</th>
                             </tr>
                         </thead>
-                        <tbody id="customerTableBody">
-                            <tr onclick="selectCustomer('Andrian Sulaeman', 'Jakarta Pusat')">
-                                <td>Andrian Sulaeman</td>
-                                <td>Bpk</td>
-                                <td>Jakarta Pusat</td>
+                        <tbody id="customerTableBody" class="divide-y divide-gray-100">
+                            <tr onclick="selectCustomer('Andrian Sulaeman', 'Jakarta Pusat')" class="hover:bg-blue-50 cursor-pointer transition-colors">
+                                <td class="px-3 sm:px-4 py-3 text-gray-700">Andrian Sulaeman</td>
+                                <td class="px-3 sm:px-4 py-3 text-gray-600 hidden md:table-cell">Bpk</td>
+                                <td class="px-3 sm:px-4 py-3 text-gray-600 hidden lg:table-cell">Jakarta Pusat</td>
                             </tr>
-                            <tr onclick="selectCustomer('PT NEW ASIA PACIFIC COPPER INDONESIA', 'Serang, Banten')">
-                                <td>PT NEW ASIA PACIFIC COPPER INDONESIA</td>
-                                <td>PT</td>
-                                <td>Serang, Banten</td>
+                            <tr onclick="selectCustomer('PT NEW ASIA PACIFIC COPPER INDONESIA', 'Serang, Banten')" class="hover:bg-blue-50 cursor-pointer transition-colors">
+                                <td class="px-3 sm:px-4 py-3 text-gray-700">PT NEW ASIA PACIFIC COPPER INDONESIA</td>
+                                <td class="px-3 sm:px-4 py-3 text-gray-600 hidden md:table-cell">PT</td>
+                                <td class="px-3 sm:px-4 py-3 text-gray-600 hidden lg:table-cell">Serang, Banten</td>
                             </tr>
-                            <tr onclick="selectCustomer('A2 Box Panel', '')">
-                                <td>A2 Box Panel</td>
-                                <td></td>
-                                <td></td>
+                            <tr onclick="selectCustomer('A2 Box Panel', '')" class="hover:bg-blue-50 cursor-pointer transition-colors">
+                                <td class="px-3 sm:px-4 py-3 text-gray-700">A2 Box Panel</td>
+                                <td class="px-3 sm:px-4 py-3 text-gray-600 hidden md:table-cell"></td>
+                                <td class="px-3 sm:px-4 py-3 text-gray-600 hidden lg:table-cell"></td>
                             </tr>
-                            <tr onclick="selectCustomer('Abadi Berkat Makmur', '')">
-                                <td>Abadi Berkat Makmur</td>
-                                <td>PT</td>
+                            <tr onclick="selectCustomer('Abadi Berkat Makmur', '')" class="hover:bg-blue-50 cursor-pointer transition-colors">
+                                <td class="px-3 sm:px-4 py-3 text-gray-700">Abadi Berkat Makmur</td>
+                                <td class="px-3 sm:px-4 py-3 text-gray-600 hidden md:table-cell">PT</td>
                                 <td></td>
                             </tr>
                             <tr onclick="selectCustomer('ACA ASURANSI', 'BOGOR')">
@@ -596,18 +696,18 @@
         </div>
     </div>
 
-    <!-- Custom Alert Modal -->
-    <div id="customAlert" class="modal" style="display: none; z-index: 2000;">
-        <div class="modal-content glass-panel" style="max-width: 450px; padding: 0;">
-            <div class="modal-header" style="background: rgba(118, 75, 162, 0.3); border-bottom: 2px solid rgba(255,255,255,0.2);">
-                <h3 id="alertTitle" style="font-size: 1.1rem; margin: 0;">⚠️ Alert</h3>
+    <!-- Custom Alert/Confirm Modal -->
+    <div id="customAlert" class="fixed inset-0 bg-black bg-opacity-50 z-[9999] flex items-center justify-center p-4" style="display: none;">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-6 py-4 bg-gradient-to-r from-purple-600 to-purple-700 border-b border-purple-800">
+                <h3 id="alertTitle" class="text-lg font-semibold text-white flex items-center gap-2">⚠️ Alert</h3>
             </div>
-            <div class="modal-body" style="padding: 25px;">
-                <p id="alertMessage" style="color: #000; font-size: 1rem; line-height: 1.6; margin: 0;"></p>
+            <div class="p-6">
+                <p id="alertMessage" class="text-gray-700 text-base leading-relaxed"></p>
             </div>
-            <div style="padding: 15px 25px; border-top: 1px solid rgba(255,255,255,0.2); display: flex; justify-content: flex-end; gap: 10px;">
-                <button id="alertBtnCancel" class="btn-action" onclick="closeCustomAlert(false)" style="background: rgba(255,69,58,0.2); border-color: rgba(255,69,58,0.4); color: #ff453a; display: none;">Cancel</button>
-                <button id="alertBtnOk" class="btn-action" onclick="closeCustomAlert(true)" style="background: rgba(46, 204, 113, 0.3); border-color: rgba(46, 204, 113, 0.5); color: #2ecc71; font-weight: bold;">OK</button>
+            <div class="px-6 py-4 bg-gray-50 border-t border-gray-200 flex justify-end gap-3">
+                <button id="alertBtnCancel" class="px-5 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 font-medium transition-colors" onclick="closeCustomAlert(false)" style="display: none;">Cancel</button>
+                <button id="alertBtnOk" class="px-5 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold transition-colors" onclick="closeCustomAlert(true)">OK</button>
             </div>
         </div>
     </div>
@@ -676,11 +776,21 @@
         async function loadDepartments() {
             try {
                 const response = await fetch('/material-issued/departments');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
                 const result = await response.json();
                 
-                if (result.success) {
+                if (result.success && result.departments) {
                     const toDeptSelect = document.getElementById('toDeptSelect');
                     const fromDeptSelect = document.getElementById('fromDeptSelect');
+                    
+                    if (!toDeptSelect || !fromDeptSelect) {
+                        console.error('Department select elements not found');
+                        return;
+                    }
                     
                     // Clear existing options except first one
                     toDeptSelect.innerHTML = '<option value="">- Pilih Dept -</option>';
@@ -688,13 +798,24 @@
                     
                     // Add all departments
                     result.departments.forEach(dept => {
-                        const option = new Option(dept.name, dept.name);
-                        toDeptSelect.add(option.cloneNode(true));
-                        fromDeptSelect.add(option);
+                        const optionTo = document.createElement('option');
+                        optionTo.value = dept.name;
+                        optionTo.textContent = dept.name;
+                        toDeptSelect.appendChild(optionTo);
+                        
+                        const optionFrom = document.createElement('option');
+                        optionFrom.value = dept.name;
+                        optionFrom.textContent = dept.name;
+                        fromDeptSelect.appendChild(optionFrom);
                     });
+                    
+                    console.log('Departments loaded successfully:', result.departments.length);
+                } else {
+                    console.error('Invalid response format:', result);
                 }
             } catch (error) {
                 console.error('Error loading departments:', error);
+                await customAlert('Failed to load departments. Please refresh the page.', '⚠️ Error');
             }
         }
 
@@ -887,13 +1008,13 @@
                     // Set status badge
                     const statusBadge = document.getElementById('statusBadge');
                     if (doc.DataStatus === 'Open Data') {
-                        statusBadge.className = 'badge success-pill';
+                        statusBadge.className = 'inline-block px-3 py-1.5 bg-green-100 text-green-700 border border-green-300 rounded-lg text-sm font-semibold whitespace-nowrap';
                         statusBadge.textContent = 'Status: ' + doc.DataStatus;
                     } else if (doc.DataStatus === 'Draft') {
-                        statusBadge.className = 'badge warning-pill';
+                        statusBadge.className = 'inline-block px-3 py-1.5 bg-yellow-100 text-yellow-700 border border-yellow-300 rounded-lg text-sm font-semibold whitespace-nowrap';
                         statusBadge.textContent = 'Status: ' + doc.DataStatus;
                     } else {
-                        statusBadge.className = 'badge';
+                        statusBadge.className = 'inline-block px-3 py-1.5 bg-gray-100 text-gray-700 border border-gray-300 rounded-lg text-sm font-semibold whitespace-nowrap';
                         statusBadge.textContent = 'Status: ' + (doc.DataStatus || 'Unknown');
                     }
                     
@@ -941,12 +1062,14 @@
                         const noteDiv = document.createElement('div');
                         noteDiv.className = 'note-item';
                         noteDiv.innerHTML = `
-                            <span style="color: rgba(255,255,255,0.9); font-size: 0.95rem;">${doc.Remarks}</span>
-                            <button onclick="removeNote(this)" style="background: rgba(255,69,58,0.3); border: 1px solid rgba(255,69,58,0.5); color: #ff453a; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 0.85rem; margin-left: 10px;">✕</button>
+                            <div class="flex flex-col gap-1 flex-1">
+                                <p class="text-gray-800 text-sm leading-relaxed">${doc.Remarks}</p>
+                            </div>
+                            <button onclick="removeNote(this)" class="px-2 py-1 bg-red-100 text-red-600 border border-red-300 rounded hover:bg-red-200 transition-colors text-xs font-medium flex-shrink-0">✕</button>
                         `;
                         notesItems.appendChild(noteDiv);
                     } else {
-                        notesItems.innerHTML = '<p style="color: rgba(0,0,0,0.5); font-style: italic; font-size: 0.9rem;">No notes yet. Press Enter to add from Remark.</p>';
+                        notesItems.innerHTML = '<p class="text-gray-400 italic text-sm">No notes yet. Press Enter to add from Remark.</p>';
                     }
                     
                 } else {
@@ -1066,7 +1189,7 @@
             const notesItems = document.getElementById('notesItems');
             
             // Remove placeholder message if exists
-            const placeholder = notesItems.querySelector('p[style*="italic"]');
+            const placeholder = notesItems.querySelector('p.text-gray-400');
             if (placeholder) {
                 notesItems.innerHTML = '';
             }
@@ -1075,13 +1198,11 @@
             const noteDiv = document.createElement('div');
             noteDiv.className = 'note-item';
             noteDiv.innerHTML = `
-                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px; padding: 10px; background: rgba(255,255,255,0.1); border-radius: 6px; border-left: 3px solid #2ecc71;">
-                    <div style="flex: 1;">
-                        <small style="color: rgba(0,0,0,0.6); font-size: 0.75rem;">${new Date().toLocaleString()}</small>
-                        <p style="margin: 5px 0 0 0; color: #000; line-height: 1.4;">${noteText}</p>
-                    </div>
-                    <button onclick="removeNote(this)" style="background: rgba(255,69,58,0.3); border: 1px solid rgba(255,69,58,0.5); color: #ff453a; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 0.85rem; margin-left: 10px;">✕</button>
+                <div class="flex flex-col gap-1 flex-1">
+                    <small class="text-gray-500 text-xs">${new Date().toLocaleString()}</small>
+                    <p class="text-gray-800 text-sm leading-relaxed">${noteText}</p>
                 </div>
+                <button onclick="removeNote(this)" class="px-2 py-1 bg-red-100 text-red-600 border border-red-300 rounded hover:bg-red-200 transition-colors text-xs font-medium flex-shrink-0">✕</button>
             `;
             
             notesItems.appendChild(noteDiv);
@@ -1100,7 +1221,7 @@
                 // Add placeholder if no notes left
                 const notesItems = document.getElementById('notesItems');
                 if (notesItems.children.length === 0) {
-                    notesItems.innerHTML = '<p style="color: rgba(0,0,0,0.5); font-style: italic; font-size: 0.9rem;">No notes yet. Press Enter to add from Remark.</p>';
+                    notesItems.innerHTML = '<p class="text-gray-400 italic text-sm">No notes yet. Press Enter to add from Remark.</p>';
                 }
             }
         }
@@ -1721,61 +1842,5 @@
             rows.forEach(row => tbody.appendChild(row));
         }
     </script>
-    
-    <style>
-        .btn-expand {
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            padding: 4px 8px;
-            font-size: 0.9rem;
-            color: #666;
-            transition: all 0.2s ease;
-        }
-        
-        .btn-expand:hover {
-            background: rgba(0,0,0,0.05);
-            border-radius: 4px;
-        }
-        
-        .btn-expand.expanded .icon-expand {
-            color: #4CAF50;
-        }
-        
-        .detail-row {
-            background: #f8f9fa !important;
-        }
-        
-        .detail-row td {
-            border-top: none !important;
-        }
-        
-        .main-row td {
-            cursor: pointer;
-        }
-        
-        .main-row td:first-child,
-        .main-row td:nth-child(2) {
-            cursor: default;
-        }
-        
-        .detail-items-table input {
-            font-family: inherit;
-            font-size: 0.9rem;
-        }
-        
-        .detail-items-table input:focus {
-            outline: 2px solid #4CAF50;
-            border-color: #4CAF50;
-        }
-        
-        .detail-items-table th {
-            user-select: none;
-        }
-        
-        .detail-items-table th:hover {
-            background: #dee2e6 !important;
-        }
-    </style>
 </body>
 </html>
