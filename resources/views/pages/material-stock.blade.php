@@ -223,6 +223,12 @@
                         >
                             Clear
                         </button>
+                        <button 
+                            onclick="exportToExcel()" 
+                            class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition-colors duration-200 cursor-pointer flex items-center gap-2"
+                        >
+                            📊 To Excel
+                        </button>
                     </div>
                 </div>
 

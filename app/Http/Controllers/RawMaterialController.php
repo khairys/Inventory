@@ -46,8 +46,9 @@ class RawMaterialController extends Controller
         $dateTo = $request->get('date_to', date('Y-m-d'));
         $department = $request->get('department', 'ALL');
         
+        // Use V_HR_mOrganization VIEW (includes HR_mOrganization + POGroup from FA_mPOGroup)
         $departments = DB::select(
-            "SELECT Id, Department, Initial FROM HR_mOrganization WHERE Department IS NOT NULL ORDER BY Department"
+            "SELECT Id, Department, Initial FROM V_HR_mOrganization WHERE Department IS NOT NULL ORDER BY Department"
         );
         
         return view('pages.material-stock', [
@@ -65,166 +66,67 @@ class RawMaterialController extends Controller
             $dateFrom = $request->get('date_from', date('Y-m-01'));
             $dateTo = $request->get('date_to', date('Y-m-d'));
             $department = $request->get('department', 'ALL');
-            $period = date('Ym', strtotime($dateTo));
             
             Log::info('Stock data request', [
                 'dateFrom' => $dateFrom,
                 'dateTo' => $dateTo,
-                'department' => $department,
-                'period' => $period
+                'department' => $department
             ]);
             
-            // SP returns limited ItemGroup (3,333) by default
-            // We'll fetch additional ItemGroups (4,5,6,8) from FA_ItemMasterData directly
-            // to match reference data (~1656 items) without modifying database SP
+            // ═══════════════════════════════════════════════════════════════════
+            // MIGRASI KE SP_Gridutama_INV_MR_sSUMxx
+            // Keuntungan:
+            // - Eliminasi 300+ lines custom code
+            // - Built-in department filter (@nDeptId)
+            // - Built-in date range (@dateFrom, @dateUntil)
+            // - Built-in price + VAT calculation
+            // - Built-in Subtotal, PPN, Total
+            // - Stock movement: Begin, Received, Issued, End
+            // - Performance: 1 SP call vs 3 queries
+            // ═══════════════════════════════════════════════════════════════════
             
-            $rawStocks = DB::select("EXEC SP_Gridutama_INV_sSUM ?, ?, ?", [
-                1, $period, 0
+            $nDeptId = ($department === 'ALL') ? 0 : intval($department);
+            
+            $stocks = DB::select("EXEC SP_Gridutama_INV_MR_sSUMxx ?, ?, ?, ?, ?, ?, ?", [
+                1,              // @nGrid = 1 (Stock per department)
+                'SKI',          // @cLocation
+                $dateFrom,      // @dateFrom
+                $dateTo,        // @dateUntil
+                $nDeptId,       // @nDeptId (0 = ALL departments)
+                0,              // @DeptIdUser (0 = all users)
+                1               // @Cek = 1 (enable price calculation)
             ]);
             
-            // Fetch additional items from other ItemGroups (4,5,6,8) to reach ~1656 total
-            $additionalItems = DB::select("
-                SELECT 
-                    CAST(1 as bit) as List,
-                    'SKI' as Location,
-                    ItemCode,
-                    ItemName,
-                    '' as Category,
-                    '' as SubCategory,
-                    '' as Brand,
-                    0 as Ordered,
-                    0 as OnProduce,
-                    0 as OnhandStock,
-                    0 as OnPacking,
-                    0 as Delivered,
-                    '' as DetailStockText,
-                    'PCS' as UnitStock
-                FROM FA_ItemMasterData
-                WHERE InventoryItem = 1 
-                AND ItemGroup IN (4,5,6,8)
-                AND ItemCode NOT IN (
-                    SELECT ItemCode FROM FA_ItemMasterData 
-                    WHERE InventoryItem=1 AND ItemGroup IN (3,333)
-                )
-            ");
+            Log::info('SP_Gridutama_INV_MR_sSUMxx returned: ' . count($stocks) . ' items');
             
-            // Merge rawStocks with additional items
-            $rawStocks = array_merge($rawStocks, $additionalItems);
-            
-            Log::info('Raw stocks count after adding ItemGroup 4,5,6,8: ' . count($rawStocks));
-            
-            // ═══════════════════════════════════════════════════════════════════
-            // OPTIMASI: Batch query untuk menghindari N+1 problem
-            // Sebelumnya: 1644 items × 2 queries = 3,288 queries (SANGAT LAMBAT!)
-            // Sekarang: Hanya 2 queries untuk semua data (SUPER CEPAT!)
-            // ═══════════════════════════════════════════════════════════════════
-            
-            $itemCodes = collect($rawStocks)->pluck('ItemCode')->unique()->toArray();
-            
-            // Batch query 1: Get all price data sekaligus (1 query untuk semua items)
-            $priceDataMap = [];
-            if (!empty($itemCodes)) {
-                $placeholders = implode(',', array_fill(0, count($itemCodes), '?'));
-                $allPriceData = DB::select(
-                    "SELECT ItemCode, BasePrice, InvMinStock, InvMaxStock 
-                     FROM FA_ItemMasterData 
-                     WHERE ItemCode IN ($placeholders)",
-                    $itemCodes
-                );
-                
-                foreach ($allPriceData as $price) {
-                    $priceDataMap[$price->ItemCode] = $price;
-                }
-            }
-            
-            // Batch query 2: Get all last PO sekaligus (1 query untuk semua items)
-            $lastPOMap = [];
-            if (!empty($itemCodes)) {
-                // Gunakan ROW_NUMBER untuk get latest per ItemCode (lebih efisien dari subquery)
-                $allLastPO = DB::select("
-                    SELECT ItemCode, QtyOut
-                    FROM (
-                        SELECT 
-                            d.ItemCode,
-                            d.QtyOut,
-                            ROW_NUMBER() OVER (PARTITION BY d.ItemCode ORDER BY h.TRX_Date DESC) as rn
-                        FROM INV_MR_IssuedDetail d
-                        INNER JOIN INV_MR_Issued h ON d.TRX_UID = h.TRX_UID
-                        WHERE h.TRX_Date BETWEEN ? AND ?
-                        AND d.ItemCode IN (" . implode(',', array_fill(0, count($itemCodes), '?')) . ")
-                    ) as ranked
-                    WHERE rn = 1
-                ", array_merge([$dateFrom, $dateTo], $itemCodes));
-                
-                foreach ($allLastPO as $po) {
-                    $lastPOMap[$po->ItemCode] = $po->QtyOut;
-                }
-            }
-            
-            // Map data ke stocks (tidak ada query lagi, hanya lookup dari array)
-            $stocks = collect($rawStocks)->map(function($stock) use ($priceDataMap, $lastPOMap) {
-                // Lookup dari array (O(1) complexity, super cepat!)
-                $priceData = $priceDataMap[$stock->ItemCode] ?? null;
-                
-                $stock->BasePrice = $priceData->BasePrice ?? 0;
-                $stock->MinStock = $priceData->InvMinStock ?? 0;
-                $stock->MaxStock = $priceData->InvMaxStock ?? 0;
-                $stock->LastPO = $lastPOMap[$stock->ItemCode] ?? 0;
-                
-                // Use existing column names from SP result
-                $stock->Unit = $stock->UnitStock ?? 'PCS';
-                $stock->EndUntil = $stock->OnhandStock ?? 0;
-                $stock->EndFor = ($stock->OnhandStock ?? 0) + ($stock->OnPacking ?? 0);
-                
-                // Calculate financial values based on BasePrice
-                $stock->Subtotal = $stock->EndFor * $stock->BasePrice;
-                $stock->PPN = $stock->Subtotal * 0.11;
-                $stock->Total = $stock->Subtotal + $stock->PPN;
-                
-                return $stock;
-            });
-            
-            // Apply department filter if specified
-            $itemsWithoutTransaction = 0;
-            $totalBeforeFilter = $stocks->count();
-            
-            if ($department !== 'ALL') {
-                Log::info('Filtering by department', ['deptId' => $department]);
-                
-                // Get ItemCodes yang pernah di-issued dari/ke department ini
-                // Karena FA_ItemMasterData tidak punya DeptId, kita cari dari transaksi
-                $itemCodesInDept = DB::select("
-                    SELECT DISTINCT d.ItemCode 
-                    FROM INV_MR_Issued h
-                    INNER JOIN INV_MR_IssuedDetail d ON h.TRX_UID = d.TRX_UID
-                    WHERE h.DeptIdFrom = ? OR h.DeptIdTo = ?
-                ", [$department, $department]);
-                
-                $itemCodes = collect($itemCodesInDept)->pluck('ItemCode')->toArray();
-                
-                Log::info('Items in department from transactions', [
-                    'count' => count($itemCodes),
-                    'sample' => array_slice($itemCodes, 0, 5)
-                ]);
-                
-                if (count($itemCodes) > 0) {
-                    // Hitung items yang akan di-exclude (tidak punya transaksi)
-                    $itemsWithoutTransaction = $stocks->filter(function($stock) use ($itemCodes) {
-                        return !in_array($stock->ItemCode, $itemCodes);
-                    })->count();
+            // Transform SP result to frontend format
+            $stocks = collect($stocks)->map(function($stock) {
+                return (object) [
+                    'ItemCode' => $stock->ItemCode ?? '',
+                    'ItemName' => $stock->ItemName ?? '',
+                    'Category' => $stock->Category ?? '',
+                    'SubCategory' => $stock->SubCategory ?? '',
+                    'Brand' => $stock->Brand ?? '',
+                    'Unit' => $stock->UnitContent ?? 'PCS',
                     
-                    // Filter hanya items yang ada transaksinya
-                    $stocks = $stocks->filter(function($stock) use ($itemCodes) {
-                        return in_array($stock->ItemCode, $itemCodes);
-                    });
-                } else {
-                    // Jika tidak ada transaksi untuk department ini
-                    $itemsWithoutTransaction = $totalBeforeFilter;
-                    $stocks = collect([]);
-                }
-            }
-            
-            Log::info('Filtered stocks count: ' . $stocks->count());
+                    // Stock movement (NEW: from SP_Gridutama_INV_MR_sSUMxx)
+                    'BeginStock' => $stock->BeginContent ?? 0,
+                    'Received' => $stock->ReceivedContent ?? 0,
+                    'Issued' => $stock->IssuedContent ?? 0,
+                    'EndStock' => $stock->EndStockContent ?? 0,
+                    
+                    // Financial data (Built-in from SP)
+                    'BasePrice' => $stock->ItemPrice ?? 0,
+                    'LastPO' => $stock->LastPO ?? '',
+                    'Subtotal' => $stock->SubtotalPrice ?? 0,
+                    'PPN' => $stock->PPN ?? 0,
+                    'Total' => $stock->TotalPrice ?? 0,
+                    
+                    // Legacy compatibility
+                    'EndUntil' => $stock->EndStockContent ?? 0,
+                    'EndFor' => $stock->EndStockPack ?? 0,
+                ];
+            });
             
             // Calculate totals
             $totals = [
@@ -234,24 +136,13 @@ class RawMaterialController extends Controller
                 'count' => $stocks->count()
             ];
             
-            // Prepare response with filter info
-            $response = [
+            return response()->json([
                 'success' => true,
                 'data' => $stocks->values()->all(),
                 'totals' => $totals,
                 'dateFrom' => $dateFrom,
                 'dateTo' => $dateTo
-            ];
-            
-            // Add filter info if department filtered
-            if ($department !== 'ALL' && $itemsWithoutTransaction > 0) {
-                $response['filterInfo'] = [
-                    'itemsExcluded' => $itemsWithoutTransaction,
-                    'message' => "$itemsWithoutTransaction item(s) tidak ditampilkan (tidak ada transaksi issued untuk department ini)"
-                ];
-            }
-            
-            return response()->json($response);
+            ]);
             
         } catch (\Exception $e) {
             Log::error('Stock data error', [
@@ -298,102 +189,36 @@ class RawMaterialController extends Controller
             $dateTo = $request->get('date_to', date('Y-m-d'));
             $department = $request->get('department', 'ALL');
             $search = $request->get('search', '');
-            $period = date('Ym', strtotime($dateTo));
             
-            // Get stock data using same logic as stockData
-            $rawStocks = DB::select("EXEC SP_Gridutama_INV_sSUM ?, ?, ?", [
-                1, $period, 0
+            // Use SP_Gridutama_INV_MR_sSUMxx (same as stockData)
+            $nDeptId = ($department === 'ALL') ? 0 : intval($department);
+            
+            $rawStocks = DB::select("EXEC SP_Gridutama_INV_MR_sSUMxx ?, ?, ?, ?, ?, ?, ?", [
+                1,              // @nGrid = 1
+                'SKI',          // @cLocation
+                $dateFrom,      // @dateFrom
+                $dateTo,        // @dateUntil
+                $nDeptId,       // @nDeptId
+                0,              // @DeptIdUser
+                1               // @Cek = 1 (enable price)
             ]);
             
-            $additionalItems = DB::select("
-                SELECT 
-                    CAST(1 as bit) as List,
-                    'SKI' as Location,
-                    ItemCode,
-                    ItemName,
-                    '' as Category,
-                    '' as SubCategory,
-                    '' as Brand,
-                    0 as Ordered,
-                    0 as OnProduce,
-                    0 as OnhandStock,
-                    0 as OnPacking,
-                    0 as Delivered,
-                    '' as DetailStockText,
-                    'PCS' as UnitStock
-                FROM FA_ItemMasterData
-                WHERE InventoryItem = 1 
-                AND ItemGroup IN (4,5,6,8)
-                AND ItemCode NOT IN (
-                    SELECT ItemCode FROM FA_ItemMasterData 
-                    WHERE InventoryItem=1 AND ItemGroup IN (3,333)
-                )
-            ");
-            
-            $rawStocks = array_merge($rawStocks, $additionalItems);
-            $itemCodes = collect($rawStocks)->pluck('ItemCode')->unique()->toArray();
-            
-            // Batch get price data
-            $priceDataMap = [];
-            if (!empty($itemCodes)) {
-                $placeholders = implode(',', array_fill(0, count($itemCodes), '?'));
-                $allPriceData = DB::select(
-                    "SELECT ItemCode, BasePrice, InvMinStock, InvMaxStock 
-                     FROM FA_ItemMasterData 
-                     WHERE ItemCode IN ($placeholders)",
-                    $itemCodes
-                );
-                
-                foreach ($allPriceData as $price) {
-                    $priceDataMap[$price->ItemCode] = $price;
-                }
-            }
-            
-            // Batch get last PO
-            $lastPOMap = [];
-            if (!empty($itemCodes)) {
-                $allLastPO = DB::select("
-                    SELECT ItemCode, QtyOut
-                    FROM (
-                        SELECT 
-                            d.ItemCode,
-                            d.QtyOut,
-                            ROW_NUMBER() OVER (PARTITION BY d.ItemCode ORDER BY h.TRX_Date DESC) as rn
-                        FROM INV_MR_IssuedDetail d
-                        INNER JOIN INV_MR_Issued h ON d.TRX_UID = h.TRX_UID
-                        WHERE h.TRX_Date BETWEEN ? AND ?
-                        AND d.ItemCode IN (" . implode(',', array_fill(0, count($itemCodes), '?')) . ")
-                    ) as ranked
-                    WHERE rn = 1
-                ", array_merge([$dateFrom, $dateTo], $itemCodes));
-                
-                foreach ($allLastPO as $po) {
-                    $lastPOMap[$po->ItemCode] = $po->QtyOut;
-                }
-            }
-            
-            // Process stocks
-            $stocks = collect($rawStocks)->map(function($stock) use ($priceDataMap, $lastPOMap) {
-                $priceData = $priceDataMap[$stock->ItemCode] ?? null;
-                $basePrice = $priceData->BasePrice ?? 0;
-                $onhandStock = $stock->OnhandStock ?? 0;
-                $lastPO = $lastPOMap[$stock->ItemCode] ?? 0;
-                
-                $subtotal = $onhandStock * $basePrice;
-                $ppn = $subtotal * 0.11;
-                $total = $subtotal + $ppn;
-                
+            // Transform to export format
+            $stocks = collect($rawStocks)->map(function($stock) {
                 return (object) [
-                    'ItemCode' => $stock->ItemCode,
-                    'ItemName' => $stock->ItemName,
+                    'ItemCode' => $stock->ItemCode ?? '',
+                    'ItemName' => $stock->ItemName ?? '',
                     'Category' => $stock->Category ?? '',
-                    'UnitStock' => $stock->UnitStock ?? 'PCS',
-                    'ItemPrice' => $basePrice,
-                    'LastPO' => $lastPO,
-                    'EndingStock' => $onhandStock,
-                    'Subtotal' => $subtotal,
-                    'PPN' => $ppn,
-                    'Total' => $total
+                    'UnitStock' => $stock->UnitContent ?? 'PCS',
+                    'ItemPrice' => $stock->ItemPrice ?? 0,
+                    'LastPO' => $stock->LastPO ?? '',
+                    'BeginStock' => $stock->BeginContent ?? 0,
+                    'Received' => $stock->ReceivedContent ?? 0,
+                    'Issued' => $stock->IssuedContent ?? 0,
+                    'EndingStock' => $stock->EndStockContent ?? 0,
+                    'Subtotal' => $stock->SubtotalPrice ?? 0,
+                    'PPN' => $stock->PPN ?? 0,
+                    'Total' => $stock->TotalPrice ?? 0
                 ];
             });
             
@@ -405,20 +230,84 @@ class RawMaterialController extends Controller
                 });
             }
             
+            // Get department name
+            $departmentName = 'ALL DEPARTMENTS';
+            if ($department !== 'ALL') {
+                $deptInfo = DB::selectOne("SELECT Department FROM V_HR_mOrganization WHERE Id = ?", [$department]);
+                $departmentName = $deptInfo->Department ?? "Department #$department";
+            }
+            
             // Create Excel
             $spreadsheet = new Spreadsheet();
             $sheet = $spreadsheet->getActiveSheet();
             $spreadsheet->getProperties()
-                ->setCreator("Inventory System")
+                ->setCreator("WMS Pro - Inventory System")
                 ->setTitle("Material Stock Report")
                 ->setSubject("Material Stock")
                 ->setDescription("Material Stock Report from $dateFrom to $dateTo");
             
-            // Headers
-            $headers = ['No', 'Item Code', 'Item Name', 'Category', 'Unit', 'Item Price', 'Last PO', 'Ending Stock', 'Subtotal', 'PPN (11%)', 'Total'];
+            // ═══════════════════════════════════════════════════════════════════
+            // REPORT TITLE & INFO (Rows 1-4)
+            // ═══════════════════════════════════════════════════════════════════
+            
+            // Title Row 1: Report Title
+            $sheet->setCellValue('A1', 'MATERIAL STOCK REPORT');
+            $sheet->mergeCells('A1:N1');
+            $titleStyle = [
+                'font' => [
+                    'bold' => true,
+                    'size' => 16,
+                    'color' => ['rgb' => '1F2937']
+                ],
+                'alignment' => [
+                    'horizontal' => Alignment::HORIZONTAL_CENTER,
+                    'vertical' => Alignment::VERTICAL_CENTER
+                ],
+                'fill' => [
+                    'fillType' => Fill::FILL_SOLID,
+                    'startColor' => ['rgb' => 'E5E7EB']
+                ]
+            ];
+            $sheet->getStyle('A1:N1')->applyFromArray($titleStyle);
+            $sheet->getRowDimension(1)->setRowHeight(30);
+            
+            // Info Row 2: Date Range
+            $sheet->setCellValue('A2', "Period: $dateFrom to $dateTo");
+            $sheet->mergeCells('A2:N2');
+            
+            // Info Row 3: Department
+            $sheet->setCellValue('A3', "Department: $departmentName");
+            $sheet->mergeCells('A3:N3');
+            
+            // Info Row 4: Generated Date
+            $sheet->setCellValue('A4', 'Generated: ' . date('d/m/Y H:i:s'));
+            $sheet->mergeCells('A4:N4');
+            
+            // Style for info rows
+            $infoStyle = [
+                'font' => [
+                    'bold' => false,
+                    'size' => 10,
+                    'color' => ['rgb' => '4B5563']
+                ],
+                'alignment' => [
+                    'horizontal' => Alignment::HORIZONTAL_CENTER,
+                    'vertical' => Alignment::VERTICAL_CENTER
+                ]
+            ];
+            $sheet->getStyle('A2:N4')->applyFromArray($infoStyle);
+            $sheet->getRowDimension(2)->setRowHeight(18);
+            $sheet->getRowDimension(3)->setRowHeight(18);
+            $sheet->getRowDimension(4)->setRowHeight(18);
+            
+            // Empty Row 5 for spacing
+            $sheet->getRowDimension(5)->setRowHeight(5);
+            
+            // Headers Row 6
+            $headers = ['No', 'Item Code', 'Item Name', 'Category', 'Unit', 'Item Price', 'Last PO', 'Begin Stock', 'Received', 'Issued', 'Ending Stock', 'Subtotal', 'PPN (11%)', 'Total'];
             $column = 'A';
             foreach ($headers as $header) {
-                $sheet->setCellValue($column . '1', $header);
+                $sheet->setCellValue($column . '6', $header);
                 $column++;
             }
             
@@ -444,11 +333,11 @@ class RawMaterialController extends Controller
                     ]
                 ]
             ];
-            $sheet->getStyle('A1:K1')->applyFromArray($headerStyle);
-            $sheet->getRowDimension(1)->setRowHeight(25);
+            $sheet->getStyle('A6:N6')->applyFromArray($headerStyle);
+            $sheet->getRowDimension(6)->setRowHeight(25);
             
-            // Data rows
-            $row = 2;
+            // Data rows (start from row 7 after header)
+            $row = 7;
             $no = 1;
             $totalSubtotal = 0;
             $totalPPN = 0;
@@ -462,10 +351,13 @@ class RawMaterialController extends Controller
                 $sheet->setCellValue('E' . $row, $stock->UnitStock);
                 $sheet->setCellValue('F' . $row, $stock->ItemPrice);
                 $sheet->setCellValue('G' . $row, $stock->LastPO);
-                $sheet->setCellValue('H' . $row, $stock->EndingStock);
-                $sheet->setCellValue('I' . $row, $stock->Subtotal);
-                $sheet->setCellValue('J' . $row, $stock->PPN);
-                $sheet->setCellValue('K' . $row, $stock->Total);
+                $sheet->setCellValue('H' . $row, $stock->BeginStock);        // NEW
+                $sheet->setCellValue('I' . $row, $stock->Received);          // NEW
+                $sheet->setCellValue('J' . $row, $stock->Issued);            // NEW
+                $sheet->setCellValue('K' . $row, $stock->EndingStock);
+                $sheet->setCellValue('L' . $row, $stock->Subtotal);
+                $sheet->setCellValue('M' . $row, $stock->PPN);
+                $sheet->setCellValue('N' . $row, $stock->Total);
                 
                 $totalSubtotal += $stock->Subtotal;
                 $totalPPN += $stock->PPN;
@@ -477,7 +369,7 @@ class RawMaterialController extends Controller
             
             // Apply data styling
             $lastRow = $row - 1;
-            if ($lastRow > 1) {
+            if ($lastRow >= 7) {
                 $dataStyle = [
                     'borders' => [
                         'allBorders' => [
@@ -489,12 +381,12 @@ class RawMaterialController extends Controller
                         'vertical' => Alignment::VERTICAL_TOP
                     ]
                 ];
-                $sheet->getStyle('A2:K' . $lastRow)->applyFromArray($dataStyle);
+                $sheet->getStyle('A7:N' . $lastRow)->applyFromArray($dataStyle);
                 
                 // Number format for currency columns
-                $sheet->getStyle('F2:F' . $lastRow)->getNumberFormat()->setFormatCode('#,##0');
-                $sheet->getStyle('G2:H' . $lastRow)->getNumberFormat()->setFormatCode('#,##0');
-                $sheet->getStyle('I2:K' . $lastRow)->getNumberFormat()->setFormatCode('#,##0.00');
+                $sheet->getStyle('F7:F' . $lastRow)->getNumberFormat()->setFormatCode('#,##0');
+                $sheet->getStyle('H7:K' . $lastRow)->getNumberFormat()->setFormatCode('#,##0');  // Stock movement
+                $sheet->getStyle('L7:N' . $lastRow)->getNumberFormat()->setFormatCode('#,##0.00'); // Financial
             }
             
             // Add totals row
@@ -506,10 +398,13 @@ class RawMaterialController extends Controller
             $sheet->setCellValue('E' . $totalRow, '');
             $sheet->setCellValue('F' . $totalRow, '');
             $sheet->setCellValue('G' . $totalRow, '');
-            $sheet->setCellValue('H' . $totalRow, 'TOTAL:');
-            $sheet->setCellValue('I' . $totalRow, $totalSubtotal);
-            $sheet->setCellValue('J' . $totalRow, $totalPPN);
-            $sheet->setCellValue('K' . $totalRow, $grandTotal);
+            $sheet->setCellValue('H' . $totalRow, '');
+            $sheet->setCellValue('I' . $totalRow, '');
+            $sheet->setCellValue('J' . $totalRow, '');
+            $sheet->setCellValue('K' . $totalRow, 'TOTAL:');
+            $sheet->setCellValue('L' . $totalRow, $totalSubtotal);
+            $sheet->setCellValue('M' . $totalRow, $totalPPN);
+            $sheet->setCellValue('N' . $totalRow, $grandTotal);
             
             // Total row styling
             $totalStyle = [
@@ -525,12 +420,12 @@ class RawMaterialController extends Controller
                     ]
                 ]
             ];
-            $sheet->getStyle('A' . $totalRow . ':K' . $totalRow)->applyFromArray($totalStyle);
-            $sheet->getStyle('I' . $totalRow . ':K' . $totalRow)->getNumberFormat()->setFormatCode('#,##0.00');
-            $sheet->getStyle('H' . $totalRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+            $sheet->getStyle('A' . $totalRow . ':N' . $totalRow)->applyFromArray($totalStyle);
+            $sheet->getStyle('L' . $totalRow . ':N' . $totalRow)->getNumberFormat()->setFormatCode('#,##0.00');
+            $sheet->getStyle('K' . $totalRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
             
             // Auto-size columns
-            foreach (range('A', 'K') as $col) {
+            foreach (range('A', 'N') as $col) {
                 $sheet->getColumnDimension($col)->setAutoSize(true);
             }
             
