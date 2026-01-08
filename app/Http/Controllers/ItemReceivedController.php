@@ -131,12 +131,12 @@ class ItemReceivedController extends Controller
             $deptTo = 'OFFICE';
             
             if ($item->DeptIdFrom) {
-                $dept = DB::selectOne("SELECT Department FROM HR_mOrganization WHERE Id = ?", [$item->DeptIdFrom]);
+                $dept = DB::selectOne("SELECT Department FROM V_HR_mOrganization WHERE Id = ?", [$item->DeptIdFrom]);
                 $deptFrom = $dept->Department ?? 'N/A';
             }
             
             if ($item->DeptIdTo) {
-                $dept = DB::selectOne("SELECT Department FROM HR_mOrganization WHERE Id = ?", [$item->DeptIdTo]);
+                $dept = DB::selectOne("SELECT Department FROM V_HR_mOrganization WHERE Id = ?", [$item->DeptIdTo]);
                 $deptTo = $dept->Department ?? 'OFFICE';
             }
             
