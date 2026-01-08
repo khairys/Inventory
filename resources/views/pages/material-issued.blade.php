@@ -45,13 +45,21 @@
                         <button class="btn-tool" disabled><span class="icon">💾</span> Save</button>
                         <button class="btn-tool" disabled><span class="icon">✕</span> Cancel</button>
                         
-                        <button class="btn-tool excel-tool" onclick="exportExcel()"><span class="icon">📊</span> To Excel</button>
+                        <a href="{{ route('material-issued.export', ['search' => $search ?? '', 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" class="btn-tool excel-tool" style="text-decoration: none; display: inline-flex; align-items: center;">
+                            <span class="icon">📊</span> To Excel
+                        </a>
                     </div>
 
                     <div class="filter-group">
                         <div class="search-box">
-                            <input type="text" id="searchInput" placeholder="Search Doc No...">
+                            <input type="text" id="searchInput" placeholder="Search Doc No..." value="{{ $search ?? '' }}">
                             <button class="btn-sm" onclick="doSearch()">Find</button>
+                        </div>
+                        <div class="date-filter" style="display: flex; gap: 8px; align-items: center;">
+                            <input type="text" id="yearSelector" value="2026" readonly style="width: 70px; padding: 8px; border-radius: 6px; border: 1px solid #ddd; background: #fff; color: #333; text-align: center; font-weight: bold;">
+                            <input type="date" id="dateFrom" value="{{ $dateFrom }}" style="padding: 8px; border-radius: 6px; border: 1px solid #ddd; background: #fff; color: #333;">
+                            <input type="date" id="dateTo" value="{{ $dateTo }}" style="padding: 8px; border-radius: 6px; border: 1px solid #ddd; background: #fff; color: #333;">
+                            <button class="btn-sm" onclick="filterByDate()">Filter</button>
                         </div>
                     </div>
                 </div>
@@ -63,10 +71,11 @@
                 @endif
 
                 <div class="table-responsive">
-                    <table class="data-table hover-table">
+                    <table class="data-table hover-table" id="mainDataTable">
                         <thead>
                             <tr>
                                 <th style="width: 40px;">*</th>
+                                <th style="width: 50px;"></th>
                                 <th>Date</th>
                                 <th>Document Series</th>
                                 <th>Doc No</th>
@@ -76,27 +85,32 @@
                                 <th>Vehicle No</th>
                                 <th>Driver</th>
                                 <th>Ship To</th>
-                                <th>Location</th>
+                                <th>Plant Location</th>
                                 <th>Remark</th>
                                 <th>Status</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse($documents as $doc)
-                            <tr onclick="openDetail('{{ $doc->DocNo }}')" style="cursor: pointer;">
+                            <tr class="main-row" data-docno="{{ $doc->DocNo }}" data-trxuid="{{ $doc->TRX_UID }}">
                                 <td><input type="checkbox" onclick="event.stopPropagation()"></td>
-                                <td>{{ date('d/m/Y', strtotime($doc->TRX_Date)) }}</td>
-                                <td>{{ $doc->DocSeriesName }}</td>
-                                <td><span class="highlight-text">{{ $doc->DocNo }}</span></td>
-                                <td>{{ $doc->ReffNo ?? '-' }}</td>
-                                <td>{{ $doc->DeptFrom ?? '-' }}</td>
-                                <td>{{ $doc->DeptTo ?? '-' }}</td>
-                                <td>{{ $doc->VehicleNo ?? '-' }}</td>
-                                <td>{{ $doc->DriverName ?? '-' }}</td>
-                                <td>{{ $doc->ShipTo ?? '-' }}</td>
-                                <td>{{ $doc->Location ?? '-' }}</td>
-                                <td>{{ $doc->Remarks ?? '-' }}</td>
                                 <td>
+                                    <button class="btn-expand" onclick="toggleDetail(event, '{{ $doc->TRX_UID }}')" title="Show/Hide Details">
+                                        <span class="icon-expand">▶</span>
+                                    </button>
+                                </td>
+                                <td onclick="openDetail('{{ $doc->DocNo }}')">{{ date('d/m/Y', strtotime($doc->TRX_Date)) }}</td>
+                                <td onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DocSeriesName }}</td>
+                                <td onclick="openDetail('{{ $doc->DocNo }}')"><span class="highlight-text">{{ $doc->DocNo }}</span></td>
+                                <td onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ReffNo ?? '' }}</td>
+                                <td onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptFrom ?? '' }}</td>
+                                <td onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptTo ?? '' }}</td>
+                                <td onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->VehicleNo ?? '' }}</td>
+                                <td onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DriverName ?? '' }}</td>
+                                <td onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ShipTo ?? '' }}</td>
+                                <td onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Location ?? 'SKI' }}</td>
+                                <td onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Remarks ?? '' }}</td>
+                                <td onclick="openDetail('{{ $doc->DocNo }}')">
                                     @if($doc->DataStatus == 'Open Data')
                                         <span class="badge success">{{ $doc->DataStatus }}</span>
                                     @elseif($doc->DataStatus == 'Draft')
@@ -106,9 +120,17 @@
                                     @endif
                                 </td>
                             </tr>
+                            <tr class="detail-row" id="detail-{{ $doc->TRX_UID }}" style="display: none;">
+                                <td colspan="14" style="padding: 0; background: #f8f9fa;">
+                                    <div class="detail-container" style="padding: 15px;">
+                                        <strong style="display: block; margin-bottom: 10px; color: #333;">Detail Item :</strong>
+                                        <div class="loading-detail" style="text-align: center; padding: 20px;">Loading...</div>
+                                    </div>
+                                </td>
+                            </tr>
                             @empty
                             <tr>
-                                <td colspan="13" style="text-align: center; padding: 30px; color: #888;">
+                                <td colspan="14" style="text-align: center; padding: 30px; color: #888;">
                                     No data available
                                 </td>
                             </tr>
@@ -162,16 +184,9 @@
 
                         <div class="form-row">
                             <label>To Dept:</label>
-                            <select id="toDeptSelect" class="input-white" onchange="markFormChanged()" disabled>
+                            <select id="toDeptSelect" class="input-white" onchange="markFormChanged()">
                                 <option value="">- Pilih Dept -</option>
-                                <option value="PROYEK" selected>PROYEK</option>
-                                <option value="OFFICE">OFFICE</option>
-                                <option value="WAREHOUSE">WAREHOUSE</option>
-                                <option value="PRODUCTION">PRODUCTION</option>
-                                <option value="MAINTENANCE">MAINTENANCE</option>
-                                <option value="IT">IT</option>
-                                <option value="HR">HR</option>
-                                <option value="FINANCE">FINANCE</option>
+                                <!-- Options will be loaded dynamically -->
                             </select>
                         </div>
 
@@ -208,45 +223,16 @@
                                     <th style="width: 50px;">X</th>
                                     <th style="width: 50px;">L</th>
                                     <th style="width: 150px;">Job Order</th>
-                                    <th>Part No</th>
                                     <th>Item Code</th>
                                     <th>Item Name</th>
-                                    <th>Warehouse</th>
-                                    <th style="width: 100px;">Qty</th>
-                                    <th>Unit</th>
-                                    <th>Batch No</th>
-                                    <th>Doc PO</th>
+                                    <th>Brand</th>
+                                    <th style="width: 100px;">Qty Out</th>
+                                    <th>Unit Out</th>
+                                    <th>Line Remark</th>
                                 </tr>
                             </thead>
                             <tbody id="itemTableBody">
-                                <tr>
-                                    <td><button class="btn-icon-table" onclick="addNewRow(this)" title="Add Row">📋</button></td>
-                                    <td><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row">🗑️</button></td>
-                                    <td><input type="checkbox" style="cursor: pointer;"></td>
-                                    <td><input type="text" class="table-input" value="" placeholder="Job Order"></td>
-                                    <td>CPC25Boss</td>
-                                    <td>CPC25Boss</td>
-                                    <td>Clamp Pipa conduit 25mm Boss</td>
-                                    <td>--</td>
-                                    <td class="text-right"><input type="number" class="table-input" value="50.00" step="0.01" style="text-align: right; width: 80px;"></td>
-                                    <td>Pcs</td>
-                                    <td><input type="text" class="table-input" placeholder="-" style="width: 120px;"></td>
-                                    <td><input type="text" class="table-input" placeholder="" style="width: 100px;"></td>
-                                </tr>
-                                <tr>
-                                    <td><button class="btn-icon-table" onclick="addNewRow(this)" title="Add Row">📋</button></td>
-                                    <td><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row">🗑️</button></td>
-                                    <td><input type="checkbox" style="cursor: pointer;"></td>
-                                    <td><input type="text" class="table-input" value="" placeholder="Job Order"></td>
-                                    <td>IDSKSex</td>
-                                    <td>IDSKSex</td>
-                                    <td>Inbow dus single kaleng sedang (bekas)</td>
-                                    <td>--</td>
-                                    <td class="text-right"><input type="number" class="table-input" value="20.00" step="0.01" style="text-align: right; width: 80px;"></td>
-                                    <td>Pcs</td>
-                                    <td><input type="text" class="table-input" placeholder="-" style="width: 120px;"></td>
-                                    <td><input type="text" class="table-input" placeholder="" style="width: 100px;"></td>
-                                </tr>
+                                <!-- Items will be populated dynamically -->
                             </tbody>
                         </table>
                     </div>
@@ -667,10 +653,55 @@
             }
         }
 
-        // Simulasi Export Excel
-        async function exportExcel() {
-            await customAlert("Downloading Excel File...<br><span style='font-size: 0.9rem; opacity: 0.8;'>(Simulasi Export Data)</span>", "📊 Export to Excel");
+        // Filter by Date
+        function filterByDate() {
+            const dateFrom = document.getElementById('dateFrom').value;
+            const dateTo = document.getElementById('dateTo').value;
+            const search = document.getElementById('searchInput').value;
+            
+            const params = new URLSearchParams();
+            if (dateFrom) params.append('date_from', dateFrom);
+            if (dateTo) params.append('date_to', dateTo);
+            if (search) params.append('search', search);
+            
+            window.location.href = '{{ route("material-issued") }}?' + params.toString();
         }
+
+        // Do Search
+        function doSearch() {
+            filterByDate();
+        }
+
+        // Load Departments for dropdown
+        async function loadDepartments() {
+            try {
+                const response = await fetch('/material-issued/departments');
+                const result = await response.json();
+                
+                if (result.success) {
+                    const toDeptSelect = document.getElementById('toDeptSelect');
+                    const fromDeptSelect = document.getElementById('fromDeptSelect');
+                    
+                    // Clear existing options except first one
+                    toDeptSelect.innerHTML = '<option value="">- Pilih Dept -</option>';
+                    fromDeptSelect.innerHTML = '<option value="">- Pilih Dept -</option>';
+                    
+                    // Add all departments
+                    result.departments.forEach(dept => {
+                        const option = new Option(dept.name, dept.name);
+                        toDeptSelect.add(option.cloneNode(true));
+                        fromDeptSelect.add(option);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading departments:', error);
+            }
+        }
+
+        // Load departments on page load
+        window.addEventListener('DOMContentLoaded', function() {
+            loadDepartments();
+        });
 
         // Track form changes
         let formChanged = false;
@@ -757,24 +788,176 @@
 
         // Navigasi List <-> Detail
         let currentMode = 'view'; // Track current mode: 'new' or 'view'
+        let currentDocNo = null;
 
-        function openDetail(docId) {
+        async function openDetail(docNo) {
             document.getElementById('view-list').style.display = 'none';
             document.getElementById('view-detail').style.display = 'flex';
             
-            // If no docId provided, it's NEW mode
-            if (!docId) {
+            // If no docNo provided, it's NEW mode
+            if (!docNo) {
                 currentMode = 'new';
+                currentDocNo = null;
                 clearFormData();
                 setNewMode();
             } else {
                 // VIEW mode - load existing data
                 currentMode = 'view';
+                currentDocNo = docNo;
                 setViewMode();
+                
+                // Load data from server
+                await loadDocumentData(docNo);
             }
             
             // Capture initial form state
             setTimeout(() => captureFormData(), 100);
+        }
+
+        async function loadDocumentData(docNo) {
+            try {
+                const response = await fetch(`/material-issued/${docNo}`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    const doc = result.document;
+                    const items = result.items || [];
+                    
+                    // Populate header fields
+                    document.getElementById('docNoInput').value = doc.DocNo || '';
+                    document.getElementById('docDateInput').value = doc.TRX_Date ? doc.TRX_Date.split('T')[0] : '';
+                    
+                    // Set From Dept
+                    const fromDeptSelect = document.getElementById('fromDeptSelect');
+                    const fromDeptValue = doc.DeptFrom || '';
+                    
+                    // Try to find exact match
+                    let foundFrom = false;
+                    for (let i = 0; i < fromDeptSelect.options.length; i++) {
+                        if (fromDeptSelect.options[i].value === fromDeptValue) {
+                            fromDeptSelect.selectedIndex = i;
+                            foundFrom = true;
+                            break;
+                        }
+                    }
+                    
+                    if (!foundFrom && fromDeptValue) {
+                        // Add as new option if not found
+                        const newOption = new Option(fromDeptValue, fromDeptValue, true, true);
+                        fromDeptSelect.add(newOption);
+                    }
+                    
+                    // Set To Dept - enable for editing
+                    const toDeptSelect = document.getElementById('toDeptSelect');
+                    const toDeptValue = doc.DeptTo || '';
+                    
+                    // Try to find exact match
+                    let foundTo = false;
+                    for (let i = 0; i < toDeptSelect.options.length; i++) {
+                        if (toDeptSelect.options[i].value === toDeptValue) {
+                            toDeptSelect.selectedIndex = i;
+                            foundTo = true;
+                            break;
+                        }
+                    }
+                    
+                    if (!foundTo && toDeptValue) {
+                        // Add as new option if not found
+                        const newOption = new Option(toDeptValue, toDeptValue, true, true);
+                        toDeptSelect.add(newOption);
+                    }
+                    
+                    toDeptSelect.disabled = false; // Allow editing To Dept
+                    
+                    // Set other fields - all editable
+                    document.getElementById('shipToInput').value = doc.ShipTo || '';
+                    document.getElementById('shipToInput').disabled = false;
+                    document.getElementById('vehicleInput').value = doc.VehicleNo || '';
+                    document.getElementById('vehicleInput').disabled = false;
+                    // Handle driver - check multiple possible field names
+                    const driverValue = doc.DriverName || doc.Driver || doc.DriverExpedition || '';
+                    document.getElementById('driverInput').value = driverValue;
+                    document.getElementById('driverInput').disabled = false;
+                    
+                    // Enable lookup buttons
+                    document.getElementById('btnShipTo').disabled = false;
+                    document.getElementById('btnVehicle').disabled = false;
+                    document.getElementById('btnDriver').disabled = false;
+                    
+                    // Set status badge
+                    const statusBadge = document.getElementById('statusBadge');
+                    if (doc.DataStatus === 'Open Data') {
+                        statusBadge.className = 'badge success-pill';
+                        statusBadge.textContent = 'Status: ' + doc.DataStatus;
+                    } else if (doc.DataStatus === 'Draft') {
+                        statusBadge.className = 'badge warning-pill';
+                        statusBadge.textContent = 'Status: ' + doc.DataStatus;
+                    } else {
+                        statusBadge.className = 'badge';
+                        statusBadge.textContent = 'Status: ' + (doc.DataStatus || 'Unknown');
+                    }
+                    
+                    // Clear and populate items table
+                    const tbody = document.getElementById('itemTableBody');
+                    tbody.innerHTML = '';
+                    
+                    if (items.length > 0) {
+                        items.forEach(item => {
+                            const newRow = tbody.insertRow();
+                            newRow.innerHTML = `
+                                <td><button class="btn-icon-table" onclick="addNewRow(this)" title="Add Row">📋</button></td>
+                                <td><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row">🗑️</button></td>
+                                <td><input type="checkbox" style="cursor: pointer;"></td>
+                                <td><input type="text" class="table-input" value="" placeholder="Job Order"></td>
+                                <td>${item.ItemCode || ''}</td>
+                                <td>${item.ItemName || ''}</td>
+                                <td>${item.Brand || '--'}</td>
+                                <td class="text-right"><input type="number" class="table-input" value="${item.QtyOut || 0}" step="0.01" style="text-align: right; width: 80px;"></td>
+                                <td>${item.UnitContent || 'Pcs'}</td>
+                                <td><input type="text" class="table-input" value="${item.LineRemark || ''}" placeholder="-" style="width: 200px;"></td>
+                            `;
+                        });
+                    } else {
+                        // Add empty row if no items
+                        const newRow = tbody.insertRow();
+                        newRow.innerHTML = `
+                            <td><button class="btn-icon-table" onclick="addNewRow(this)" title="Add Row">📋</button></td>
+                            <td><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row">🗑️</button></td>
+                            <td><input type="checkbox" style="cursor: pointer;"></td>
+                            <td><input type="text" class="table-input" value="" placeholder="Job Order"></td>
+                            <td></td>
+                            <td></td>
+                            <td>--</td>
+                            <td class="text-right"><input type="number" class="table-input" value="0.00" step="0.01" style="text-align: right; width: 80px;"></td>
+                            <td>Pcs</td>
+                            <td><input type="text" class="table-input" placeholder="-" style="width: 200px;"></td>
+                        `;
+                    }
+                    
+                    // Load remarks if any
+                    const notesItems = document.getElementById('notesItems');
+                    notesItems.innerHTML = '';
+                    if (doc.Remarks) {
+                        const noteDiv = document.createElement('div');
+                        noteDiv.className = 'note-item';
+                        noteDiv.innerHTML = `
+                            <span style="color: rgba(255,255,255,0.9); font-size: 0.95rem;">${doc.Remarks}</span>
+                            <button onclick="removeNote(this)" style="background: rgba(255,69,58,0.3); border: 1px solid rgba(255,69,58,0.5); color: #ff453a; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 0.85rem; margin-left: 10px;">✕</button>
+                        `;
+                        notesItems.appendChild(noteDiv);
+                    } else {
+                        notesItems.innerHTML = '<p style="color: rgba(0,0,0,0.5); font-style: italic; font-size: 0.9rem;">No notes yet. Press Enter to add from Remark.</p>';
+                    }
+                    
+                } else {
+                    await customAlert('Failed to load document: ' + result.message, '⚠️ Error');
+                    closeDetail();
+                }
+            } catch (error) {
+                console.error('Error loading document:', error);
+                await customAlert('Failed to load document data.', '⚠️ Error');
+                closeDetail();
+            }
         }
 
         function closeDetail() {
@@ -923,10 +1106,44 @@
         }
 
         // Customer Lookup Modal
-        function openCustomerLookup() {
+        async function openCustomerLookup() {
             document.getElementById('customerModal').style.display = 'flex';
             document.getElementById('customerSearch').focus();
             document.body.classList.add('modal-open');
+            
+            // Load initial data
+            await loadShipToData();
+        }
+
+        async function loadShipToData(search = '') {
+            try {
+                const url = '/material-issued/shipto' + (search ? '?search=' + encodeURIComponent(search) : '');
+                const response = await fetch(url);
+                const result = await response.json();
+                
+                if (result.success) {
+                    const tbody = document.getElementById('customerTableBody');
+                    tbody.innerHTML = '';
+                    
+                    if (result.data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; padding: 20px;">No data found</td></tr>';
+                        return;
+                    }
+                    
+                    result.data.forEach(customer => {
+                        const row = tbody.insertRow();
+                        row.onclick = function() { selectCustomer(customer.Name, customer.AddShipTo || ''); };
+                        row.style.cursor = 'pointer';
+                        row.innerHTML = `
+                            <td>${customer.Name || ''}</td>
+                            <td>${customer.BP_Code || ''}</td>
+                            <td>${customer.AddShipTo || ''}</td>
+                        `;
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading ship to data:', error);
+            }
         }
 
         function closeCustomerLookup() {
@@ -947,25 +1164,9 @@
         }
 
         // Search/Filter Function
-        function filterCustomers() {
-            const searchValue = document.getElementById('customerSearch').value.toLowerCase();
-            const table = document.getElementById('customerTable');
-            const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
-
-            for (let i = 0; i < rows.length; i++) {
-                const cells = rows[i].getElementsByTagName('td');
-                let found = false;
-                
-                for (let j = 0; j < cells.length; j++) {
-                    const cellText = cells[j].textContent || cells[j].innerText;
-                    if (cellText.toLowerCase().indexOf(searchValue) > -1) {
-                        found = true;
-                        break;
-                    }
-                }
-                
-                rows[i].style.display = found ? '' : 'none';
-            }
+        async function filterCustomers() {
+            const searchValue = document.getElementById('customerSearch').value;
+            await loadShipToData(searchValue);
         }
 
         // Sorting Function
@@ -1017,10 +1218,43 @@
         }
 
         // ========== VEHICLE LOOKUP ==========
-        function openVehicleLookup() {
+        async function openVehicleLookup() {
             document.getElementById('vehicleModal').style.display = 'flex';
             document.getElementById('vehicleSearch').focus();
             document.body.classList.add('modal-open');
+            
+            // Load initial data
+            await loadVehicleData();
+        }
+
+        async function loadVehicleData(search = '') {
+            try {
+                const url = '/material-issued/vehicles' + (search ? '?search=' + encodeURIComponent(search) : '');
+                const response = await fetch(url);
+                const result = await response.json();
+                
+                if (result.success) {
+                    const tbody = document.getElementById('vehicleTableBody');
+                    tbody.innerHTML = '';
+                    
+                    if (result.data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="2" style="text-align: center; padding: 20px;">No data found</td></tr>';
+                        return;
+                    }
+                    
+                    result.data.forEach(vehicle => {
+                        const row = tbody.insertRow();
+                        row.onclick = function() { selectVehicle(vehicle.VehicleNo, vehicle.VehicleNo); };
+                        row.style.cursor = 'pointer';
+                        row.innerHTML = `
+                            <td>${vehicle.VehicleNo || ''}</td>
+                            <td>${vehicle.VehicleNo || ''}</td>
+                        `;
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading vehicle data:', error);
+            }
         }
 
         function closeVehicleLookup() {
@@ -1040,25 +1274,9 @@
             filterVehicles();
         }
 
-        function filterVehicles() {
-            const searchValue = document.getElementById('vehicleSearch').value.toLowerCase();
-            const table = document.getElementById('vehicleTable');
-            const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
-
-            for (let i = 0; i < rows.length; i++) {
-                const cells = rows[i].getElementsByTagName('td');
-                let found = false;
-                
-                for (let j = 0; j < cells.length; j++) {
-                    const cellText = cells[j].textContent || cells[j].innerText;
-                    if (cellText.toLowerCase().indexOf(searchValue) > -1) {
-                        found = true;
-                        break;
-                    }
-                }
-                
-                rows[i].style.display = found ? '' : 'none';
-            }
+        async function filterVehicles() {
+            const searchValue = document.getElementById('vehicleSearch').value;
+            await loadVehicleData(searchValue);
         }
 
         let sortVehicleDirection = [true, true];
@@ -1087,10 +1305,43 @@
         }
 
         // ========== DRIVER LOOKUP ==========
-        function openDriverLookup() {
+        async function openDriverLookup() {
             document.getElementById('driverModal').style.display = 'flex';
             document.getElementById('driverSearch').focus();
             document.body.classList.add('modal-open');
+            
+            // Load initial data
+            await loadDriverData();
+        }
+
+        async function loadDriverData(search = '') {
+            try {
+                const url = '/material-issued/drivers' + (search ? '?search=' + encodeURIComponent(search) : '');
+                const response = await fetch(url);
+                const result = await response.json();
+                
+                if (result.success) {
+                    const tbody = document.getElementById('driverTableBody');
+                    tbody.innerHTML = '';
+                    
+                    if (result.data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="2" style="text-align: center; padding: 20px;">No data found</td></tr>';
+                        return;
+                    }
+                    
+                    result.data.forEach(driver => {
+                        const row = tbody.insertRow();
+                        row.onclick = function() { selectDriver(driver.EmployeeNo, driver.FullName); };
+                        row.style.cursor = 'pointer';
+                        row.innerHTML = `
+                            <td>${driver.EmployeeNo || ''}</td>
+                            <td>${driver.FullName || ''}</td>
+                        `;
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading driver data:', error);
+            }
         }
 
         function closeDriverLookup() {
@@ -1110,25 +1361,9 @@
             filterDrivers();
         }
 
-        function filterDrivers() {
-            const searchValue = document.getElementById('driverSearch').value.toLowerCase();
-            const table = document.getElementById('driverTable');
-            const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
-
-            for (let i = 0; i < rows.length; i++) {
-                const cells = rows[i].getElementsByTagName('td');
-                let found = false;
-                
-                for (let j = 0; j < cells.length; j++) {
-                    const cellText = cells[j].textContent || cells[j].innerText;
-                    if (cellText.toLowerCase().indexOf(searchValue) > -1) {
-                        found = true;
-                        break;
-                    }
-                }
-                
-                rows[i].style.display = found ? '' : 'none';
-            }
+        async function filterDrivers() {
+            const searchValue = document.getElementById('driverSearch').value;
+            await loadDriverData(searchValue);
         }
 
         let sortDriverDirection = [true, true];
@@ -1318,6 +1553,229 @@
         function exportItemsExcel() {
             alert('Exporting items to Excel...\n(Simulasi Export Data)');
         }
+
+        // Toggle Detail Row Function
+        async function toggleDetail(event, trxUid) {
+            event.stopPropagation();
+            
+            const detailRow = document.getElementById('detail-' + trxUid);
+            const expandBtn = event.currentTarget;
+            const icon = expandBtn.querySelector('.icon-expand');
+            
+            if (detailRow.style.display === 'none') {
+                // Show detail
+                detailRow.style.display = '';
+                icon.textContent = '▼';
+                expandBtn.classList.add('expanded');
+                
+                // Load detail items if not already loaded
+                const container = detailRow.querySelector('.detail-container');
+                const loadingDiv = container.querySelector('.loading-detail');
+                
+                if (loadingDiv) {
+                    try {
+                        const response = await fetch(`/material-issued/detail-items/${trxUid}`);
+                        const result = await response.json();
+                        
+                        if (result.success && result.items.length > 0) {
+                            let tableHtml = `
+                                <table class="data-table detail-items-table" id="detailTable-${trxUid}" style="width: 100%; margin-top: 10px; background: white;">
+                                    <thead>
+                                        <tr style="background: #e9ecef;">
+                                            <th onclick="sortDetailTable('${trxUid}', 0)" style="padding: 8px; text-align: left; cursor: pointer;">TRX_UID ▲▼</th>
+                                            <th onclick="sortDetailTable('${trxUid}', 1)" style="padding: 8px; text-align: left; cursor: pointer;">TRX_Date ▲▼</th>
+                                            <th onclick="sortDetailTable('${trxUid}', 2)" style="padding: 8px; text-align: left; cursor: pointer;">Item Code ▲▼</th>
+                                            <th onclick="sortDetailTable('${trxUid}', 3)" style="padding: 8px; text-align: left; cursor: pointer;">Item Name ▲▼</th>
+                                            <th onclick="sortDetailTable('${trxUid}', 4)" style="padding: 8px; text-align: left; cursor: pointer;">Brand ▲▼</th>
+                                            <th onclick="sortDetailTable('${trxUid}', 5)" style="padding: 8px; text-align: right; cursor: pointer;">Qty Out ▲▼</th>
+                                            <th onclick="sortDetailTable('${trxUid}', 6)" style="padding: 8px; text-align: left; cursor: pointer;">Unit Out ▲▼</th>
+                                            <th onclick="sortDetailTable('${trxUid}', 7)" style="padding: 8px; text-align: left; cursor: pointer;">Line Remark ▲▼</th>
+                                            <th onclick="sortDetailTable('${trxUid}', 8)" style="padding: 8px; text-align: center; cursor: pointer;">Last Doc Status ▲▼</th>
+                                            <th onclick="sortDetailTable('${trxUid}', 9)" style="padding: 8px; text-align: center; cursor: pointer;">Period ▲▼</th>
+                                            <th onclick="sortDetailTable('${trxUid}', 10)" style="padding: 8px; text-align: center; cursor: pointer;">Dept Id From ▲▼</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
+                            
+                            result.items.forEach((item, index) => {
+                                tableHtml += `
+                                    <tr>
+                                        <td style="padding: 8px; font-size: 0.85rem;">${item.TRX_UID || ''}</td>
+                                        <td style="padding: 8px;">${item.TRX_Date ? new Date(item.TRX_Date).toLocaleDateString('id-ID') : ''}</td>
+                                        <td style="padding: 8px;"><strong>${item.ItemCode || ''}</strong></td>
+                                        <td style="padding: 8px;">${item.ItemName || ''}</td>
+                                        <td style="padding: 8px;">${item.Brand || '--'}</td>
+                                        <td style="padding: 8px; text-align: right;"><strong>${parseFloat(item.QtyOut || 0).toFixed(2)}</strong></td>
+                                        <td style="padding: 8px;">${item.UnitContent || 'Pcs'}</td>
+                                        <td style="padding: 8px;">${item.LineRemark || ''}</td>
+                                        <td style="padding: 4px; text-align: center;">
+                                            <input type="number" value="${item.LastDocStatus || ''}" 
+                                                   style="width: 80px; padding: 4px; border: 1px solid #ddd; border-radius: 4px; text-align: center;"
+                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'LastDocStatus', this.value)">
+                                        </td>
+                                        <td style="padding: 4px; text-align: center;">
+                                            <input type="text" value="${item.Period || ''}" 
+                                                   style="width: 90px; padding: 4px; border: 1px solid #ddd; border-radius: 4px; text-align: center;"
+                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'Period', this.value)">
+                                        </td>
+                                        <td style="padding: 4px; text-align: center;">
+                                            <input type="number" value="${item.DeptIdFrom || ''}" 
+                                                   style="width: 80px; padding: 4px; border: 1px solid #ddd; border-radius: 4px; text-align: center;"
+                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'DeptIdFrom', this.value)">
+                                        </td>
+                                    </tr>`;
+                            });
+                            
+                            tableHtml += `
+                                    </tbody>
+                                </table>`;
+                            
+                            container.innerHTML = '<strong style="display: block; margin-bottom: 10px; color: #333;">Detail Item :</strong>' + tableHtml;
+                        } else {
+                            container.innerHTML = '<strong style="display: block; margin-bottom: 10px; color: #333;">Detail Item :</strong><p style="text-align: center; padding: 20px; color: #888;">No detail items found</p>';
+                        }
+                    } catch (error) {
+                        console.error('Error loading detail items:', error);
+                        container.innerHTML = '<strong style="display: block; margin-bottom: 10px; color: #333;">Detail Item :</strong><p style="text-align: center; padding: 20px; color: #ff6b6b;">Failed to load details</p>';
+                    }
+                }
+            } else {
+                // Hide detail
+                detailRow.style.display = 'none';
+                icon.textContent = '▶';
+                expandBtn.classList.remove('expanded');
+            }
+        }
+
+        // Track detail changes
+        const detailChanges = {};
+        
+        function markDetailChanged(trxUid, index, field, value) {
+            if (!detailChanges[trxUid]) {
+                detailChanges[trxUid] = {};
+            }
+            if (!detailChanges[trxUid][index]) {
+                detailChanges[trxUid][index] = {};
+            }
+            detailChanges[trxUid][index][field] = value;
+            console.log('Detail changed:', trxUid, index, field, value);
+        }
+
+        // Sort detail table
+        const detailSortDirections = {};
+        
+        function sortDetailTable(trxUid, columnIndex) {
+            const table = document.getElementById('detailTable-' + trxUid);
+            if (!table) return;
+            
+            const tbody = table.getElementsByTagName('tbody')[0];
+            const rows = Array.from(tbody.getElementsByTagName('tr'));
+            
+            // Initialize sort direction for this table if not exists
+            if (!detailSortDirections[trxUid]) {
+                detailSortDirections[trxUid] = {};
+            }
+            if (detailSortDirections[trxUid][columnIndex] === undefined) {
+                detailSortDirections[trxUid][columnIndex] = true;
+            }
+            
+            // Sort rows
+            rows.sort((a, b) => {
+                let aValue, bValue;
+                const aCells = a.getElementsByTagName('td');
+                const bCells = b.getElementsByTagName('td');
+                
+                // For editable columns (8, 9, 10), get value from input
+                if (columnIndex >= 8 && columnIndex <= 10) {
+                    const aInput = aCells[columnIndex].querySelector('input');
+                    const bInput = bCells[columnIndex].querySelector('input');
+                    aValue = aInput ? aInput.value.trim().toLowerCase() : '';
+                    bValue = bInput ? bInput.value.trim().toLowerCase() : '';
+                } else {
+                    aValue = aCells[columnIndex].textContent.trim().toLowerCase();
+                    bValue = bCells[columnIndex].textContent.trim().toLowerCase();
+                }
+                
+                // Try to compare as numbers if possible
+                const aNum = parseFloat(aValue);
+                const bNum = parseFloat(bValue);
+                
+                if (!isNaN(aNum) && !isNaN(bNum)) {
+                    return detailSortDirections[trxUid][columnIndex] ? aNum - bNum : bNum - aNum;
+                } else {
+                    if (detailSortDirections[trxUid][columnIndex]) {
+                        return aValue > bValue ? 1 : -1;
+                    } else {
+                        return aValue < bValue ? 1 : -1;
+                    }
+                }
+            });
+            
+            // Toggle direction for next click
+            detailSortDirections[trxUid][columnIndex] = !detailSortDirections[trxUid][columnIndex];
+            
+            // Clear and re-append sorted rows
+            while (tbody.firstChild) {
+                tbody.removeChild(tbody.firstChild);
+            }
+            rows.forEach(row => tbody.appendChild(row));
+        }
     </script>
+    
+    <style>
+        .btn-expand {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 4px 8px;
+            font-size: 0.9rem;
+            color: #666;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-expand:hover {
+            background: rgba(0,0,0,0.05);
+            border-radius: 4px;
+        }
+        
+        .btn-expand.expanded .icon-expand {
+            color: #4CAF50;
+        }
+        
+        .detail-row {
+            background: #f8f9fa !important;
+        }
+        
+        .detail-row td {
+            border-top: none !important;
+        }
+        
+        .main-row td {
+            cursor: pointer;
+        }
+        
+        .main-row td:first-child,
+        .main-row td:nth-child(2) {
+            cursor: default;
+        }
+        
+        .detail-items-table input {
+            font-family: inherit;
+            font-size: 0.9rem;
+        }
+        
+        .detail-items-table input:focus {
+            outline: 2px solid #4CAF50;
+            border-color: #4CAF50;
+        }
+        
+        .detail-items-table th {
+            user-select: none;
+        }
+        
+        .detail-items-table th:hover {
+            background: #dee2e6 !important;
+        }
+    </style>
 </body>
 </html>
