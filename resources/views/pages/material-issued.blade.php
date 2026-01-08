@@ -202,7 +202,7 @@
                             </tr>
                             <tr class="detail-row" id="detail-{{ $doc->TRX_UID }}" style="display: none;">
                                 <td colspan="14" class="p-0 bg-gray-50">
-                                    <div class="p-4">
+                                    <div class="p-4 detail-container">
                                         <strong class="block mb-2 text-gray-700">Detail Item:</strong>
                                         <div class="loading-detail text-center py-5 text-gray-500">Loading...</div>
                                     </div>
@@ -774,29 +774,40 @@
 
         // Load Departments for dropdown
         async function loadDepartments() {
+            console.log('🔄 loadDepartments() started');
             try {
+                console.log('📡 Fetching from /material-issued/departments...');
                 const response = await fetch('/material-issued/departments');
+                console.log('📡 Response status:', response.status, response.statusText);
                 
                 if (!response.ok) {
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
                 
                 const result = await response.json();
+                console.log('📦 Response data:', result);
                 
                 if (result.success && result.departments) {
                     const toDeptSelect = document.getElementById('toDeptSelect');
                     const fromDeptSelect = document.getElementById('fromDeptSelect');
                     
+                    console.log('🔍 Elements found:', {
+                        toDeptSelect: !!toDeptSelect,
+                        fromDeptSelect: !!fromDeptSelect
+                    });
+                    
                     if (!toDeptSelect || !fromDeptSelect) {
-                        console.error('Department select elements not found');
+                        console.error('❌ Department select elements not found');
                         return;
                     }
                     
                     // Clear existing options except first one
                     toDeptSelect.innerHTML = '<option value="">- Pilih Dept -</option>';
                     fromDeptSelect.innerHTML = '<option value="">- Pilih Dept -</option>';
+                    console.log('🧹 Cleared existing options');
                     
                     // Add all departments
+                    let count = 0;
                     result.departments.forEach(dept => {
                         const optionTo = document.createElement('option');
                         optionTo.value = dept.name;
@@ -807,22 +818,27 @@
                         optionFrom.value = dept.name;
                         optionFrom.textContent = dept.name;
                         fromDeptSelect.appendChild(optionFrom);
+                        count++;
                     });
                     
-                    console.log('Departments loaded successfully:', result.departments.length);
+                    console.log(`✅ Departments loaded successfully: ${count} items`);
+                    console.log('📊 toDeptSelect options count:', toDeptSelect.options.length);
+                    console.log('📊 fromDeptSelect options count:', fromDeptSelect.options.length);
                 } else {
-                    console.error('Invalid response format:', result);
+                    console.error('❌ Invalid response format:', result);
                 }
             } catch (error) {
-                console.error('Error loading departments:', error);
+                console.error('❌ Error loading departments:', error);
                 await customAlert('Failed to load departments. Please refresh the page.', '⚠️ Error');
             }
         }
 
-        // Load departments on page load
-        window.addEventListener('DOMContentLoaded', function() {
-            loadDepartments();
-        });
+        // Load departments on page load - REMOVED, now called in openDetail()
+        // Reason: Detail view is hidden (display:none) on page load,
+        // so dropdown elements don't exist in DOM yet
+        // window.addEventListener('DOMContentLoaded', function() {
+        //     loadDepartments();
+        // });
 
         // Track form changes
         let formChanged = false;
@@ -914,6 +930,11 @@
         async function openDetail(docNo) {
             document.getElementById('view-list').style.display = 'none';
             document.getElementById('view-detail').style.display = 'flex';
+            
+            // Load departments AFTER detail view is visible
+            console.log('Loading departments...');
+            await loadDepartments();
+            console.log('Departments loaded, proceeding...');
             
             // If no docNo provided, it's NEW mode
             if (!docNo) {
@@ -1679,26 +1700,51 @@
         async function toggleDetail(event, trxUid) {
             event.stopPropagation();
             
+            console.log('🔽 toggleDetail called for TRX_UID:', trxUid);
+            
             const detailRow = document.getElementById('detail-' + trxUid);
             const expandBtn = event.currentTarget;
             const icon = expandBtn.querySelector('.icon-expand');
             
+            console.log('📍 Elements found:', {
+                detailRow: !!detailRow,
+                expandBtn: !!expandBtn,
+                icon: !!icon
+            });
+            
             if (detailRow.style.display === 'none') {
                 // Show detail
+                console.log('👁️ Showing detail row...');
                 detailRow.style.display = '';
                 icon.textContent = '▼';
                 expandBtn.classList.add('expanded');
                 
                 // Load detail items if not already loaded
                 const container = detailRow.querySelector('.detail-container');
+                console.log('📦 Container found:', !!container);
+                
+                if (!container) {
+                    console.error('❌ .detail-container not found!');
+                    return;
+                }
+                
                 const loadingDiv = container.querySelector('.loading-detail');
+                console.log('⏳ Loading div found:', !!loadingDiv);
                 
                 if (loadingDiv) {
+                    console.log('📡 Fetching detail items from API...');
                     try {
-                        const response = await fetch(`/material-issued/detail-items/${trxUid}`);
+                        const url = `/material-issued/detail-items/${trxUid}`;
+                        console.log('🌐 URL:', url);
+                        
+                        const response = await fetch(url);
+                        console.log('📡 Response status:', response.status, response.statusText);
+                        
                         const result = await response.json();
+                        console.log('📦 Response data:', result);
                         
                         if (result.success && result.items.length > 0) {
+                            console.log(`✅ Got ${result.items.length} items, building table...`);
                             let tableHtml = `
                                 <table class="data-table detail-items-table" id="detailTable-${trxUid}" style="width: 100%; margin-top: 10px; background: white;">
                                     <thead>
@@ -1751,17 +1797,25 @@
                                     </tbody>
                                 </table>`;
                             
+                            console.log('🎨 Updating container with table HTML...');
                             container.innerHTML = '<strong style="display: block; margin-bottom: 10px; color: #333;">Detail Item :</strong>' + tableHtml;
+                            console.log('✅ Detail table rendered successfully!');
                         } else {
+                            console.log('⚠️ No items found or empty result');
                             container.innerHTML = '<strong style="display: block; margin-bottom: 10px; color: #333;">Detail Item :</strong><p style="text-align: center; padding: 20px; color: #888;">No detail items found</p>';
                         }
                     } catch (error) {
-                        console.error('Error loading detail items:', error);
-                        container.innerHTML = '<strong style="display: block; margin-bottom: 10px; color: #333;">Detail Item :</strong><p style="text-align: center; padding: 20px; color: #ff6b6b;">Failed to load details</p>';
+                        console.error('❌ Error loading detail items:', error);
+                        console.error('Error details:', error.message);
+                        console.error('Stack:', error.stack);
+                        container.innerHTML = '<strong style="display: block; margin-bottom: 10px; color: #333;">Detail Item :</strong><p style="text-align: center; padding: 20px; color: #ff6b6b;">Failed to load details: ' + error.message + '</p>';
                     }
+                } else {
+                    console.log('ℹ️ Detail already loaded (no loading-detail div)');
                 }
             } else {
                 // Hide detail
+                console.log('🔼 Hiding detail row...');
                 detailRow.style.display = 'none';
                 icon.textContent = '▶';
                 expandBtn.classList.remove('expanded');
