@@ -25,8 +25,13 @@ Route::middleware(['user.session'])->group(function () {
     
     // Material Issued (RMOUT) - Raw Material OUT
     Route::get('/material-issued', [MaterialIssuedController::class, 'index'])->name('material-issued');
-    Route::get('/material-issued/{docNo}', [MaterialIssuedController::class, 'show'])->name('material-issued.show');
     Route::get('/material-issued/export', [MaterialIssuedController::class, 'export'])->name('material-issued.export');
+    Route::get('/material-issued/departments', [MaterialIssuedController::class, 'getDepartments'])->name('material-issued.departments');
+    Route::get('/material-issued/shipto', [MaterialIssuedController::class, 'getShipTo'])->name('material-issued.shipto');
+    Route::get('/material-issued/vehicles', [MaterialIssuedController::class, 'getVehicles'])->name('material-issued.vehicles');
+    Route::get('/material-issued/drivers', [MaterialIssuedController::class, 'getDrivers'])->name('material-issued.drivers');
+    Route::get('/material-issued/detail-items/{trxUid}', [MaterialIssuedController::class, 'getDetailItems'])->name('material-issued.detail-items');
+    Route::get('/material-issued/{docNo}', [MaterialIssuedController::class, 'show'])->name('material-issued.show');
     
     // Material Monitoring Stock (Position Stock)
     Route::get('/material-stock', [RawMaterialController::class, 'stock'])->name('material-stock');
