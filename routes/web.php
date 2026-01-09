@@ -39,6 +39,8 @@ Route::middleware(['user.session'])->group(function () {
     Route::prefix('material/stock')->name('material.stock.')->group(function () {
         Route::get('/', [StockController::class, 'index'])->name('index');
         Route::get('/data', [StockController::class, 'getData'])->name('data');
+        Route::get('/stock-card', [StockController::class, 'getStockCard'])->name('stock-card');
+        Route::get('/price-history', [StockController::class, 'getPriceHistory'])->name('price-history');
         Route::get('/export', [StockController::class, 'export'])->name('export');
     });
 });

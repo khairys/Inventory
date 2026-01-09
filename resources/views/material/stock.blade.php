@@ -119,6 +119,356 @@
             outline: 2px solid #00d4ff;
             outline-offset: 2px;
         }
+
+        /* Stock Card Clickable Columns */
+        .clickable-column {
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            padding: 12px !important;
+        }
+
+        .clickable-column:hover {
+            background-color: rgba(59, 130, 246, 0.08) !important;
+            padding-right: 35px !important; /* Beri ruang untuk icon */
+        }
+
+        .clickable-column:active {
+            background-color: rgba(59, 130, 246, 0.15) !important;
+        }
+
+        /* Icon (i) yang muncul saat hover */
+        .clickable-column .info-icon {
+            display: none;
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 18px;
+            height: 18px;
+            background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+            color: white;
+            border-radius: 50%;
+            font-size: 11px;
+            font-weight: bold;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 10;
+            pointer-events: auto; /* Icon bisa diklik */
+        }
+
+        .clickable-column:hover .info-icon {
+            display: inline-flex;
+            animation: iconFadeIn 0.2s ease;
+        }
+
+        @keyframes iconFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-50%) scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(-50%) scale(1);
+            }
+        }
+
+        .info-icon:hover {
+            transform: translateY(-50%) scale(1.15);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+
+        /* Stock Card Modal */
+        .stock-card-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .stock-card-modal.show {
+            display: flex;
+        }
+
+        .stock-card-content {
+            background: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 1000px;
+            max-height: 85vh;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stock-card-header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            color: white;
+            padding: 16px 20px;
+            border-bottom: 3px solid #60a5fa;
+        }
+
+        .stock-card-header h3 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .stock-card-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .stock-card-search {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding: 12px;
+            background: #f8fafc;
+            border-radius: 8px;
+        }
+
+        .stock-card-search input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+
+        .stock-card-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .stock-card-body-wrapper {
+            max-height: 400px;
+            min-height: 350px;
+            overflow-y: auto;
+            display: block;
+        }
+
+        .stock-card-table thead {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            color: white;
+        }
+
+        .stock-card-table thead th {
+            padding: 10px 8px;
+            text-align: left;
+            font-weight: 600;
+            border: 1px solid #475569;
+        }
+
+        .stock-card-table tbody tr:nth-child(even) {
+            background: #f8fafc;
+        }
+
+        .stock-card-table tbody tr:hover {
+            background: #e0f2fe;
+        }
+
+        .stock-card-table tbody td {
+            padding: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .stock-card-table tbody td input[type="checkbox"] {
+            cursor: pointer;
+        }
+
+        .stock-card-footer {
+            border-top: 2px solid #e2e8f0;
+            padding: 15px 20px;
+            background: #f8fafc;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stock-card-totals {
+            display: flex;
+            gap: 20px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .stock-card-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-card {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-card.btn-ok {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .btn-card.btn-excel {
+            background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%);
+            color: white;
+        }
+
+        .btn-card.btn-close {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+        }
+
+        .btn-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Price History Modal - sama seperti Stock Card */
+        .price-history-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .price-history-modal.show {
+            display: flex;
+        }
+
+        .price-history-content {
+            background: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 1200px;
+            max-height: 85vh;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .price-history-header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            color: white;
+            padding: 16px 20px;
+            border-bottom: 3px solid #60a5fa;
+        }
+
+        .price-history-header h3 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .price-history-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .price-history-search {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding: 12px;
+            background: #f8fafc;
+            border-radius: 8px;
+            align-items: center;
+        }
+
+        .price-history-search select {
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 13px;
+            min-width: 150px;
+        }
+
+        .price-history-search input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+
+        .price-history-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .price-history-body-wrapper {
+            max-height: 400px;
+            min-height: 350px;
+            overflow-y: auto;
+            display: block;
+        }
+
+        .price-history-table thead {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            color: white;
+        }
+
+        .price-history-table thead th {
+            padding: 10px 8px;
+            text-align: left;
+            font-weight: 600;
+            border: 1px solid #475569;
+        }
+
+        .price-history-table tbody tr:nth-child(even) {
+            background: #f8fafc;
+        }
+
+        .price-history-table tbody tr:hover {
+            background: #e0f2fe;
+        }
+
+        .price-history-table tbody td {
+            padding: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .price-history-footer {
+            border-top: 2px solid #e2e8f0;
+            padding: 15px 20px;
+            background: #f8fafc;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .price-history-totals {
+            display: flex;
+            gap: 20px;
+            font-size: 13px;
+            font-weight: 600;
+        }
     </style>
 </head>
 <body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
@@ -297,6 +647,125 @@
         </main>
     </div>
 
+    <!-- Stock Card Modal -->
+    <div class="stock-card-modal" id="stockCardModal">
+        <div class="stock-card-content">
+            <div class="stock-card-header">
+                <h3 id="stockCardTitle">Here's the Card Stock of item</h3>
+            </div>
+            
+            <div class="stock-card-body">
+                <div class="stock-card-search">
+                    <input 
+                        type="text" 
+                        id="stockCardSearch" 
+                        placeholder="Enter text to search..."
+                    >
+                    <button onclick="searchStockCard()" class="btn-card btn-ok" style="width: 80px;">Find</button>
+                    <button onclick="clearStockCardSearch()" class="btn-card" style="background: #64748b; color: white; width: 80px;">Clear</button>
+                </div>
+                
+                <div class="stock-card-body-wrapper">
+                    <table class="stock-card-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px; text-align: center;">List</th>
+                                <th style="min-width: 120px;">Doc No</th>
+                                <th style="min-width: 110px;">Doc Date</th>
+                                <th style="width: 100px; text-align: right;">Qty IN</th>
+                                <th style="width: 100px; text-align: right;">Qty OUT</th>
+                                <th style="width: 100px; text-align: right;">Balance</th>
+                                <th style="min-width: 130px;">Cut Off In</th>
+                                <th style="min-width: 130px;">Cut Off Out</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stockCardTableBody">
+                            <tr>
+                                <td colspan="8" style="text-align: center; padding: 30px; color: #888;">
+                                    Loading...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="stock-card-footer">
+                <div class="stock-card-totals">
+                    <span id="stockCardCount">0 entries</span>
+                    <span>Total IN: <strong id="totalQtyIn">0.00</strong></span>
+                    <span>Total OUT: <strong id="totalQtyOut">0.00</strong></span>
+                </div>
+                <div class="stock-card-buttons">
+                    <button onclick="confirmStockCard()" class="btn-card btn-ok">✓ OK</button>
+                    <button onclick="exportStockCard()" class="btn-card btn-excel">📊 To Excel</button>
+                    <button onclick="closeStockCardModal()" class="btn-card btn-close">✕ Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Price History Modal -->
+    <div class="price-history-modal" id="priceHistoryModal">
+        <div class="price-history-content">
+            <div class="price-history-header">
+                <h3 id="priceHistoryTitle">Here's the item price history</h3>
+            </div>
+            
+            <div class="price-history-body">
+                <div class="price-history-search">
+                    <select id="priceHistorySearchField" class="form-select">
+                        <option value="">Select field to search...</option>
+                        <option value="DocNo">Doc No</option>
+                        <option value="Vendor">Vendor</option>
+                        <option value="ItemName">Item Name</option>
+                    </select>
+                    <input 
+                        type="text" 
+                        id="priceHistorySearch" 
+                        placeholder="Enter text to search..."
+                    >
+                    <button onclick="searchPriceHistory()" class="btn-card btn-ok" style="width: 80px;">Find</button>
+                    <button onclick="clearPriceHistorySearch()" class="btn-card" style="background: #64748b; color: white; width: 80px;">Clear</button>
+                    <button onclick="closePriceHistoryModal()" class="btn-card btn-close" style="width: 80px;">✕ Close</button>
+                </div>
+                
+                <div class="price-history-body-wrapper">
+                    <table class="price-history-table">
+                        <thead>
+                            <tr>
+                                <th style="min-width: 120px;">Doc No</th>
+                                <th style="min-width: 110px;">TRX_Date</th>
+                                <th style="min-width: 100px;">Item Code</th>
+                                <th style="min-width: 200px;">Item Name</th>
+                                <th style="width: 120px; text-align: right;">Item Price</th>
+                                <th style="width: 80px; text-align: right;">Qty PO</th>
+                                <th style="width: 60px;">Uom</th>
+                                <th style="width: 120px; text-align: right;">Sub Total Final</th>
+                                <th style="min-width: 180px;">Vendor</th>
+                            </tr>
+                        </thead>
+                        <tbody id="priceHistoryTableBody">
+                            <tr>
+                                <td colspan="9" style="text-align: center; padding: 30px; color: #888;">
+                                    Loading...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="price-history-footer">
+                <div class="price-history-totals">
+                    <span id="priceHistoryCount">0 entries</span>
+                    <span>Total Qty: <strong id="totalQtyPO">0.00</strong></span>
+                    <span>Total Amount: <strong id="totalSubTotalFinal">0.00</strong></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         let currentData = [];
         
@@ -414,7 +883,7 @@
             
             let html = '';
             stocks.forEach(stock => {
-                const hasStock = (stock.OnhandStock > 0 || stock.OnPacking > 0);
+                const hasStock = (stock.EndStock > 0);
                 const bgColor = hasStock ? '#e8f5e9' : 'transparent';
                 const checked = hasStock ? 'checked' : '';
                 
@@ -423,14 +892,23 @@
                         <td style="text-align: center;">
                             <input type="checkbox" class="stock-checkbox" ${checked}>
                         </td>
-                        <td>${stock.ItemCode || ''}</td>
-                        <td>${stock.ItemName || ''}</td>
+                        <td class="clickable-column" onclick="showStockCard('${stock.ItemCode}', '${stock.ItemName}')">
+                            ${stock.ItemCode || ''}
+                            <span class="info-icon">i</span>
+                        </td>
+                        <td class="clickable-column" onclick="showStockCard('${stock.ItemCode}', '${stock.ItemName}')">
+                            ${stock.ItemName || ''}
+                            <span class="info-icon">i</span>
+                        </td>
                         <td style="text-align: center;">${stock.Unit || 'PCS'}</td>
                         <td>${stock.Category || '-'}</td>
-                        <td style="text-align: right;">${formatNumber(stock.BasePrice)}</td>
-                        <td style="text-align: right;">${formatNumber(stock.LastPO)}</td>
-                        <td style="text-align: right;">${formatNumber(stock.EndUntil)}</td>
-                        <td style="text-align: right;">${formatNumber(stock.EndFor)}</td>
+                        <td class="clickable-column" style="text-align: right;" onclick="showPriceHistory('${stock.ItemCode}', '${stock.ItemName}')">
+                            ${formatNumber(stock.BasePrice)}
+                            <span class="info-icon">i</span>
+                        </td>
+                        <td style="text-align: right;"></td>
+                        <td style="text-align: right; background-color: #e3f2fd;"></td>
+                        <td style="text-align: right; background-color: #e8f5e9;"></td>
                         <td style="text-align: right;">${formatNumber(stock.Subtotal)}</td>
                         <td style="text-align: right;">${formatNumber(stock.PPN)}</td>
                         <td style="text-align: right; font-weight: 600;">${formatNumber(stock.Total)}</td>
@@ -547,6 +1025,294 @@
             priceColumns.forEach(col => {
                 col.style.display = this.checked ? '' : 'none';
             });
+        });
+
+        // ========================================
+        // STOCK CARD FUNCTIONS
+        // ========================================
+        let stockCardData = [];
+        let currentStockCardItem = '';
+
+        function showStockCard(itemCode, itemName) {
+            currentStockCardItem = itemCode;
+            const dateFrom = document.getElementById('dateFrom').value;
+            const dateTo = document.getElementById('dateTo').value;
+            
+            // Update modal title
+            document.getElementById('stockCardTitle').textContent = 
+                `Here's the Card Stock of item : ${itemCode} ${itemName} --> From Date : ${formatDateShort(dateFrom)} Until : ${formatDateShort(dateTo)}`;
+            
+            // Show modal
+            document.getElementById('stockCardModal').classList.add('show');
+            
+            // Load stock card data
+            loadStockCardData(itemCode, dateFrom, dateTo);
+        }
+
+        function loadStockCardData(itemCode, dateFrom, dateTo) {
+            const tbody = document.getElementById('stockCardTableBody');
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 30px;">Loading...</td></tr>';
+            
+            fetch(`{{ route('material.stock.stock-card') }}?item_code=${encodeURIComponent(itemCode)}&date_from=${dateFrom}&date_to=${dateTo}&location=SKI`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.success) {
+                        stockCardData = data.data;
+                        renderStockCardTable(data.data);
+                    } else {
+                        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 30px; color: #ef4444;">${data.message || 'Failed to load stock card'}</td></tr>`;
+                    }
+                })
+                .catch(error => {
+                    console.error('Stock card error:', error);
+                    tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 30px; color: #ef4444;">Error: ${error.message}</td></tr>`;
+                });
+        }
+
+        function renderStockCardTable(data) {
+            const tbody = document.getElementById('stockCardTableBody');
+            
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 30px; color: #888;">No transaction found</td></tr>';
+                updateStockCardTotals([]);
+                return;
+            }
+            
+            let html = '';
+            data.forEach((item, index) => {
+                html += `
+                    <tr>
+                        <td style="text-align: center;">
+                            <input type="checkbox" class="stock-card-checkbox" data-index="${index}">
+                        </td>
+                        <td>${item.DocNo || '-'}</td>
+                        <td>${item.DocDate ? formatDateOnly(item.DocDate) : '-'}</td>
+                        <td style="text-align: right;">${formatNumber(item.QtyIn)}</td>
+                        <td style="text-align: right;">${formatNumber(item.QtyOut)}</td>
+                        <td style="text-align: right; font-weight: 600;">${formatNumber(item.Balance)}</td>
+                        <td>${item.CutOffIn || '-'}</td>
+                        <td>${item.CutOffOut || '-'}</td>
+                    </tr>
+                `;
+            });
+            
+            tbody.innerHTML = html;
+            updateStockCardTotals(data);
+        }
+
+        function updateStockCardTotals(data) {
+            const totalIn = data.reduce((sum, item) => sum + (parseFloat(item.QtyIn) || 0), 0);
+            const totalOut = data.reduce((sum, item) => sum + (parseFloat(item.QtyOut) || 0), 0);
+            
+            document.getElementById('stockCardCount').textContent = `${data.length} entries`;
+            document.getElementById('totalQtyIn').textContent = formatNumber(totalIn);
+            document.getElementById('totalQtyOut').textContent = formatNumber(totalOut);
+        }
+
+        function searchStockCard() {
+            const searchText = document.getElementById('stockCardSearch').value.toLowerCase();
+            
+            if (!searchText) {
+                renderStockCardTable(stockCardData);
+                return;
+            }
+            
+            const filtered = stockCardData.filter(item => 
+                (item.DocNo && item.DocNo.toLowerCase().includes(searchText)) ||
+                (item.Remarks && item.Remarks.toLowerCase().includes(searchText))
+            );
+            
+            renderStockCardTable(filtered);
+        }
+
+        function clearStockCardSearch() {
+            document.getElementById('stockCardSearch').value = '';
+            renderStockCardTable(stockCardData);
+        }
+
+        function confirmStockCard() {
+            const checkedItems = document.querySelectorAll('.stock-card-checkbox:checked');
+            console.log(`Selected ${checkedItems.length} items from stock card`);
+            closeStockCardModal();
+        }
+
+        function exportStockCard() {
+            console.log('Export stock card for item:', currentStockCardItem);
+            // Implement Excel export logic here
+            alert('Export functionality will be implemented');
+        }
+
+        function closeStockCardModal() {
+            document.getElementById('stockCardModal').classList.remove('show');
+            document.getElementById('stockCardSearch').value = '';
+            stockCardData = [];
+        }
+
+        function formatDateShort(dateString) {
+            const date = new Date(dateString);
+            const day = String(date.getDate()).padStart(2, '0');
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const month = months[date.getMonth()];
+            const year = String(date.getFullYear()).slice(-2);
+            return `${day}-${month}-${year}`;
+        }
+
+        function formatDateOnly(dateString) {
+            const date = new Date(dateString);
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const year = date.getFullYear();
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            const seconds = String(date.getSeconds()).padStart(2, '0');
+            return `${day}/${month}/${year} ${hours}:${minutes}:${seconds}`;
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('stockCardModal')?.addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeStockCardModal();
+            }
+        });
+
+        // Close modal with ESC key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                if (document.getElementById('stockCardModal').classList.contains('show')) {
+                    closeStockCardModal();
+                }
+                if (document.getElementById('priceHistoryModal').classList.contains('show')) {
+                    closePriceHistoryModal();
+                }
+            }
+        });
+
+        // ========================================
+        // PRICE HISTORY FUNCTIONS
+        // ========================================
+        let priceHistoryData = [];
+        let currentPriceHistoryItem = '';
+
+        function showPriceHistory(itemCode, itemName) {
+            currentPriceHistoryItem = itemCode;
+            const dateFrom = document.getElementById('dateFrom').value;
+            const dateTo = document.getElementById('dateTo').value;
+            
+            // Update modal title
+            document.getElementById('priceHistoryTitle').textContent = 
+                `Here's the item price history: ${itemCode} ${itemName} --> List :`;
+            
+            // Show modal
+            document.getElementById('priceHistoryModal').classList.add('show');
+            
+            // Load price history data
+            loadPriceHistoryData(itemCode, dateFrom, dateTo);
+        }
+
+        function loadPriceHistoryData(itemCode, dateFrom, dateTo) {
+            const tbody = document.getElementById('priceHistoryTableBody');
+            tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 30px;">Loading...</td></tr>';
+            
+            fetch(`{{ route('material.stock.price-history') }}?item_code=${encodeURIComponent(itemCode)}&date_from=${dateFrom}&date_to=${dateTo}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.success) {
+                        priceHistoryData = data.data;
+                        renderPriceHistoryTable(data.data);
+                    } else {
+                        tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 30px; color: #ef4444;">${data.message || 'Failed to load price history'}</td></tr>`;
+                    }
+                })
+                .catch(error => {
+                    console.error('Price history error:', error);
+                    tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 30px; color: #ef4444;">Error: ${error.message}</td></tr>`;
+                });
+        }
+
+        function renderPriceHistoryTable(data) {
+            const tbody = document.getElementById('priceHistoryTableBody');
+            
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 30px; color: #888;">No purchase order found</td></tr>';
+                updatePriceHistoryTotals([]);
+                return;
+            }
+            
+            let html = '';
+            data.forEach((item, index) => {
+                html += `
+                    <tr>
+                        <td>${item.DocNo || '-'}</td>
+                        <td>${item.TRX_Date ? formatDateOnly(item.TRX_Date) : '-'}</td>
+                        <td>${item.ItemCode || '-'}</td>
+                        <td>${item.ItemName || '-'}</td>
+                        <td style="text-align: right; font-weight: 600; color: #2563eb;">${formatNumber(item.ItemPrice)}</td>
+                        <td style="text-align: right;">${formatNumber(item.QtyPO)}</td>
+                        <td>${item.Uom || 'PCS'}</td>
+                        <td style="text-align: right; font-weight: 600;">${formatNumber(item.SubTotalFinal)}</td>
+                        <td>${item.Vendor || '-'}</td>
+                    </tr>
+                `;
+            });
+            
+            tbody.innerHTML = html;
+            updatePriceHistoryTotals(data);
+        }
+
+        function updatePriceHistoryTotals(data) {
+            const totalQty = data.reduce((sum, item) => sum + (parseFloat(item.QtyPO) || 0), 0);
+            const totalAmount = data.reduce((sum, item) => sum + (parseFloat(item.SubTotalFinal) || 0), 0);
+            
+            document.getElementById('priceHistoryCount').textContent = `${data.length} entries`;
+            document.getElementById('totalQtyPO').textContent = formatNumber(totalQty);
+            document.getElementById('totalSubTotalFinal').textContent = formatNumber(totalAmount);
+        }
+
+        function searchPriceHistory() {
+            const searchField = document.getElementById('priceHistorySearchField').value;
+            const searchText = document.getElementById('priceHistorySearch').value.toLowerCase();
+            
+            if (!searchField || !searchText) {
+                alert('Please select a field and enter search text');
+                return;
+            }
+            
+            const filtered = priceHistoryData.filter(item => {
+                const fieldValue = item[searchField];
+                return fieldValue && fieldValue.toString().toLowerCase().includes(searchText);
+            });
+            
+            renderPriceHistoryTable(filtered);
+        }
+
+        function clearPriceHistorySearch() {
+            document.getElementById('priceHistorySearchField').value = '';
+            document.getElementById('priceHistorySearch').value = '';
+            renderPriceHistoryTable(priceHistoryData);
+        }
+
+        function closePriceHistoryModal() {
+            document.getElementById('priceHistoryModal').classList.remove('show');
+            document.getElementById('priceHistorySearchField').value = '';
+            document.getElementById('priceHistorySearch').value = '';
+            priceHistoryData = [];
+        }
+
+        // Close price history modal when clicking outside
+        document.getElementById('priceHistoryModal')?.addEventListener('click', function(e) {
+            if (e.target === this) {
+                closePriceHistoryModal();
+            }
         });
     </script>
 
