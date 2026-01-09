@@ -239,7 +239,7 @@
             <div class="flex flex-col gap-2 flex-1 overflow-hidden" style="min-height: 0;">
 
             <!-- Bagian Filter & Pencarian -->
-            <section class="bg-white rounded-xl border border-gray-200 shadow-md flex-shrink-0">
+            <section id="filter-search-section" class="bg-white rounded-xl border border-gray-200 shadow-md flex-shrink-0">
                 <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between">
                     <h4 class="text-sm font-semibold text-gray-800">Filter & Search</h4>
                     <span class="text-xs text-gray-600">Year: <strong class="text-blue-600" id="yearDisplay">2026</strong></span>
@@ -969,6 +969,7 @@
         async function openDetail(docNo) {
             document.getElementById('view-list').style.display = 'none';
             document.getElementById('view-detail').style.display = 'flex';
+            document.getElementById('filter-search-section').style.display = 'none';
             
             // Muat departemen SETELAH detail view terlihat
             console.log('Loading departments...');
@@ -1146,6 +1147,7 @@
         function closeDetail() {
             document.getElementById('view-detail').style.display = 'none';
             document.getElementById('view-list').style.display = 'flex';
+            document.getElementById('filter-search-section').style.display = 'block';
             formChanged = false;
         }
 
