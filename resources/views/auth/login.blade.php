@@ -48,14 +48,6 @@
                     </div>
                 </div>
 
-                <div class="actions">
-                    <label class="checkbox-container">
-                        <input type="checkbox" name="remember">
-                        Remember me
-                    </label>
-                    <a href="#" class="forgot-pass">Forgot Password?</a>
-                </div>
-
                 <button type="submit" class="btn-primary">Sign In</button>
             </form>
         </section>
