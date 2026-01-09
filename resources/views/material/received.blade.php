@@ -12,6 +12,43 @@
         body { margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
         .sidebar { min-width: 260px; }
         [class*="bg-gradient"] { background: #f5f7fa; }
+        
+        /* Responsive Sidebar & Navbar */
+        @media (min-width: 1024px) {
+            #desktopSidebar {
+                min-height: calc(100vh - 2rem);
+                max-height: calc(100vh - 2rem);
+            }
+        }
+        
+        /* Responsive Tables */
+        .table-responsive {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .data-table {
+            min-width: 1000px;
+        }
+        
+        @media (max-width: 640px) {
+            .data-table {
+                font-size: 11px;
+            }
+            
+            .data-table th,
+            .data-table td {
+                padding: 8px 6px !important;
+            }
+        }
+        
+        /* Responsive Filters & Buttons */
+        @media (max-width: 768px) {
+            .flex-wrap > * {
+                flex: 1 1 auto;
+                min-width: 150px;
+            }
+        }
     </style>
     
     <!-- Pra-koneksi ke CDN untuk loading lebih cepat -->
@@ -27,17 +64,19 @@
 </head>
 <body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
 
-    <div class="p-2 sm:p-4 min-h-screen flex flex-col lg:flex-row gap-3 sm:gap-4">
+    <!-- Wrapper dengan padding top untuk navbar mobile -->
+    <div class="lg:p-4 p-0 min-h-screen flex flex-col lg:flex-row gap-0 lg:gap-4">
         
         @include('components.sidebar')
 
-        <main class="flex-1 flex flex-col gap-3 sm:gap-4 overflow-hidden">
+        <!-- Main content dengan padding top di mobile untuk navbar -->
+        <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-4 overflow-hidden pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0">
             
             <!-- Bagian Header -->
             <header class="bg-white rounded-2xl border border-gray-200 px-4 sm:px-6 py-3.5 shadow-lg flex-shrink-0">
                 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
                     <div>
-                        <h3 class="text-lg font-semibold text-gray-800">Material Received</h3>
+                        <h3 class="text-base sm:text-lg font-semibold text-gray-800">Material Received</h3>
                         <p class="text-xs text-gray-500 mt-0.5">Raw Material Receiving Documents</p>
                     </div>
                     <div class="flex items-center gap-2">

@@ -26,6 +26,48 @@
     <link rel="stylesheet" href="{{ asset('css/material-issued.css') }}">
     
     <style>
+        /* ========================================
+           RESPONSIVE DESIGN SYSTEM
+           ======================================== */
+        
+        /* Desktop Sidebar Fix - Full Height */
+        @media (min-width: 1024px) {
+            #desktopSidebar {
+                min-height: calc(100vh - 2rem);
+                max-height: calc(100vh - 2rem);
+            }
+        }
+        
+        /* Navbar Spacing - Progressive */
+        @media (max-width: 1023px) {
+            body {
+                padding-top: 0;
+            }
+        }
+        
+        /* Tablet horizontal navbar - all items visible */
+        @media (min-width: 768px) and (max-width: 1023px) {
+            /* Navbar items already visible, no dropdown needed */
+        }
+        
+        /* Mobile collapsed menu */
+        @media (max-width: 767px) {
+            /* Hamburger menu active */
+        }
+        
+        /* Mobile First Breakpoints */
+        @media (max-width: 639px) {
+            .responsive-hide-mobile { display: none !important; }
+        }
+        
+        @media (min-width: 640px) and (max-width: 1023px) {
+            .responsive-hide-tablet { display: none !important; }
+        }
+        
+        @media (min-width: 1024px) {
+            .responsive-hide-desktop { display: none !important; }
+        }
+        
         /* Overlay Loading Modern dengan Tailwind */
         .loading-overlay {
             position: absolute;
@@ -179,6 +221,46 @@
             transform: translateY(-50%) scale(1.15);
             box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
         }
+        
+        /* ========================================
+           RESPONSIVE TABLE WRAPPER
+           ======================================== */
+        .table-wrapper {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        /* Sticky first column on mobile */
+        @media (max-width: 768px) {
+            .main-table thead th:first-child,
+            .main-table tbody td:first-child {
+                position: sticky;
+                left: 0;
+                z-index: 10;
+                background: white;
+                box-shadow: 2px 0 5px rgba(0,0,0,0.05);
+            }
+            
+            .main-table thead th:first-child {
+                z-index: 11;
+            }
+        }
+        
+        /* Table minimum width untuk horizontal scroll */
+        .main-table {
+            min-width: 1200px;
+        }
+        
+        @media (max-width: 640px) {
+            .main-table {
+                font-size: 11px;
+            }
+            
+            .main-table th,
+            .main-table td {
+                padding: 8px 6px !important;
+            }
+        }
 
         /* Stock Card Modal */
         .stock-card-modal {
@@ -205,10 +287,81 @@
             width: 90%;
             max-width: 1000px;
             max-height: 85vh;
+            margin: 20px auto;
             overflow: hidden;
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
             display: flex;
             flex-direction: column;
+        }
+        
+        /* Responsive Modal Adjustments */
+        @media (max-width: 768px) {
+            .stock-card-content,
+            .price-history-content {
+                width: 95%;
+                max-width: 100%;
+                margin: 10px auto;
+                max-height: 95vh;
+                border-radius: 12px;
+            }
+            
+            .stock-card-header,
+            .price-history-header {
+                padding: 15px !important;
+            }
+            
+            .stock-card-header h2,
+            .stock-card-header h3,
+            .price-history-header h2 {
+                font-size: 14px !important;
+            }
+            
+            .stock-card-filters,
+            .price-history-filters {
+                flex-direction: column !important;
+                gap: 10px !important;
+            }
+            
+            .stock-card-filters > div,
+            .price-history-filters > div {
+                width: 100% !important;
+            }
+            
+            .stock-card-filters input,
+            .stock-card-filters select,
+            .price-history-filters input,
+            .price-history-filters select {
+                width: 100% !important;
+                min-width: auto !important;
+            }
+            
+            .btn-card {
+                padding: 8px 12px !important;
+                font-size: 12px !important;
+            }
+        }
+        
+        @media (max-width: 640px) {
+            .stock-card-content,
+            .price-history-content {
+                width: 100%;
+                height: 100%;
+                max-height: 100vh;
+                margin: 0;
+                border-radius: 0;
+            }
+            
+            .stock-card-table,
+            .price-history-table {
+                font-size: 10px;
+            }
+            
+            .stock-card-table th,
+            .stock-card-table td,
+            .price-history-table th,
+            .price-history-table td {
+                padding: 6px 4px !important;
+            }
         }
 
         .stock-card-header {
@@ -469,21 +622,79 @@
             font-size: 13px;
             font-weight: 600;
         }
+        
+        /* ========================================
+           SCROLLBAR STYLING FOR MOBILE
+           ======================================== */
+        .table-wrapper::-webkit-scrollbar,
+        .stock-card-body-wrapper::-webkit-scrollbar,
+        .price-history-body-wrapper::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        .table-wrapper::-webkit-scrollbar-track,
+        .stock-card-body-wrapper::-webkit-scrollbar-track,
+        .price-history-body-wrapper::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        
+        .table-wrapper::-webkit-scrollbar-thumb,
+        .stock-card-body-wrapper::-webkit-scrollbar-thumb,
+        .price-history-body-wrapper::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 4px;
+        }
+        
+        .table-wrapper::-webkit-scrollbar-thumb:hover,
+        .stock-card-body-wrapper::-webkit-scrollbar-thumb:hover,
+        .price-history-body-wrapper::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        
+        /* Mobile Horizontal Scroll Indicator */
+        @media (max-width: 768px) {
+            .table-wrapper::after {
+                content: '← Swipe to see more →';
+                position: absolute;
+                bottom: 10px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: rgba(59, 130, 246, 0.9);
+                color: white;
+                padding: 6px 12px;
+                border-radius: 20px;
+                font-size: 11px;
+                font-weight: 600;
+                pointer-events: none;
+                opacity: 0;
+                animation: swipeHint 3s ease-in-out 1s;
+                z-index: 20;
+            }
+        }
+        
+        @keyframes swipeHint {
+            0%, 100% { opacity: 0; }
+            10%, 90% { opacity: 1; }
+        }
     </style>
 </head>
 <body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
 
-    <div class="p-2 sm:p-4 min-h-screen flex flex-col lg:flex-row gap-3 sm:gap-4">
+    <!-- Wrapper dengan padding top untuk navbar mobile -->
+    <div class="lg:p-4 p-0 min-h-screen flex flex-col lg:flex-row gap-0 lg:gap-4">
         
         @include('components.sidebar')
 
-        <main class="flex-1 flex flex-col gap-3 sm:gap-4 overflow-hidden">
+        <!-- Main content dengan padding top di mobile untuk navbar -->
+        <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-4 overflow-hidden pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0">
             
             <!-- Header -->
             <header class="bg-white rounded-2xl border border-gray-200 px-4 sm:px-6 py-3.5 shadow-lg flex-shrink-0">
                 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
                     <div>
-                        <h3 class="text-lg font-semibold text-gray-800">Material Monitoring Stock</h3>
+                        <h3 class="text-base sm:text-lg font-semibold text-gray-800">Material Monitoring Stock</h3>
                         <p class="text-xs text-gray-500 mt-0.5">Position Stock - Monitoring Stok Bahan Baku</p>
                     </div>
                     <div class="flex items-center gap-2">
@@ -506,35 +717,35 @@
                 </div>
 
                 <!-- Filter Toolbar with Tailwind CSS -->
-                <div class="p-4 border-b" style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%) !important; border-color: rgba(59, 130, 246, 0.2) !important; position: relative; z-index: 999;">
-                    <div class="flex flex-wrap gap-4 items-center">
+                <div class="p-3 sm:p-4 border-b" style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%) !important; border-color: rgba(59, 130, 246, 0.2) !important; position: relative; z-index: 999;">
+                    <div class="flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-4 items-stretch sm:items-center">
                         <!-- Date Range -->
-                        <div class="flex items-center gap-2">
-                            <label class="text-gray-800 font-semibold whitespace-nowrap text-sm">Position Stock → From Date</label>
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                            <label class="text-gray-800 font-semibold text-xs sm:text-sm whitespace-nowrap">Position Stock → From Date</label>
                             <input 
                                 type="date" 
                                 id="dateFrom" 
                                 value="{{ $dateFrom }}" 
-                                class="px-3 py-2 bg-white text-gray-900 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent cursor-pointer"
-                                style="min-width: 150px;"
+                                class="px-2 sm:px-3 py-2 bg-white text-gray-900 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent cursor-pointer text-sm"
+                                style="min-width: 120px;"
                             >
-                            <label class="text-gray-800 font-semibold text-sm">to</label>
+                            <label class="text-gray-800 font-semibold text-xs sm:text-sm responsive-hide-mobile">to</label>
                             <input 
                                 type="date" 
                                 id="dateTo" 
                                 value="{{ $dateTo }}" 
-                                class="px-3 py-2 bg-white text-gray-900 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent cursor-pointer"
-                                style="min-width: 150px;"
+                                class="px-2 sm:px-3 py-2 bg-white text-gray-900 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent cursor-pointer text-sm"
+                                style="min-width: 120px;"
                             >
                         </div>
                         
                         <!-- Department Dropdown -->
-                        <div class="flex items-center gap-2">
-                            <label class="text-gray-800 font-semibold text-sm">Department</label>
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                            <label class="text-gray-800 font-semibold text-xs sm:text-sm">Department</label>
                             <select 
                                 id="department" 
-                                class="px-3 py-2 bg-white text-gray-900 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent cursor-pointer"
-                                style="min-width: 200px;"
+                                class="px-2 sm:px-3 py-2 bg-white text-gray-900 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent cursor-pointer text-sm"
+                                style="min-width: 150px;"
                             >
                                 <option value="ALL" style="color: #111827;">ALL DEPARTMENT</option>
                                 @if(count($departments ?? []) > 0)
@@ -552,33 +763,35 @@
                 </div>
                 
                 <!-- Search Box with Tailwind -->
-                <div class="px-4 py-3" style="background: rgba(255, 255, 255, 0.5); border-bottom: 1px solid rgba(59, 130, 246, 0.2);">
-                    <div class="flex gap-3 items-center">
+                <div class="px-3 sm:px-4 py-2 sm:py-3" style="background: rgba(255, 255, 255, 0.5); border-bottom: 1px solid rgba(59, 130, 246, 0.2);">
+                    <div class="flex flex-col sm:flex-row gap-2 sm:gap-3 items-stretch sm:items-center">
                         <input 
                             type="text" 
                             id="searchInput" 
                             placeholder="Search by Item Code, Name, Category..." 
-                            class="flex-1 px-4 py-2 bg-white text-gray-900 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-500"
-                            style="max-width: 400px;"
+                            class="flex-1 px-3 sm:px-4 py-2 bg-white text-gray-900 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-500 text-sm"
+                            style="max-width: 100%; sm:max-width: 400px;"
                         >
-                        <button 
-                            onclick="doSearch()" 
-                            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-colors duration-200 cursor-pointer"
-                        >
-                            Find
-                        </button>
-                        <button 
-                            onclick="clearSearch()" 
-                            class="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white font-semibold rounded-lg transition-colors duration-200 cursor-pointer"
-                        >
-                            Clear
-                        </button>
-                        <button 
-                            onclick="exportToExcel()" 
-                            class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition-colors duration-200 cursor-pointer flex items-center gap-2"
-                        >
-                            📊 To Excel
-                        </button>
+                        <div class="flex gap-2 sm:gap-3">
+                            <button 
+                                onclick="doSearch()" 
+                                class="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-colors duration-200 cursor-pointer text-sm"
+                            >
+                                Find
+                            </button>
+                            <button 
+                                onclick="clearSearch()" 
+                                class="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white font-semibold rounded-lg transition-colors duration-200 cursor-pointer text-sm"
+                            >
+                                Clear
+                            </button>
+                            <button 
+                                onclick="exportToExcel()" 
+                                class="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1 sm:gap-2 text-sm"
+                            >
+                                <span class="responsive-hide-mobile">📊</span> <span class="hidden sm:inline">To</span> Excel
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -598,8 +811,8 @@
                         <p class="mt-4 text-sm text-gray-700 font-medium">Loading stock data...</p>
                     </div>
                     
-                    <div class="table-responsive" style="max-height: calc(100vh - 350px); overflow-y: auto;">
-                    <table class="data-table hover-table" style="font-size: 12px;">
+                    <div class="table-responsive table-wrapper" style="max-height: calc(100vh - 350px); overflow: auto;">
+                    <table class="data-table hover-table main-table" style="font-size: 12px;">
                         <thead style="position: sticky; top: 0; background: #1a1f3a; z-index: 10;">
                             <tr>
                                 <th style="width: 40px;">List</th>
@@ -635,7 +848,7 @@
                     </div>
                     
                     <div class="panel-footer">
-                        <span id="entryCount">Showing 0 entries</span>
+                        <span id="entryCount" class="text-xs sm:text-sm">Showing 0 entries</span>
                     </div>
                 </div>
             </section>

@@ -11,6 +11,86 @@
         body { margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
         .sidebar { min-width: 260px; }
         [class*="bg-gradient"] { background: #f5f7fa; }
+        
+        /* Responsive Sidebar & Navbar */
+        @media (min-width: 1024px) {
+            #desktopSidebar {
+                min-height: calc(100vh - 2rem);
+                max-height: calc(100vh - 2rem);
+            }
+        }
+        
+        /* Responsive Tables */
+        .table-container {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .data-table {
+            min-width: 800px;
+        }
+        
+        @media (max-width: 640px) {
+            .data-table {
+                font-size: 11px;
+            }
+            
+            .data-table th,
+            .data-table td {
+                padding: 8px 6px !important;
+            }
+        }
+        
+        /* Dashboard Grid Responsive - Flex Based */
+        .dashboard-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        
+        /* Tablet: Flex wrap dengan min-width */
+        @media (min-width: 768px) {
+            .dashboard-grid {
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+            
+            .dashboard-grid > * {
+                flex: 1 1 calc(50% - 0.5rem);
+                min-width: 300px;
+            }
+        }
+        
+        /* Desktop: 3 kolom equal width */
+        @media (min-width: 1280px) {
+            .dashboard-grid > * {
+                flex: 1 1 calc(33.333% - 0.67rem);
+                min-width: 350px;
+                max-width: none;
+            }
+        }
+        
+        /* Section Card Responsive */
+        .dashboard-section {
+            display: flex;
+            flex-direction: column;
+            min-height: 400px;
+            max-height: 600px;
+        }
+        
+        @media (max-width: 640px) {
+            .dashboard-section {
+                min-height: 350px;
+            }
+            
+            .section-header h4 {
+                font-size: 14px !important;
+            }
+            
+            .badge-count {
+                font-size: 11px !important;
+            }
+        }
     </style>
     
     <!-- Pra-koneksi ke CDN untuk loading lebih cepat -->
@@ -26,17 +106,19 @@
 </head>
 <body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
 
-    <div class="p-2 sm:p-4 min-h-screen flex flex-col lg:flex-row gap-3 sm:gap-4">
+    <!-- Wrapper dengan padding top untuk navbar mobile -->
+    <div class="lg:p-4 p-0 min-h-screen flex flex-col lg:flex-row gap-0 lg:gap-4">
         
         @include('components.sidebar')
 
-        <main class="flex-1 flex flex-col gap-3 sm:gap-4 overflow-hidden">
+        <!-- Main content dengan padding top di mobile untuk navbar -->
+        <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-4 overflow-hidden pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0">
             
             <!-- Bagian Header -->
             <header class="bg-white rounded-2xl border border-gray-200 px-4 sm:px-6 py-3.5 shadow-lg flex-shrink-0">
                 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
                     <div>
-                        <h3 class="text-lg font-semibold text-gray-800">Dashboard Overview</h3>
+                        <h3 class="text-base sm:text-lg font-semibold text-gray-800">Dashboard Overview</h3>
                         <p class="text-xs text-gray-500 mt-0.5">{{ $user['NamaUser'] ?? 'User' }} • {{ $user['DeptName'] ?? 'Department' }} • {{ date('d M Y, H:i') }}</p>
                     </div>
                     <div class="flex items-center gap-2">
