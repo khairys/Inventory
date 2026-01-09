@@ -52,8 +52,9 @@
                 
                 <!-- Bagian Filter & Pencarian -->
                 <section class="bg-white rounded-2xl border border-gray-200 shadow-lg">
-                    <div class="border-b border-gray-200 px-4 sm:px-6 py-3 bg-gray-50">
+                    <div class="border-b border-gray-200 px-4 sm:px-6 py-3 bg-gray-50 flex items-center justify-between">
                         <h4 class="text-base font-semibold text-gray-800">Filter & Search</h4>
+                        <span class="text-xs text-gray-600">Active Period: <strong class="text-blue-600" id="activePeriodDisplay">{{ $periode ?? date('Ym') }}</strong> - <span class="text-gray-500">{{ $periodeName ?? '' }}</span></span>
                     </div>
                     <div class="p-4 sm:p-6">
                         <form method="GET" action="{{ route('material.received.index') }}" class="flex flex-col gap-4">
@@ -74,18 +75,70 @@
                                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                                 </div>
                             </div>
-                            <div class="flex flex-wrap gap-2">
-                                <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors shadow-md hover:shadow-lg flex items-center gap-2">
+                            <div class="flex flex-wrap gap-2 items-center">
+                                <!-- Find Button -->
+                                <button type="submit" class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors shadow-md hover:shadow-lg flex items-center gap-2">
                                     <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
                                         <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
                                     </svg>
                                     Find
                                 </button>
-                                <a href="{{ route('material.received.export', ['search' => $search, 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" 
-                                   class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm font-medium transition-colors shadow-md hover:shadow-lg flex items-center gap-2">
+                                
+                                <div class="border-l border-gray-300 h-8"></div>
+                                
+                                <!-- Period Button -->
+                                <button type="button" id="btnPeriod" class="px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 text-sm font-medium transition-colors flex items-center gap-2">
                                     <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                                        <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
-                                        <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+                                        <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71V3.5z"/>
+                                        <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/>
+                                    </svg>
+                                    Period
+                                </button>
+                                
+                                <div class="border-l border-gray-300 h-8"></div>
+                                
+                                <!-- New Button -->
+                                <button type="button" id="btnNew" class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors flex items-center gap-2 shadow-md">
+                                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                        <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+                                    </svg>
+                                    New
+                                </button>
+                                
+                                <!-- Edit Button -->
+                                <button type="button" id="btnEdit" class="px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 text-sm font-medium transition-colors flex items-center gap-2">
+                                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                        <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/>
+                                    </svg>
+                                    Edit
+                                </button>
+                                
+                                <div class="border-l border-gray-300 h-8"></div>
+                                
+                                <!-- Save Button -->
+                                <button type="button" id="btnSave" class="px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm font-medium transition-colors flex items-center gap-2 shadow-md">
+                                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                        <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
+                                    </svg>
+                                    Save
+                                </button>
+                                
+                                <!-- Cancel Button -->
+                                <button type="button" id="btnCancel" class="px-3 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 text-sm font-medium transition-colors flex items-center gap-2">
+                                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                        <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
+                                    </svg>
+                                    Cancel
+                                </button>
+                                
+                                <div class="border-l border-gray-300 h-8"></div>
+                                
+                                <!-- To Excel Button -->
+                                <a href="{{ route('material.received.export', ['search' => $search, 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" 
+                                   class="px-3 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 text-sm font-medium transition-colors shadow-md hover:shadow-lg flex items-center gap-2">
+                                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                        <path d="M5.884 6.68a.5.5 0 1 0-.768.64L7.349 10l-2.233 2.68a.5.5 0 0 0 .768.64L8 10.781l2.116 2.54a.5.5 0 0 0 .768-.641L8.651 10l2.233-2.68a.5.5 0 0 0-.768-.64L8 9.219l-2.116-2.54z"/>
+                                        <path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2zM9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5v2z"/>
                                     </svg>
                                     To Excel
                                 </a>
@@ -98,7 +151,10 @@
                 <section class="bg-white rounded-2xl border border-gray-200 shadow-lg flex-1 flex flex-col overflow-hidden">
                     <div class="border-b border-gray-200 px-4 sm:px-6 py-3 bg-gray-50 flex items-center justify-between">
                         <h4 class="text-base font-semibold text-gray-800">Item Received List</h4>
-                        <span class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-semibold">{{ count($receivedItems) }} Records</span>
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs text-gray-600">Period: <strong class="text-blue-600">{{ $periode }}</strong></span>
+                            <span class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-semibold">{{ count($receivedItems) }} Records</span>
+                        </div>
                     </div>
                     <div class="flex-1 overflow-auto p-4 sm:p-6">
                         <table class="w-full text-xs sm:text-sm">
@@ -117,9 +173,12 @@
                             </thead>
                             <tbody>
                                 @forelse($receivedItems as $item)
-                                <tr class="hover:bg-blue-50 border-b border-gray-100 cursor-pointer transition-colors" data-trx-uid="{{ $item->TRX_UID }}">
+                                <tr class="hover:bg-blue-50 border-b border-gray-100 cursor-pointer transition-colors" 
+                                    data-trx-uid="{{ $item->TRX_UID }}" 
+                                    data-docno="{{ $item->DocNo }}"
+                                    ondblclick="openDetail('{{ $item->DocNo }}')">
                                     <td class="px-2 sm:px-3 py-2.5">
-                                        <button class="w-6 h-6 flex items-center justify-center text-gray-600 hover:text-blue-600 transition-colors" onclick="toggleDetails('{{ $item->TRX_UID }}')">
+                                        <button class="w-6 h-6 flex items-center justify-center text-gray-600 hover:text-blue-600 transition-colors" onclick="event.stopPropagation(); toggleDetails('{{ $item->TRX_UID }}')">
                                             ▶
                                         </button>
                                     </td>
@@ -148,7 +207,7 @@
                                 </tr>
                                 <tr class="detail-row" id="detail-{{ $item->TRX_UID }}" style="display: none;">
                                     <td colspan="9" class="px-0 py-0">
-                                        <div class="detail-container bg-gray-50 p-4 border-t border-gray-200">
+                                        <div class="detail-container bg-gradient-to-r from-gray-50 to-blue-50 p-4 border-t-2 border-blue-200">
                                             <div class="loading-spinner flex flex-col items-center justify-center py-8">
                                                 <svg class="animate-spin h-10 w-10 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -157,18 +216,122 @@
                                                 <p class="mt-3 text-sm text-gray-600 font-medium">Loading details...</p>
                                             </div>
                                         </div>
-                                        </div>
                                     </td>
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="9" style="text-align: center; padding: 40px;">
-                                        No data found for the selected date range
+                                    <td colspan="9" class="text-center py-12">
+                                        <div class="flex flex-col items-center">
+                                            <svg class="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+                                            </svg>
+                                            <p class="text-gray-600 font-medium text-base mb-2">No Material Received</p>
+                                            <p class="text-gray-400 text-sm">No data found for period <strong class="text-blue-600">{{ $periode }}</strong> ({{ $periodeName }})</p>
+                                            <p class="text-gray-400 text-xs mt-2">Try selecting a different period or date range</p>
+                                        </div>
                                     </td>
                                 </tr>
                                 @endforelse
                             </tbody>
                         </table>
+                    </div>
+                </section>
+
+                <!-- FORM EDIT SECTION (Hidden by default) -->
+                <section id="view-detail" class="bg-white rounded-2xl border border-gray-200 shadow-lg flex-1 flex flex-col overflow-hidden" style="display: none;">
+                    <!-- Toolbar -->
+                    <div class="border-b border-gray-200 p-3 sm:p-4 bg-gray-50 flex-shrink-0">
+                        <div class="flex flex-wrap gap-2">
+                            <button class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 text-sm font-medium transition-colors flex items-center gap-1" onclick="handleBack()">
+                                <span>←</span> <span>Back</span>
+                            </button>
+                            <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors flex items-center gap-1" onclick="handleSave()">
+                                <span>💾</span> <span>Save</span>
+                            </button>
+                            <button class="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-sm font-medium text-gray-700 transition-colors flex items-center gap-1" onclick="handleCancel()">
+                                <span>✕</span> <span>Cancel</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Badge Status -->
+                    <div class="px-4 py-2 bg-gray-50 border-b border-gray-200 flex-shrink-0">
+                        <span id="statusBadge" class="inline-block px-3 py-1.5 bg-green-100 text-green-700 border border-green-300 rounded-lg text-sm font-semibold">Status: Draft</span>
+                    </div>
+
+                    <!-- Form Content -->
+                    <div class="flex-1 overflow-y-auto p-4 sm:p-6">
+                        <!-- Form Fields -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Doc No:</label>
+                                <input type="text" id="docNoInput" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-700" disabled>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Doc Date:</label>
+                                <input type="date" id="docDateInput" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Ref Number:</label>
+                                <input type="text" id="refNumberInput" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter reference number">
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">From Dept:</label>
+                                <select id="fromDeptSelect" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                    <option value="">- Select Dept -</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">To Dept:</label>
+                                <select id="toDeptSelect" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                    <option value="">- Select Dept -</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Supplier:</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="supplierInput" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" disabled>
+                                    <button id="btnSupplier" class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors" onclick="openSupplierLookup()">🔍</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Items Table -->
+                        <div class="mb-6">
+                            <h4 class="text-sm font-semibold text-gray-700 mb-2">Detail Items</h4>
+                            <div class="overflow-x-auto border border-gray-200 rounded-lg">
+                                <table class="w-full text-xs sm:text-sm">
+                                    <thead class="bg-gray-100 border-b border-gray-200">
+                                        <tr>
+                                            <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">+</th>
+                                            <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">X</th>
+                                            <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Code</th>
+                                            <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Name</th>
+                                            <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden sm:table-cell">Brand</th>
+                                            <th class="px-2 sm:px-3 py-2 text-right font-semibold text-gray-700 whitespace-nowrap">Qty Received</th>
+                                            <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Unit</th>
+                                            <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Line Remark</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="itemTableBody" class="divide-y divide-gray-100">
+                                        <!-- Items will be populated dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Remarks Section -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">Remark:</label>
+                                <textarea id="remarkTextarea" placeholder="Add notes here..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none" rows="4"></textarea>
+                            </div>
+                        </div>
                     </div>
                 </section>
 
@@ -179,6 +342,161 @@
             </footer>
 
         </main>
+    </div>
+
+    <!-- Modal for Item Selection -->
+    <div id="itemModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-2xl">
+                <h3 class="text-lg font-semibold text-gray-800">Find and choose Item for Material Received</h3>
+            </div>
+            <div class="p-4 sm:p-6 flex-1 overflow-hidden flex flex-col">
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <input type="text" id="itemSearch" placeholder="Search by item code or name..." class="flex-1 min-w-[200px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors" onclick="searchItems()">Find</button>
+                    <button class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm font-medium transition-colors" onclick="closeItemModal()">Close</button>
+                </div>
+                <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-100 sticky top-0">
+                            <tr>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Item Code</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Item Name</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Brand</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Unit</th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemModalBody" class="divide-y divide-gray-100">
+                            <tr>
+                                <td colspan="4" class="px-4 py-8 text-center text-gray-400">Search for items...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Supplier Selection -->
+    <div id="supplierModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-2xl">
+                <h3 class="text-lg font-semibold text-gray-800">Find and choose Supplier</h3>
+            </div>
+            <div class="p-4 sm:p-6 flex-1 overflow-hidden flex flex-col">
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <input type="text" id="supplierSearch" placeholder="Search supplier..." class="flex-1 min-w-[200px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors" onclick="searchSuppliers()">Find</button>
+                    <button class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm font-medium transition-colors" onclick="closeSupplierModal()">Close</button>
+                </div>
+                <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-100 sticky top-0">
+                            <tr>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Code</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Name</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Address</th>
+                            </tr>
+                        </thead>
+                        <tbody id="supplierModalBody" class="divide-y divide-gray-100">
+                            <tr>
+                                <td colspan="3" class="px-4 py-8 text-center text-gray-400">Loading suppliers...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="fixed inset-0 bg-black bg-opacity-50 z-[60] flex items-center justify-center p-4" style="display: none;">
+        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full">
+            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-xl">
+                <h3 class="text-lg font-semibold text-gray-800" id="confirmModalTitle">Confirm Action</h3>
+            </div>
+            <div class="p-6">
+                <p class="text-gray-700" id="confirmModalMessage">Are you sure you want to proceed?</p>
+            </div>
+            <div class="px-6 py-4 bg-gray-50 rounded-b-xl flex justify-end gap-2">
+                <button class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 text-sm font-medium transition-colors" onclick="closeConfirmModal()">Cancel</button>
+                <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors" id="confirmModalBtn" onclick="confirmModalAction()">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Period Selection -->
+    <div id="periodModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
+        <div class="bg-gray-100 rounded-lg shadow-2xl w-full max-w-4xl" style="max-height: 600px; display: flex; flex-direction: column;">
+            <!-- Header -->
+            <div class="px-4 py-3 bg-gray-200 border-b border-gray-400">
+                <h3 class="text-sm font-semibold text-gray-800">
+                    Data List Period Active: <span id="currentPeriodDisplay" class="text-blue-600">{{ $periode ?? date('Ym') }}</span>, Look dan choice another Period
+                </h3>
+            </div>
+            
+            <!-- Search Bar -->
+            <div class="px-4 py-3 bg-gray-100 border-b border-gray-300">
+                <div class="flex gap-2">
+                    <div class="relative flex-1">
+                        <input 
+                            type="text" 
+                            id="periodSearch" 
+                            placeholder="Enter text to search..." 
+                            class="w-full px-3 py-1.5 border border-gray-400 rounded text-sm focus:outline-none focus:border-blue-500 bg-white"
+                            onkeypress="if(event.key === 'Enter') searchPeriods()">
+                        <div class="absolute right-2 top-1/2 -translate-y-1/2">
+                            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <button class="px-4 py-1.5 bg-blue-600 text-white rounded text-sm font-medium hover:bg-blue-700 transition-colors" onclick="searchPeriods()">Find</button>
+                    <button class="px-4 py-1.5 bg-gray-400 text-white rounded text-sm font-medium hover:bg-gray-500 transition-colors" onclick="clearPeriodSearch()">Clear</button>
+                    <button class="px-4 py-1.5 bg-white border border-gray-400 rounded text-sm font-medium hover:bg-gray-50 transition-colors flex items-center gap-1" onclick="closePeriodModal()">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                        Close
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Table -->
+            <div class="flex-1 overflow-hidden px-4 pb-4" style="min-height: 400px;">
+                <div class="h-full overflow-y-auto border border-gray-400 bg-white" style="max-height: 420px;">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-100 sticky top-0 border-b border-gray-400">
+                            <tr>
+                                <th class="px-3 py-2 text-left font-medium text-gray-700 cursor-pointer hover:bg-gray-200 border-r border-gray-300" onclick="sortPeriods('JournalPeriod')">
+                                    <div class="flex items-center justify-between">
+                                        <span>Journal Period</span>
+                                        <span class="sort-indicator text-xs" data-column="JournalPeriod">↕</span>
+                                    </div>
+                                </th>
+                                <th class="px-3 py-2 text-left font-medium text-gray-700 cursor-pointer hover:bg-gray-200 border-r border-gray-300" onclick="sortPeriods('PeriodCode')">
+                                    <div class="flex items-center justify-between">
+                                        <span>Period Code</span>
+                                        <span class="sort-indicator text-xs" data-column="PeriodCode">↓</span>
+                                    </div>
+                                </th>
+                                <th class="px-3 py-2 text-left font-medium text-gray-700 cursor-pointer hover:bg-gray-200" onclick="sortPeriods('Posted')">
+                                    <div class="flex items-center justify-between">
+                                        <span>Posted</span>
+                                        <span class="sort-indicator text-xs" data-column="Posted">↕</span>
+                                    </div>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="periodTableBody" class="divide-y divide-gray-200">
+                            <tr>
+                                <td colspan="3" class="px-4 py-8 text-center text-gray-400">Loading periods...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     </div>
 
     <style>
@@ -268,6 +586,80 @@
 
     <script>
         const loadedDetails = new Set();
+        let confirmModalCallback = null;
+
+        // Helper: Show confirmation modal
+        function showConfirmModal(title, message, onConfirm) {
+            confirmModalCallback = onConfirm;
+            document.getElementById('confirmModalTitle').textContent = title;
+            document.getElementById('confirmModalMessage').textContent = message;
+            document.getElementById('confirmModal').style.display = 'flex';
+        }
+
+        // Helper: Close confirmation modal
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').style.display = 'none';
+            confirmModalCallback = null;
+        }
+
+        // Helper: Confirm modal action
+        function confirmModalAction() {
+            const callback = confirmModalCallback;
+            closeConfirmModal();
+            if (callback && typeof callback === 'function') {
+                callback();
+            }
+        }
+
+        // Helper: Show loading overlay
+        function showLoadingOverlay(message = 'Processing...') {
+            const overlay = document.createElement('div');
+            overlay.id = 'loading-overlay';
+            overlay.className = 'fixed inset-0 bg-black bg-opacity-75 z-[100] flex items-center justify-center';
+            overlay.innerHTML = `
+                <div class="bg-white rounded-xl shadow-2xl p-8 max-w-md text-center">
+                    <div class="flex justify-center mb-4">
+                        <svg class="animate-spin h-16 w-16 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">${message}</h3>
+                    <p class="text-sm text-gray-500">Please wait...</p>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+            return overlay;
+        }
+
+        // Helper: Show notification toast
+        function showNotification(message, type = 'info') {
+            const colors = {
+                success: 'bg-green-500',
+                error: 'bg-red-500',
+                warning: 'bg-yellow-500',
+                info: 'bg-blue-500'
+            };
+            
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 ${colors[type]} text-white px-6 py-3 rounded-lg shadow-lg z-50 transition-all transform`;
+            notification.innerHTML = `
+                <div class="flex items-center gap-3">
+                    <span>${message}</span>
+                    <button onclick="this.parentElement.parentElement.remove()" class="ml-2 text-white hover:text-gray-200">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+            `;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                setTimeout(() => notification.remove(), 300);
+            }, 4000);
+        }
 
         async function toggleDetails(trxUid) {
             const detailRow = document.getElementById(`detail-${trxUid}`);
@@ -305,32 +697,60 @@
                 const data = await response.json();
                 
                 if (data.details && data.details.length > 0) {
-                    let html = '<h5 class="text-base font-semibold text-gray-800 mb-4">Detail Items:</h5>';
-                    html += '<div class="overflow-x-auto">';
-                    html += '<table class="w-full text-xs sm:text-sm">';
-                    html += '<thead class="bg-gray-200">';
+                    let html = '<div class="overflow-x-auto rounded-lg border border-gray-300">';
+                    html += '<table class="w-full text-xs sm:text-sm" id="detail-table-'+trxUid+'">';
+                    html += '<thead class="bg-gradient-to-r from-blue-600 to-blue-700 text-white">';
                     html += '<tr>';
-                    html += '<th class="px-3 py-2 text-left font-semibold text-gray-700">TRX Date</th>';
-                    html += '<th class="px-3 py-2 text-left font-semibold text-gray-700">Item Code</th>';
-                    html += '<th class="px-3 py-2 text-left font-semibold text-gray-700">Item Name</th>';
-                    html += '<th class="px-3 py-2 text-left font-semibold text-gray-700">Brand</th>';
-                    html += '<th class="px-3 py-2 text-right font-semibold text-gray-700">Qty Total</th>';
-                    html += '<th class="px-3 py-2 text-left font-semibold text-gray-700">Unit</th>';
-                    html += '<th class="px-3 py-2 text-left font-semibold text-gray-700">Remark</th>';
-                    html += '<th class="px-3 py-2 text-left font-semibold text-gray-700">Ref No</th>';
+                    html += '<th class="px-3 py-3 text-left font-semibold">TRX Date</th>';
+                    html += '<th class="px-3 py-3 text-left font-semibold">Item Code</th>';
+                    html += '<th class="px-3 py-3 text-left font-semibold">Item Name</th>';
+                    html += '<th class="px-3 py-3 text-left font-semibold">Brand</th>';
+                    html += '<th class="px-3 py-3 text-right font-semibold">Qty Total</th>';
+                    html += '<th class="px-3 py-3 text-left font-semibold">Unit</th>';
+                    html += '<th class="px-3 py-3 text-left font-semibold">Line Remark</th>';
+                    html += '<th class="px-3 py-3 text-left font-semibold">Ref No</th>';
                     html += '</tr></thead><tbody>';
                     
                     data.details.forEach((item, index) => {
-                        const rowClass = index % 2 === 0 ? 'bg-white' : 'bg-gray-50';
-                        html += `<tr class="${rowClass} border-b border-gray-200">`;
-                        html += `<td class="px-3 py-2.5 text-gray-700">${item.TRX_Date ? new Date(item.TRX_Date).toLocaleDateString('en-GB') : ''}</td>`;
-                        html += `<td class="px-3 py-2.5 text-gray-700">${item.ItemCode || ''}</td>`;
+                        const rowClass = index % 2 === 0 ? 'bg-white hover:bg-blue-50' : 'bg-gray-50 hover:bg-blue-50';
+                        html += `<tr class="${rowClass} border-b border-gray-200 transition-colors" data-line-uid="${item.LINE_UID || ''}">`;
+                        
+                        // TRX Date - Editable
+                        html += `<td class="px-3 py-2.5">`;
+                        html += `<input type="date" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm" value="${item.TRX_Date ? item.TRX_Date.split('T')[0] : ''}" data-field="TRX_Date">`;
+                        html += `</td>`;
+                        
+                        // Item Code - Read only (display)
+                        html += `<td class="px-3 py-2.5"><span class="font-medium text-blue-600">${item.ItemCode || ''}</span></td>`;
+                        
+                        // Item Name - Read only
                         html += `<td class="px-3 py-2.5 text-gray-700">${item.ItemName || ''}</td>`;
-                        html += `<td class="px-3 py-2.5 text-gray-700">${item.Brand || '--'}</td>`;
-                        html += `<td class="px-3 py-2.5 text-right font-semibold text-gray-900">${item.QtyTotal || 0}</td>`;
-                        html += `<td class="px-3 py-2.5 text-gray-700">${item.UnitContent || ''}</td>`;
-                        html += `<td class="px-3 py-2.5 text-gray-700">${item.LineRemark || ''}</td>`;
-                        html += `<td class="px-3 py-2.5 text-gray-700">${item.RefNo || ''}</td>`;
+                        
+                        // Brand - Editable
+                        html += `<td class="px-3 py-2.5">`;
+                        html += `<input type="text" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm" value="${item.Brand || ''}" data-field="Brand">`;
+                        html += `</td>`;
+                        
+                        // Qty Total - Editable
+                        html += `<td class="px-3 py-2.5">`;
+                        html += `<input type="number" step="0.01" class="w-24 px-2 py-1.5 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm text-right font-semibold" value="${item.QtyTotal || 0}" data-field="QtyTotal">`;
+                        html += `</td>`;
+                        
+                        // Unit - Editable
+                        html += `<td class="px-3 py-2.5">`;
+                        html += `<input type="text" class="w-20 px-2 py-1.5 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm" value="${item.UnitContent || ''}" data-field="UnitContent">`;
+                        html += `</td>`;
+                        
+                        // Line Remark - Editable
+                        html += `<td class="px-3 py-2.5">`;
+                        html += `<input type="text" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm" value="${item.LineRemark || ''}" data-field="LineRemark" placeholder="Add remark...">`;
+                        html += `</td>`;
+                        
+                        // Ref No - Editable
+                        html += `<td class="px-3 py-2.5">`;
+                        html += `<input type="text" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm" value="${item.RefNo || ''}" data-field="RefNo" placeholder="Ref number...">`;
+                        html += `</td>`;
+                        
                         html += '</tr>';
                     });
                     
@@ -344,6 +764,699 @@
                 container.innerHTML = '<div class="flex flex-col items-center justify-center py-8"><svg class="w-16 h-16 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><p class="mt-3 text-red-600 font-medium">Failed to load details. Please try again.</p></div>';
             }
         }
+
+        // Function to save detail changes
+        async function saveDetailChanges(trxUid) {
+            const table = document.getElementById('detail-table-' + trxUid);
+            if (!table) return;
+            
+            const rows = table.querySelectorAll('tbody tr');
+            const changes = [];
+            
+            rows.forEach(row => {
+                const lineUid = row.dataset.lineUid;
+                const inputs = row.querySelectorAll('input, select');
+                const rowData = { 
+                    LINE_UID: lineUid,
+                    TRX_UID: trxUid 
+                };
+                
+                inputs.forEach(input => {
+                    const field = input.dataset.field;
+                    if (field) {
+                        rowData[field] = input.value;
+                    }
+                });
+                
+                changes.push(rowData);
+            });
+            
+            if (changes.length === 0) {
+                showNotification('No changes to save', 'warning');
+                return;
+            }
+            
+            // Show confirmation modal
+            showConfirmModal(
+                'Save Changes',
+                `Are you sure you want to save ${changes.length} item(s) changes?`,
+                async () => {
+                    await performSaveDetails(trxUid, changes);
+                }
+            );
+        }
+
+        // Perform actual save
+        async function performSaveDetails(trxUid, changes) {
+            const overlay = showLoadingOverlay('Saving changes...');
+            
+            try {
+                console.log('Saving detail changes:', changes);
+                
+                const response = await fetch('/material/received/update-details', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ 
+                        trx_uid: trxUid,
+                        changes: changes 
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                console.log('Save response:', data);
+                
+                overlay.remove();
+                
+                if (data.success) {
+                    showNotification(`✓ Success! ${data.updated_count || changes.length} item(s) saved.`, 'success');
+                    // Reload the details to show updated data
+                    setTimeout(() => {
+                        loadItemDetails(trxUid);
+                    }, 500);
+                } else {
+                    showNotification('Failed to save: ' + (data.message || 'Unknown error'), 'error');
+                }
+            } catch (error) {
+                overlay.remove();
+                console.error('Error saving changes:', error);
+                showNotification('Error saving changes: ' + error.message, 'error');
+            }
+        }
+
+
+        // Event listeners untuk toolbar buttons
+        document.addEventListener('DOMContentLoaded', function() {
+            // Tombol Period - untuk memilih periode
+            const btnPeriod = document.getElementById('btnPeriod');
+            if (btnPeriod) {
+                btnPeriod.addEventListener('click', function() {
+                    openPeriodModal();
+                });
+            }
+
+            // Tombol New - untuk membuat dokumen baru
+            const btnNew = document.getElementById('btnNew');
+            if (btnNew) {
+                btnNew.addEventListener('click', function() {
+                    openDetail(); // Open for new document
+                });
+            }
+
+            // Tombol Edit - untuk edit dokumen
+            const btnEdit = document.getElementById('btnEdit');
+            if (btnEdit) {
+                btnEdit.addEventListener('click', function() {
+                    alert('Feature "Edit Document" - under development');
+                    // TODO: Implementasi edit document
+                });
+            }
+
+            // Tombol Save - untuk menyimpan perubahan
+            const btnSave = document.getElementById('btnSave');
+            if (btnSave) {
+                btnSave.addEventListener('click', function() {
+                    // Get all expanded detail rows
+                    const expandedRows = document.querySelectorAll('.detail-row[style*="display: table-row"]');
+                    
+                    if (expandedRows.length === 0) {
+                        showNotification('Please expand and edit item details first', 'warning');
+                        return;
+                    }
+                    
+                    // Get TRX_UID from first expanded row
+                    const trxUid = expandedRows[0].id.replace('detail-', '');
+                    
+                    // Trigger save for the expanded detail
+                    saveDetailChanges(trxUid);
+                });
+            }
+
+            // Tombol Cancel - untuk membatalkan perubahan
+            const btnCancel = document.getElementById('btnCancel');
+            if (btnCancel) {
+                btnCancel.addEventListener('click', function() {
+                    if (confirm('Are you sure you want to cancel? Any unsaved changes will be lost.')) {
+                        window.location.reload();
+                    }
+                });
+            }
+        });
+
+        // ========================
+        // EDIT FORM FUNCTIONS
+        // ========================
+        
+        let currentDocument = null;
+        let currentItems = [];
+        let isEditMode = false;
+
+        // Open detail view for edit (double-click handler)
+        async function openDetail(docNo = null) {
+            isEditMode = docNo !== null;
+            
+            // Hide list view, show detail view
+            document.getElementById('view-list').style.display = 'none';
+            document.getElementById('view-detail').style.display = 'flex';
+            
+            if (isEditMode) {
+                // Load existing document
+                try {
+                    const response = await fetch(`/material/received/show/${docNo}`);
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        currentDocument = data.document;
+                        currentItems = data.items || [];
+                        populateForm();
+                    } else {
+                        alert('Failed to load document: ' + data.message);
+                        handleBack();
+                    }
+                } catch (error) {
+                    console.error('Error loading document:', error);
+                    alert('Error loading document. Please try again.');
+                    handleBack();
+                }
+            } else {
+                // New document mode
+                currentDocument = null;
+                currentItems = [];
+                await generateNewDocNo();
+                populateForm();
+            }
+            
+            // Load departments
+            await loadDepartments();
+        }
+
+        // Populate form with data
+        function populateForm() {
+            if (currentDocument) {
+                document.getElementById('docNoInput').value = currentDocument.DocNo || '';
+                document.getElementById('docDateInput').value = currentDocument.TRX_Date ? currentDocument.TRX_Date.split('T')[0] : '';
+                document.getElementById('refNumberInput').value = currentDocument.RefNumber || '';
+                document.getElementById('remarkTextarea').value = currentDocument.Remarks || '';
+                
+                // Update status badge
+                updateStatusBadge(currentDocument.DataStatus || 'Draft');
+                
+                // Populate items table
+                populateItemsTable();
+            } else {
+                // New document - set defaults
+                document.getElementById('docDateInput').value = new Date().toISOString().split('T')[0];
+                document.getElementById('refNumberInput').value = '';
+                document.getElementById('remarkTextarea').value = '';
+                updateStatusBadge('Draft');
+                populateItemsTable();
+            }
+        }
+
+        // Populate items table
+        function populateItemsTable() {
+            const tbody = document.getElementById('itemTableBody');
+            tbody.innerHTML = '';
+            
+            if (currentItems.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-400">No items. Click + to add items.</td></tr>';
+                return;
+            }
+            
+            currentItems.forEach((item, index) => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50';
+                row.innerHTML = `
+                    <td class="px-2 sm:px-3 py-2">
+                        <button class="text-blue-600 hover:text-blue-800" onclick="addNewItem()">+</button>
+                    </td>
+                    <td class="px-2 sm:px-3 py-2">
+                        <button class="text-red-600 hover:text-red-800" onclick="removeItem(${index})">✕</button>
+                    </td>
+                    <td class="px-2 sm:px-3 py-2 text-gray-700">${item.ItemCode || ''}</td>
+                    <td class="px-2 sm:px-3 py-2 text-gray-700">${item.ItemName || ''}</td>
+                    <td class="px-2 sm:px-3 py-2 text-gray-700 hidden sm:table-cell">${item.Brand || ''}</td>
+                    <td class="px-2 sm:px-3 py-2 text-right">
+                        <input type="number" class="w-20 px-2 py-1 border rounded text-right" value="${item.QtyTotal || 0}" onchange="updateItemQty(${index}, this.value)">
+                    </td>
+                    <td class="px-2 sm:px-3 py-2 text-gray-700">${item.UnitContent || ''}</td>
+                    <td class="px-2 sm:px-3 py-2 hidden md:table-cell">
+                        <input type="text" class="w-full px-2 py-1 border rounded" value="${item.LineRemark || ''}" onchange="updateItemRemark(${index}, this.value)">
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Update status badge
+        function updateStatusBadge(status) {
+            const badge = document.getElementById('statusBadge');
+            let className = 'inline-block px-3 py-1.5 border rounded-lg text-sm font-semibold';
+            
+            if (status === 'Draft') {
+                className += ' bg-yellow-100 text-yellow-700 border-yellow-300';
+            } else if (status.includes('Verified')) {
+                className += ' bg-green-100 text-green-700 border-green-300';
+            } else {
+                className += ' bg-blue-100 text-blue-700 border-blue-300';
+            }
+            
+            badge.className = className;
+            badge.textContent = 'Status: ' + status;
+        }
+
+        // Generate new document number
+        async function generateNewDocNo() {
+            try {
+                const date = document.getElementById('docDateInput').value || new Date().toISOString().split('T')[0];
+                const response = await fetch(`/material/received/generate-docno?date=${date}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('docNoInput').value = data.docNo;
+                } else {
+                    alert('Failed to generate document number');
+                }
+            } catch (error) {
+                console.error('Error generating doc number:', error);
+                document.getElementById('docNoInput').value = 'AUTO';
+            }
+        }
+
+        // Load departments for dropdowns
+        async function loadDepartments() {
+            try {
+                const response = await fetch('/material/received/departments');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const fromDept = document.getElementById('fromDeptSelect');
+                    const toDept = document.getElementById('toDeptSelect');
+                    
+                    fromDept.innerHTML = '<option value="">- Select Dept -</option>';
+                    toDept.innerHTML = '<option value="">- Select Dept -</option>';
+                    
+                    data.departments.forEach(dept => {
+                        const option1 = new Option(dept.Department, dept.Id);
+                        const option2 = new Option(dept.Department, dept.Id);
+                        fromDept.add(option1);
+                        toDept.add(option2);
+                    });
+                    
+                    // Set selected values if editing
+                    if (currentDocument) {
+                        fromDept.value = currentDocument.DeptIdFrom || '';
+                        toDept.value = currentDocument.DeptIdTo || '';
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading departments:', error);
+            }
+        }
+
+        // Handle back button
+        function handleBack() {
+            if (confirm('Are you sure you want to go back? Unsaved changes will be lost.')) {
+                document.getElementById('view-detail').style.display = 'none';
+                document.getElementById('view-list').style.display = 'flex';
+                currentDocument = null;
+                currentItems = [];
+            }
+        }
+
+        // Handle save button
+        async function handleSave() {
+            if (!confirm('Save changes to this document?')) return;
+            
+            // TODO: Implement save logic
+            alert('Save functionality will be implemented here');
+        }
+
+        // Handle cancel button
+        function handleCancel() {
+            if (confirm('Cancel editing? Unsaved changes will be lost.')) {
+                handleBack();
+            }
+        }
+
+        // Add new item
+        function addNewItem() {
+            document.getElementById('itemModal').style.display = 'flex';
+            searchItems();
+        }
+
+        // Remove item
+        function removeItem(index) {
+            if (confirm('Remove this item?')) {
+                currentItems.splice(index, 1);
+                populateItemsTable();
+            }
+        }
+
+        // Update item quantity
+        function updateItemQty(index, qty) {
+            currentItems[index].QtyTotal = parseFloat(qty) || 0;
+        }
+
+        // Update item remark
+        function updateItemRemark(index, remark) {
+            currentItems[index].LineRemark = remark;
+        }
+
+        // Search items
+        async function searchItems() {
+            const searchText = document.getElementById('itemSearch').value;
+            const tbody = document.getElementById('itemModalBody');
+            
+            tbody.innerHTML = '<tr><td colspan="4" class="px-4 py-4 text-center text-gray-400">Loading...</td></tr>';
+            
+            try {
+                const response = await fetch(`/material/received/search-items?search=${encodeURIComponent(searchText)}`);
+                const data = await response.json();
+                
+                if (data.success && data.items.length > 0) {
+                    tbody.innerHTML = '';
+                    data.items.forEach(item => {
+                        const row = document.createElement('tr');
+                        row.className = 'hover:bg-blue-50 cursor-pointer';
+                        row.onclick = () => selectItem(item);
+                        row.innerHTML = `
+                            <td class="px-4 py-2">${item.ItemCode || ''}</td>
+                            <td class="px-4 py-2">${item.ItemName || ''}</td>
+                            <td class="px-4 py-2">${item.Brand || ''}</td>
+                            <td class="px-4 py-2">${item.UnitContent || ''}</td>
+                        `;
+                        tbody.appendChild(row);
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-gray-400">No items found</td></tr>';
+                }
+            } catch (error) {
+                console.error('Error searching items:', error);
+                tbody.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-red-500">Error loading items</td></tr>';
+            }
+        }
+
+        // Select item from modal
+        function selectItem(item) {
+            currentItems.push({
+                ItemCode: item.ItemCode,
+                ItemName: item.ItemName,
+                Brand: item.Brand || '',
+                UnitContent: item.UnitContent || '',
+                QtyTotal: 0,
+                LineRemark: ''
+            });
+            closeItemModal();
+            populateItemsTable();
+        }
+
+        // Close item modal
+        function closeItemModal() {
+            document.getElementById('itemModal').style.display = 'none';
+        }
+
+        // Open supplier lookup
+        function openSupplierLookup() {
+            document.getElementById('supplierModal').style.display = 'flex';
+            searchSuppliers();
+        }
+
+        // Search suppliers
+        async function searchSuppliers() {
+            const searchText = document.getElementById('supplierSearch').value;
+            const tbody = document.getElementById('supplierModalBody');
+            
+            tbody.innerHTML = '<tr><td colspan="3" class="px-4 py-4 text-center text-gray-400">Loading...</td></tr>';
+            
+            try {
+                const response = await fetch(`/material/received/suppliers?search=${encodeURIComponent(searchText)}`);
+                const data = await response.json();
+                
+                if (data.success && data.data.length > 0) {
+                    tbody.innerHTML = '';
+                    data.data.forEach(supplier => {
+                        const row = document.createElement('tr');
+                        row.className = 'hover:bg-blue-50 cursor-pointer';
+                        row.onclick = () => selectSupplier(supplier);
+                        row.innerHTML = `
+                            <td class="px-4 py-2">${supplier.BP_Code || ''}</td>
+                            <td class="px-4 py-2">${supplier.Name || ''}</td>
+                            <td class="px-4 py-2">${supplier.Address || ''}</td>
+                        `;
+                        tbody.appendChild(row);
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="3" class="px-4 py-8 text-center text-gray-400">No suppliers found</td></tr>';
+                }
+            } catch (error) {
+                console.error('Error searching suppliers:', error);
+                tbody.innerHTML = '<tr><td colspan="3" class="px-4 py-8 text-center text-red-500">Error loading suppliers</td></tr>';
+            }
+        }
+
+        // Select supplier
+        function selectSupplier(supplier) {
+            document.getElementById('supplierInput').value = supplier.Name || '';
+            closeSupplierModal();
+        }
+
+        // Close supplier modal
+        function closeSupplierModal() {
+            document.getElementById('supplierModal').style.display = 'none';
+        }
+
+        // ========================
+        // PERIOD MODAL FUNCTIONS
+        // ========================
+        
+        let allPeriods = [];
+        let selectedPeriod = null;
+
+        // Open period modal
+        async function openPeriodModal() {
+            document.getElementById('periodModal').style.display = 'flex';
+            await loadPeriods();
+        }
+
+        // Period sorting variables
+        let currentSortColumn = 'PeriodCode';
+        let currentSortOrder = 'DESC';
+
+        // Load periods from backend using V_FA_mPeriod view
+        async function loadPeriods(sortBy = null, sortOrder = null) {
+            if (sortBy) currentSortColumn = sortBy;
+            if (sortOrder) currentSortOrder = sortOrder;
+            
+            const tbody = document.getElementById('periodTableBody');
+            tbody.innerHTML = '<tr><td colspan="3" class="px-4 py-4 text-center text-gray-400">Loading...</td></tr>';
+            
+            try {
+                const url = `/material/received/periods?sort_by=${currentSortColumn}&sort_order=${currentSortOrder}`;
+                console.log('Loading periods from:', url);
+                
+                const response = await fetch(url, {
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                console.log('Periods data:', data);
+                
+                if (data.success && data.periods && data.periods.length > 0) {
+                    allPeriods = data.periods;
+                    displayPeriods(allPeriods);
+                } else if (data.success && data.periods && data.periods.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="3" class="px-4 py-8 text-center text-gray-400">No periods found</td></tr>';
+                } else {
+                    tbody.innerHTML = `<tr><td colspan="3" class="px-4 py-8 text-center text-red-500">Error: ${data.message || 'Unknown error'}</td></tr>`;
+                }
+            } catch (error) {
+                console.error('Error loading periods:', error);
+                tbody.innerHTML = `<tr><td colspan="3" class="px-4 py-8 text-center text-red-500">Error: ${error.message}</td></tr>`;
+            }
+        }
+
+        // Sort periods by column
+        function sortPeriods(column) {
+            // Toggle sort order if same column, otherwise default to DESC
+            if (currentSortColumn === column) {
+                currentSortOrder = currentSortOrder === 'DESC' ? 'ASC' : 'DESC';
+            } else {
+                currentSortOrder = 'DESC';
+            }
+            
+            // Update sort indicators
+            document.querySelectorAll('.sort-indicator').forEach(indicator => {
+                const col = indicator.getAttribute('data-column');
+                if (col === column) {
+                    indicator.textContent = currentSortOrder === 'DESC' ? '↓' : '↑';
+                } else {
+                    indicator.textContent = '↕';
+                }
+            });
+            
+            // Reload periods with new sorting
+            loadPeriods(column, currentSortOrder);
+        }
+
+        // Display periods in table
+        function displayPeriods(periods) {
+            const tbody = document.getElementById('periodTableBody');
+            tbody.innerHTML = '';
+            
+            if (!periods || periods.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" class="px-4 py-8 text-center text-gray-400">No periods found</td></tr>';
+                return;
+            }
+            
+            periods.forEach((period, index) => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-blue-100 cursor-pointer transition-colors border-b border-gray-200';
+                row.onclick = () => selectPeriod(period);
+                
+                // Check if Posted is 1, '1', true, or 'Yes'
+                const isPosted = period.Posted === 1 || period.Posted === '1' || period.Posted === true || period.Posted === 'Yes';
+                
+                row.innerHTML = `
+                    <td class="px-3 py-1.5 text-sm border-r border-gray-200">${period.JournalPeriod || ''}</td>
+                    <td class="px-3 py-1.5 text-sm border-r border-gray-200">${period.PeriodCode || ''}</td>
+                    <td class="px-3 py-1.5 text-sm text-center">
+                        <input type="checkbox" ${isPosted ? 'checked' : ''} disabled class="w-4 h-4 cursor-not-allowed">
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Search periods
+        function searchPeriods() {
+            const searchText = document.getElementById('periodSearch').value.toLowerCase();
+            
+            if (!searchText) {
+                displayPeriods(allPeriods);
+                return;
+            }
+            
+            const filtered = allPeriods.filter(period => {
+                return (period.JournalPeriod && period.JournalPeriod.toLowerCase().includes(searchText)) ||
+                       (period.PeriodCode && period.PeriodCode.toString().includes(searchText));
+            });
+            
+            displayPeriods(filtered);
+        }
+
+        // Clear period search
+        function clearPeriodSearch() {
+            document.getElementById('periodSearch').value = '';
+            displayPeriods(allPeriods);
+        }
+
+        // Select period
+        function selectPeriod(period) {
+            selectedPeriod = period;
+            
+            // Use custom confirmation modal instead of browser default
+            showConfirmModal(
+                'Change Period',
+                `Change period to ${period.JournalPeriod} (${period.PeriodCode})?`,
+                () => {
+                    savePeriodChange(period);
+                }
+            );
+        }
+
+        // Save period change to backend
+        async function savePeriodChange(period) {
+            try {
+                console.log('Saving period:', period.PeriodCode, period.JournalPeriod);
+                
+                const response = await fetch('/material/received/save-period', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        period_code: period.PeriodCode,
+                        journal_period: period.JournalPeriod
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                console.log('Save period response:', data);
+                
+                if (data.success) {
+                    // Close modal first
+                    closePeriodModal();
+                    
+                    // Show loading overlay
+                    const overlay = document.createElement('div');
+                    overlay.id = 'period-loading-overlay';
+                    overlay.className = 'fixed inset-0 bg-black bg-opacity-75 z-[100] flex items-center justify-center';
+                    overlay.innerHTML = `
+                        <div class="bg-white rounded-xl shadow-2xl p-8 max-w-md text-center">
+                            <div class="flex justify-center mb-4">
+                                <svg class="animate-spin h-16 w-16 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                            </div>
+                            <h3 class="text-xl font-bold text-gray-800 mb-2">Changing Period...</h3>
+                            <p class="text-gray-600 mb-1">Loading data for <strong class="text-blue-600">${period.JournalPeriod}</strong></p>
+                            <p class="text-sm text-gray-500">Period Code: ${period.PeriodCode}</p>
+                        </div>
+                    `;
+                    document.body.appendChild(overlay);
+                    
+                    // Wait a bit longer to ensure session is saved, then reload
+                    setTimeout(() => {
+                        console.log('Reloading page with new period:', period.PeriodCode);
+                        window.location.reload();
+                    }, 800);
+                } else {
+                    alert('Failed to save period: ' + (data.message || 'Unknown error'));
+                }
+            } catch (error) {
+                console.error('Error saving period:', error);
+                alert('Error saving period: ' + error.message);
+            }
+        }
+
+        // Close period modal
+        function closePeriodModal() {
+            document.getElementById('periodModal').style.display = 'none';
+        }
+
+        // Search on Enter key
+        document.addEventListener('DOMContentLoaded', function() {
+            const periodSearchInput = document.getElementById('periodSearch');
+            if (periodSearchInput) {
+                periodSearchInput.addEventListener('keyup', function(event) {
+                    if (event.key === 'Enter') {
+                        searchPeriods();
+                    }
+                });
+            }
+        });
     </script>
 
 </body>

@@ -31,8 +31,16 @@ Route::middleware(['user.session'])->group(function () {
     // Halaman Material Received (RMIN)
     Route::prefix('material/received')->name('material.received.')->group(function () {
         Route::get('/', [ReceivedController::class, 'index'])->name('index');
+        Route::get('/show/{docNo}', [ReceivedController::class, 'show'])->name('show');
         Route::get('/details/{trxUid}', [ReceivedController::class, 'getDetails'])->name('details');
+        Route::post('/update-details', [ReceivedController::class, 'updateDetails'])->name('update-details');
         Route::get('/export', [ReceivedController::class, 'export'])->name('export');
+        Route::get('/departments', [ReceivedController::class, 'getDepartments'])->name('departments');
+        Route::get('/search-items', [ReceivedController::class, 'searchItems'])->name('search-items');
+        Route::get('/generate-docno', [ReceivedController::class, 'generateDocNo'])->name('generate-docno');
+        Route::get('/suppliers', [ReceivedController::class, 'getSuppliers'])->name('suppliers');
+        Route::get('/periods', [ReceivedController::class, 'getPeriods'])->name('periods');
+        Route::post('/save-period', [ReceivedController::class, 'savePeriod'])->name('save-period');
     });
     
     // Halaman Material Stock
