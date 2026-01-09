@@ -275,20 +275,11 @@
                             </button>
                             
                             <button class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors flex items-center gap-1" onclick="location.reload()">
-<<<<<<< HEAD
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> Refresh
-=======
-                                <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                    <path fill-rule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/>
-                                    <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/>
-                                </svg>
-                                Refresh
->>>>>>> 9c22f41d7ae997c72b338dc74db951f20a9e57b2
                             </button>
                             
                             <div class="border-l border-gray-300 h-6"></div>
                             
-<<<<<<< HEAD
                             <button class="px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="openDetail()">
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> New
                             </button>
@@ -303,36 +294,6 @@
                             
                             <button class="px-2 py-1 bg-gray-600 text-white rounded hover:bg-gray-700 text-xs font-medium transition-colors flex items-center gap-1" disabled>
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Cancel
-=======
-                            <button class="px-2 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="openDetail()">
-                                <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                    <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
-                                </svg>
-                                New
-                            </button>
-                            
-                            <button class="px-2 py-1 bg-white border border-gray-300 rounded text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors flex items-center gap-1" disabled>
-                                <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                    <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/>
-                                </svg>
-                                Edit
-                            </button>
-                            
-                            <div class="border-l border-gray-300 h-6"></div>
-                            
-                            <button class="px-2 py-1 bg-green-600 text-white rounded hover:bg-green-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" disabled>
-                                <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                    <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
-                                </svg>
-                                Save
-                            </button>
-                            
-                            <button class="px-2 py-1 bg-gray-600 text-white rounded hover:bg-gray-700 text-xs font-medium transition-colors flex items-center gap-1" disabled>
-                                <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                    <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
-                                </svg>
-                                Cancel
->>>>>>> 9c22f41d7ae997c72b338dc74db951f20a9e57b2
                             </button>
                             
                             <div class="border-l border-gray-300 h-6"></div>
@@ -391,7 +352,6 @@
                         <tbody class="divide-y divide-gray-100">
                             @forelse($documents as $doc)
                             <tr class="hover:bg-gray-50 transition-colors" data-docno="{{ $doc->DocNo }}" data-trxuid="{{ $doc->TRX_UID }}">
-<<<<<<< HEAD
                                 <td class="px-2 py-1.5 text-center"><input type="checkbox" onclick="event.stopPropagation()" class="rounded border-gray-300"></td>
                                 <td class="px-2 py-1.5 text-center">
                                     <button class="text-blue-500 hover:text-blue-700 font-bold transition-colors" onclick="toggleDetail(event, '{{ $doc->TRX_UID }}')" title="Show/Hide Details">
@@ -410,28 +370,6 @@
                                 <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Location ?? 'SKI' }}</td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Remarks ?? '' }}</td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-center" onclick="openDetail('{{ $doc->DocNo }}')">>
-=======
-                                <td class="px-2 py-1.5"><input type="checkbox" onclick="event.stopPropagation()" class="rounded border-gray-300"></td>
-                                <td class="px-2 py-1.5">
-                                    <button class="w-5 h-5 flex items-center justify-center text-gray-600 hover:text-blue-600 transition-colors" onclick="toggleDetail(event, '{{ $doc->TRX_UID }}')" title="Show/Hide Details">
-                                        <span class="icon-expand">▶</span>
-                                    </button>
-                                </td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-gray-600" onclick="openDetail('{{ $doc->DocNo }}')">{{ date('d/m/Y', strtotime($doc->TRX_Date)) }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-gray-600 hidden lg:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DocSeriesName }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">
-                                    <span class="font-semibold text-blue-600">{{ $doc->DocNo }}</span>
-                                </td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-gray-600 hidden md:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ReffNo ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-gray-700 hidden lg:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptFrom ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-gray-700 hidden lg:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptTo ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->VehicleNo ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DriverName ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ShipTo ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Location ?? 'SKI' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Remarks ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap" onclick="openDetail('{{ $doc->DocNo }}')">
->>>>>>> 9c22f41d7ae997c72b338dc74db951f20a9e57b2
                                     @if($doc->DataStatus == 'Open Data')
                                         <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border bg-green-100 text-green-800 border-green-200">{{ $doc->DataStatus }}</span>
                                     @elseif($doc->DataStatus == 'Draft')
@@ -477,7 +415,6 @@
                 <div class="border-b border-gray-200 px-3 sm:px-4 py-2 bg-gray-50 flex-shrink-0">
                     <div class="flex flex-wrap gap-1.5">
                         <button class="px-3 py-1.5 bg-gray-600 text-white rounded hover:bg-gray-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="handleBack()">
-<<<<<<< HEAD
                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg> <span>Back</span>
                         </button>
                         <button class="px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors flex items-center gap-1" onclick="handleSave()">
@@ -488,24 +425,6 @@
                         </button>
                         <button class="px-3 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="exportExcel()">
                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> <span>To Excel</span>
-=======
-                            <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"/>
-                            </svg>
-                            <span>Back</span>
-                        </button>
-                        <button class="px-3 py-1.5 bg-green-600 text-white rounded hover:bg-green-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="handleSave()">
-                            <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
-                            </svg>
-                            <span>Save</span>
-                        </button>
-                        <button class="px-3 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors flex items-center gap-1" onclick="handleCancel()">
-                            <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
-                            </svg>
-                            <span>Cancel</span>
->>>>>>> 9c22f41d7ae997c72b338dc74db951f20a9e57b2
                         </button>
                         
                         <div class="border-l border-gray-300 h-6"></div>
@@ -565,15 +484,7 @@
                             <label class="block text-xs font-medium text-gray-700 mb-1">Ship To:</label>
                             <div class="flex gap-1.5">
                                 <input type="text" id="shipToInput" class="flex-1 px-2 py-1.5 border border-gray-300 rounded bg-gray-50 text-gray-700 text-xs" value="" disabled>
-<<<<<<< HEAD
                                 <button id="btnShipTo" class="px-2.5 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors text-xs" onclick="openCustomerLookup()"><svg class="w-3 h-3" fill="currentColor" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg></button>
-=======
-                                <button id="btnShipTo" class="px-2.5 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors text-xs shadow-sm" onclick="openCustomerLookup()">
-                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                        <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
-                                    </svg>
-                                </button>
->>>>>>> 9c22f41d7ae997c72b338dc74db951f20a9e57b2
                             </div>
                         </div>
 
@@ -581,15 +492,7 @@
                             <label class="block text-xs font-medium text-gray-700 mb-1">Vehicle:</label>
                             <div class="flex gap-1.5">
                                 <input type="text" id="vehicleInput" class="flex-1 px-2 py-1.5 border border-gray-300 rounded bg-gray-50 text-gray-700 text-xs" value="" disabled>
-<<<<<<< HEAD
                                 <button id="btnVehicle" class="px-2.5 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors text-xs" onclick="openVehicleLookup()"><svg class="w-3 h-3" fill="currentColor" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg></button>
-=======
-                                <button id="btnVehicle" class="px-2.5 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors text-xs shadow-sm" onclick="openVehicleLookup()">
-                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                        <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
-                                    </svg>
-                                </button>
->>>>>>> 9c22f41d7ae997c72b338dc74db951f20a9e57b2
                             </div>
                         </div>
 
@@ -597,15 +500,7 @@
                             <label class="block text-xs font-medium text-gray-700 mb-1">Driver:</label>
                             <div class="flex gap-1.5">
                                 <input type="text" id="driverInput" class="flex-1 px-2 py-1.5 border border-gray-300 rounded bg-gray-50 text-gray-700 text-xs" value="" disabled>
-<<<<<<< HEAD
                                 <button id="btnDriver" class="px-2.5 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors text-xs" onclick="openDriverLookup()"><svg class="w-3 h-3" fill="currentColor" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg></button>
-=======
-                                <button id="btnDriver" class="px-2.5 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors text-xs shadow-sm" onclick="openDriverLookup()">
-                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                        <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
-                                    </svg>
-                                </button>
->>>>>>> 9c22f41d7ae997c72b338dc74db951f20a9e57b2
                             </div>
                         </div>
                     </div>
@@ -617,7 +512,6 @@
                             <table class="w-full text-xs">
                                 <thead class="bg-gray-100 sticky top-0">
                                     <tr>
-<<<<<<< HEAD
                                         <th class="px-2 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap">+</th>
                                         <th class="px-2 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap">X</th>
                                         <th class="px-2 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap">L</th>
@@ -628,18 +522,6 @@
                                         <th class="px-2 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap">Qty Out</th>
                                         <th class="px-2 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap">Unit</th>
                                         <th class="px-2 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Line Remark</th>
-=======
-                                        <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">+</th>
-                                        <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">X</th>
-                                        <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">L</th>
-                                        <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Job Order</th>
-                                        <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Code</th>
-                                        <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Name</th>
-                                        <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden sm:table-cell">Brand</th>
-                                        <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap">Qty Out</th>
-                                        <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Unit</th>
-                                        <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Line Remark</th>
->>>>>>> 9c22f41d7ae997c72b338dc74db951f20a9e57b2
                                     </tr>
                                 </thead>
                                 <tbody id="itemTableBody">
@@ -655,25 +537,11 @@
                             <label class="block text-xs font-semibold text-gray-700 mb-1.5">Remark:</label>
                             <textarea id="remarkTextarea" placeholder="Add notes here..." class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500 resize-none" rows="4" onkeydown="handleRemarkEnter(event)"></textarea>
                             <div class="flex gap-1.5 mt-1.5">
-<<<<<<< HEAD
                                 <button type="button" class="px-3 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="addRemarkNote()">
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> <span>Add Note</span>
                                 </button>
                                 <button type="button" class="px-3 py-1.5 bg-gray-300 text-gray-700 rounded hover:bg-gray-400 text-xs font-medium transition-colors flex items-center gap-1" onclick="clearRemarkTextarea()">
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> <span>Clear</span>
-=======
-                                <button type="button" class="px-3 py-1.5 bg-green-600 text-white rounded hover:bg-green-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="addRemarkNote()">
-                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                        <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
-                                    </svg>
-                                    <span>Add Note</span>
-                                </button>
-                                <button type="button" class="px-3 py-1.5 bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 text-xs font-medium transition-colors flex items-center gap-1" onclick="clearRemarkTextarea()">
-                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                        <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
-                                    </svg>
-                                    <span>Clear</span>
->>>>>>> 9c22f41d7ae997c72b338dc74db951f20a9e57b2
                                 </button>
                             </div>
                         </div>
@@ -707,16 +575,7 @@
                         Find
                     </button>
                     <button class="px-3 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors" onclick="clearVehicleSearch()">Clear</button>
-<<<<<<< HEAD
                     <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="closeVehicleLookup()"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Close</button>
-=======
-                    <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors" onclick="closeVehicleLookup()">
-                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                            <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
-                        </svg>
-                        Close
-                    </button>
->>>>>>> 9c22f41d7ae997c72b338dc74db951f20a9e57b2
                 </div>
                 <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
                     <table id="vehicleTable" class="w-full text-xs">
@@ -760,16 +619,7 @@
                         Find
                     </button>
                     <button class="px-3 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors" onclick="clearDriverSearch()">Clear</button>
-<<<<<<< HEAD
                     <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="closeDriverLookup()"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Close</button>
-=======
-                    <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors" onclick="closeDriverLookup()">
-                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                            <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
-                        </svg>
-                        Close
-                    </button>
->>>>>>> 9c22f41d7ae997c72b338dc74db951f20a9e57b2
                 </div>
                 <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
                     <table id="driverTable" class="w-full text-xs">
@@ -871,16 +721,7 @@
                         Find
                     </button>
                     <button class="px-3 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors" onclick="clearSearch()">Clear</button>
-<<<<<<< HEAD
                     <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="closeCustomerLookup()"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Close</button>
-=======
-                    <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors" onclick="closeCustomerLookup()">
-                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                            <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
-                        </svg>
-                        Close
-                    </button>
->>>>>>> 9c22f41d7ae997c72b338dc74db951f20a9e57b2
                 </div>
                 <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
                     <table id="customerTable" class="w-full text-xs">
