@@ -4,7 +4,7 @@
 <nav id="desktopSidebar" class="hidden lg:flex w-64 flex-shrink-0 flex-col px-6 py-7 rounded-2xl shadow-xl h-full" style="background: linear-gradient(180deg, #2d3748 0%, #1a202c 100%);">
     <div class="mb-9 pb-5" style="border-bottom: 1px solid rgba(255,255,255,0.1);">
         <h2 class="text-[1.75rem] font-bold text-white m-0">
-            WMS<span class="text-blue-400 font-normal">Pro</span>
+            IM<span class="text-blue-400 font-bold">MEI</span>
         </h2>
     </div>
     <ul class="flex-1 flex flex-col gap-1.5 p-0 m-0 list-none overflow-y-auto">

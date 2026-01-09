@@ -265,15 +265,15 @@
                         <table class="w-full text-xs">
                             <thead class="bg-gray-100 sticky top-0 z-10">
                                 <tr>
-                                    <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap" style="width: 40px;"></th>
-                                    <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Date</th>
-                                    <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Doc Series</th>
-                                    <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Doc No</th>
-                                    <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Doc References</th>
-                                    <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept From</th>
-                                    <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept To</th>
-                                    <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Created By</th>
-                                    <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Status</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 40px;"></th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Date</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Doc Series</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Doc No</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Doc References</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept From</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept To</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Created By</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Status</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -282,21 +282,21 @@
                                     data-trx-uid="{{ $item->TRX_UID }}" 
                                     data-docno="{{ $item->DocNo }}"
                                     ondblclick="openDetail('{{ $item->DocNo }}')">
-                                    <td class="px-2 py-1.5">
-                                        <button class="w-5 h-5 flex items-center justify-center text-gray-600 hover:text-blue-600 transition-colors" onclick="event.stopPropagation(); toggleDetails('{{ $item->TRX_UID }}')">
+                                    <td class="px-2 py-1.5 text-center">
+                                        <button class="w-5 h-5 flex items-center justify-center text-gray-600 hover:text-blue-600 transition-colors mx-auto" onclick="event.stopPropagation(); toggleDetails('{{ $item->TRX_UID }}')">
                                             ▶
                                         </button>
                                     </td>
-                                    <td class="px-2 py-1.5 text-gray-700">{{ date('d/m/Y', strtotime($item->TRX_Date)) }}</td>
-                                    <td class="px-2 py-1.5 text-gray-700 hidden md:table-cell">{{ $item->DocSeriesName ?? 'N/A' }}</td>
-                                    <td class="px-2 py-1.5">
+                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ date('d/m/Y', strtotime($item->TRX_Date)) }}</td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700 hidden md:table-cell">{{ $item->DocSeriesName ?? 'N/A' }}</td>
+                                    <td class="px-2 py-1.5 text-center">
                                         <span class="font-semibold text-blue-600">{{ $item->DocNo }}</span>
                                     </td>
-                                    <td class="px-2 py-1.5 text-gray-700 hidden lg:table-cell">{{ $item->RefNumber }}</td>
-                                    <td class="px-2 py-1.5 text-gray-700 hidden lg:table-cell">{{ $item->DeptFrom ?? 'N/A' }}</td>
-                                    <td class="px-2 py-1.5 text-gray-700 hidden lg:table-cell">{{ $item->DeptTo ?? 'OFFICE' }}</td>
-                                    <td class="px-2 py-1.5 text-gray-700 hidden xl:table-cell">{{ $item->Operator ?? 'N/A' }}</td>
-                                    <td class="px-2 py-1.5">
+                                    <td class="px-2 py-1.5 text-center text-gray-700 hidden lg:table-cell">{{ $item->RefNumber }}</td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700 hidden lg:table-cell">{{ $item->DeptFrom ?? 'N/A' }}</td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700 hidden lg:table-cell">{{ $item->DeptTo ?? 'OFFICE' }}</td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700 hidden xl:table-cell">{{ $item->Operator ?? 'N/A' }}</td>
+                                    <td class="px-2 py-1.5 text-center">
                                         @php
                                             $statusConfig = match($item->LastDocStatus ?? 0) {
                                                 1 => ['class' => 'bg-yellow-100 text-yellow-800 border-yellow-200', 'text' => 'Draft'],
@@ -348,13 +348,13 @@
                     <div class="border-b border-gray-200 p-3 sm:p-4 bg-gray-50 flex-shrink-0">
                         <div class="flex flex-wrap gap-2">
                             <button class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 text-sm font-medium transition-colors flex items-center gap-1" onclick="handleBack()">
-                                <span>←</span> <span>Back</span>
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg> <span>Back</span>
                             </button>
                             <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors flex items-center gap-1" onclick="handleSave()">
-                                <span>💾</span> <span>Save</span>
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg> <span>Save</span>
                             </button>
                             <button class="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-sm font-medium text-gray-700 transition-colors flex items-center gap-1" onclick="handleCancel()">
-                                <span>✕</span> <span>Cancel</span>
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> <span>Cancel</span>
                             </button>
                         </div>
                     </div>
@@ -401,7 +401,7 @@
                                 <label class="block text-sm font-medium text-gray-700 mb-1">Supplier:</label>
                                 <div class="flex gap-2">
                                     <input type="text" id="supplierInput" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" disabled>
-                                    <button id="btnSupplier" class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors" onclick="openSupplierLookup()">🔍</button>
+                                    <button id="btnSupplier" class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors" onclick="openSupplierLookup()"><svg class="w-3 h-3" fill="currentColor" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg></button>
                                 </div>
                             </div>
                         </div>
@@ -413,14 +413,14 @@
                                 <table class="w-full text-xs sm:text-sm">
                                     <thead class="bg-gray-100 border-b border-gray-200">
                                         <tr>
-                                            <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">+</th>
-                                            <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">X</th>
-                                            <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Code</th>
-                                            <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Name</th>
-                                            <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden sm:table-cell">Brand</th>
-                                            <th class="px-2 sm:px-3 py-2 text-right font-semibold text-gray-700 whitespace-nowrap">Qty Received</th>
-                                            <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Unit</th>
-                                            <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Line Remark</th>
+                                            <th class="px-2 sm:px-3 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">+</th>
+                                            <th class="px-2 sm:px-3 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">X</th>
+                                            <th class="px-2 sm:px-3 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Item Code</th>
+                                            <th class="px-2 sm:px-3 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Item Name</th>
+                                            <th class="px-2 sm:px-3 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden sm:table-cell">Brand</th>
+                                            <th class="px-2 sm:px-3 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Qty Received</th>
+                                            <th class="px-2 sm:px-3 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Unit</th>
+                                            <th class="px-2 sm:px-3 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Line Remark</th>
                                         </tr>
                                     </thead>
                                     <tbody id="itemTableBody" class="divide-y divide-gray-100">
@@ -451,7 +451,7 @@
     <div id="itemModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
             <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
-                <h3 class="text-sm sm:text-base font-semibold text-white">📦 Item Selection for Received</h3>
+                <h3 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg> Item Selection for Received</h3>
             </div>
             <div class="p-3 flex-1 overflow-hidden flex flex-col">
                 <div class="flex flex-wrap gap-1.5 mb-3 p-2 bg-gray-50 rounded-lg">
@@ -460,16 +460,16 @@
                         <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
                         Find
                     </button>
-                    <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors" onclick="closeItemModal()">✕ Close</button>
+                    <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="closeItemModal()"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Close</button>
                 </div>
                 <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
                     <table class="w-full text-xs">
                         <thead class="bg-gray-100 sticky top-0 z-10">
                             <tr>
-                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Code</th>
-                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Name</th>
-                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Brand</th>
-                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Unit</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Item Code</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Item Name</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Brand</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Unit</th>
                             </tr>
                         </thead>
                         <tbody id="itemModalBody" class="divide-y divide-gray-100">
@@ -487,7 +487,7 @@
     <div id="supplierModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
             <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
-                <h3 class="text-sm sm:text-base font-semibold text-white">🏭 Supplier Selection</h3>
+                <h3 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg> Supplier Selection</h3>
             </div>
             <div class="p-3 flex-1 overflow-hidden flex flex-col">
                 <div class="flex flex-wrap gap-1.5 mb-3 p-2 bg-gray-50 rounded-lg">
@@ -496,15 +496,15 @@
                         <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
                         Find
                     </button>
-                    <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors" onclick="closeSupplierModal()">✕ Close</button>
+                    <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="closeSupplierModal()"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Close</button>
                 </div>
                 <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
                     <table class="w-full text-xs">
                         <thead class="bg-gray-100 sticky top-0 z-10">
                             <tr>
-                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Code</th>
-                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Supplier Name</th>
-                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Address</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Code</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Supplier Name</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Address</th>
                             </tr>
                         </thead>
                         <tbody id="supplierModalBody" class="divide-y divide-gray-100">
@@ -522,7 +522,7 @@
     <div id="confirmModal" class="fixed inset-0 bg-black bg-opacity-50 z-[60] flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-xl shadow-2xl max-w-md w-full">
             <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
-                <h3 class="text-sm sm:text-base font-semibold text-white" id="confirmModalTitle">❓ Confirm Action</h3>
+                <h3 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2" id="confirmModalTitle"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Confirm Action</h3>
             </div>
             <div class="p-4">
                 <p class="text-gray-700 text-sm leading-relaxed" id="confirmModalMessage">Are you sure you want to proceed?</p>
@@ -810,14 +810,14 @@
                     html += '<table class="w-full text-xs" id="detail-table-'+trxUid+'">';
                     html += '<thead class="bg-gray-100">';
                     html += '<tr>';
-                    html += '<th class="px-2 py-2 text-left font-semibold text-gray-700">TRX Date</th>';
-                    html += '<th class="px-2 py-2 text-left font-semibold text-gray-700">Item Code</th>';
-                    html += '<th class="px-2 py-2 text-left font-semibold text-gray-700">Item Name</th>';
-                    html += '<th class="px-2 py-2 text-left font-semibold text-gray-700">Brand</th>';
-                    html += '<th class="px-2 py-2 text-right font-semibold text-gray-700">Qty Total</th>';
-                    html += '<th class="px-2 py-2 text-left font-semibold text-gray-700">Unit</th>';
-                    html += '<th class="px-2 py-2 text-left font-semibold text-gray-700">Line Remark</th>';
-                    html += '<th class="px-2 py-2 text-left font-semibold text-gray-700">Ref No</th>';
+                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">TRX Date</th>';
+                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">Item Code</th>';
+                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">Item Name</th>';
+                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">Brand</th>';
+                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">Qty Total</th>';
+                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">Unit</th>';
+                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">Line Remark</th>';
+                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">Ref No</th>';
                     html += '</tr></thead><tbody>';
                     
                     data.details.forEach((item, index) => {
@@ -825,39 +825,39 @@
                         html += `<tr class="${rowClass} border-b border-gray-200 transition-colors" data-line-uid="${item.LINE_UID || ''}">`;
                         
                         // TRX Date - Editable
-                        html += `<td class="px-2 py-1.5">`;
-                        html += `<input type="date" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs" value="${item.TRX_Date ? item.TRX_Date.split('T')[0] : ''}" data-field="TRX_Date">`;
+                        html += `<td class="px-2 py-1.5 text-center">`;
+                        html += `<input type="date" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs text-center" value="${item.TRX_Date ? item.TRX_Date.split('T')[0] : ''}" data-field="TRX_Date">`;
                         html += `</td>`;
                         
                         // Item Code - Read only (display)
-                        html += `<td class="px-2 py-1.5"><span class="font-medium text-gray-700">${item.ItemCode || ''}</span></td>`;
+                        html += `<td class="px-2 py-1.5 text-center"><span class="font-medium text-gray-700">${item.ItemCode || ''}</span></td>`;
                         
                         // Item Name - Read only
-                        html += `<td class="px-2 py-1.5 text-gray-700">${item.ItemName || ''}</td>`;
+                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${item.ItemName || ''}</td>`;
                         
                         // Brand - Editable
-                        html += `<td class="px-2 py-1.5">`;
-                        html += `<input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs" value="${item.Brand || ''}" data-field="Brand">`;
+                        html += `<td class="px-2 py-1.5 text-center">`;
+                        html += `<input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs text-center" value="${item.Brand || ''}" data-field="Brand">`;
                         html += `</td>`;
                         
                         // Qty Total - Editable
-                        html += `<td class="px-2 py-1.5">`;
-                        html += `<input type="number" step="0.01" class="w-24 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs text-right font-semibold" value="${item.QtyTotal || 0}" data-field="QtyTotal">`;
+                        html += `<td class="px-2 py-1.5 text-center">`;
+                        html += `<input type="number" step="0.01" class="w-24 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs text-center font-semibold" value="${item.QtyTotal || 0}" data-field="QtyTotal">`;
                         html += `</td>`;
                         
                         // Unit - Editable
-                        html += `<td class="px-2 py-1.5">`;
-                        html += `<input type="text" class="w-20 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs" value="${item.UnitContent || ''}" data-field="UnitContent">`;
+                        html += `<td class="px-2 py-1.5 text-center">`;
+                        html += `<input type="text" class="w-20 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs text-center" value="${item.UnitContent || ''}" data-field="UnitContent">`;
                         html += `</td>`;
                         
                         // Line Remark - Editable
-                        html += `<td class="px-2 py-1.5">`;
-                        html += `<input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs" value="${item.LineRemark || ''}" data-field="LineRemark" placeholder="Add remark...">`;
+                        html += `<td class="px-2 py-1.5 text-center">`;
+                        html += `<input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs text-center" value="${item.LineRemark || ''}" data-field="LineRemark" placeholder="Add remark...">`;
                         html += `</td>`;
                         
                         // Ref No - Editable
-                        html += `<td class="px-2 py-1.5">`;
-                        html += `<input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs" value="${item.RefNo || ''}" data-field="RefNo" placeholder="Ref number...">`;
+                        html += `<td class="px-2 py-1.5 text-center">`;
+                        html += `<input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs text-center" value="${item.RefNo || ''}" data-field="RefNo" placeholder="Ref number...">`;
                         html += `</td>`;
                         
                         html += '</tr>';
@@ -1107,7 +1107,7 @@
                         <button class="text-blue-600 hover:text-blue-800" onclick="addNewItem()">+</button>
                     </td>
                     <td class="px-2 sm:px-3 py-2">
-                        <button class="text-red-600 hover:text-red-800" onclick="removeItem(${index})">✕</button>
+                        <button class="text-red-600 hover:text-red-800" onclick="removeItem(${index})"><svg class="w-3 h-3 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
                     </td>
                     <td class="px-2 sm:px-3 py-2 text-gray-700">${item.ItemCode || ''}</td>
                     <td class="px-2 sm:px-3 py-2 text-gray-700">${item.ItemName || ''}</td>

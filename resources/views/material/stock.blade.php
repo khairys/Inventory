@@ -834,13 +834,13 @@
                             </button>
                             
                             <button onclick="clearSearch()" class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors flex items-center gap-1">
-                                <span>↻</span> Clear
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> Clear
                             </button>
                             
                             <div class="border-l border-gray-300 h-6"></div>
                             
                             <button onclick="exportToExcel()" class="px-2 py-1 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1">
-                                <span>📊</span> To Excel
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> To Excel
                             </button>
                         </div>
                     </div>
@@ -883,18 +883,18 @@
                     <table class="w-full text-xs">
                         <thead class="bg-gray-100 sticky top-0 z-10">
                             <tr>
-                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap" style="width: 40px;">List</th>
-                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap" style="min-width: 120px;">Item Code</th>
-                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap" style="min-width: 250px;">Item Name</th>
-                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap" style="width: 60px;">Unit</th>
-                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap" style="min-width: 100px;">Category</th>
-                                <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;">Item Price</th>
-                                <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;">Last PO</th>
-                                <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;" id="headerEndUntil">End Until: {{ date('d-M-y', strtotime($dateFrom)) }}</th>
-                                <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;" id="headerEndFor">End For: {{ date('d-M-y', strtotime($dateTo)) }}</th>
-                                <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap" style="width: 120px;">Subtotal</th>
-                                <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;">PPN (11%)</th>
-                                <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap" style="width: 120px;">Total</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 40px;">List</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="min-width: 120px;">Item Code</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="min-width: 250px;">Item Name</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 60px;">Unit</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="min-width: 100px;">Category</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;">Item Price</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;">Last PO</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;" id="headerEndUntil">End Until: {{ date('d-M-y', strtotime($dateFrom)) }}</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;" id="headerEndFor">End For: {{ date('d-M-y', strtotime($dateTo)) }}</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 120px;">Subtotal</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;">PPN (11%)</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 120px;">Total</th>
                             </tr>
                         </thead>
                         <tbody id="tableBody" class="divide-y divide-gray-100">
@@ -906,10 +906,10 @@
                         </tbody>
                         <tfoot class="bg-gradient-to-r from-blue-900 to-blue-700 sticky bottom-0 z-10">
                             <tr>
-                                <td colspan="9" class="px-2 py-2 text-right text-white font-bold text-xs">Grand Total:</td>
-                                <td class="px-2 py-2 text-right text-yellow-300 font-bold text-xs" id="footerSubtotal">0.00</td>
-                                <td class="px-2 py-2 text-right text-yellow-300 font-bold text-xs" id="footerPPN">0.00</td>
-                                <td class="px-2 py-2 text-right text-green-300 font-bold text-sm" id="footerTotal">0.00</td>
+                                <td colspan="9" class="px-2 py-2 text-center text-white font-bold text-xs">Grand Total:</td>
+                                <td class="px-2 py-2 text-center text-yellow-300 font-bold text-xs" id="footerSubtotal">0.00</td>
+                                <td class="px-2 py-2 text-center text-yellow-300 font-bold text-xs" id="footerPPN">0.00</td>
+                                <td class="px-2 py-2 text-center text-green-300 font-bold text-sm" id="footerTotal">0.00</td>
                             </tr>
                         </tfoot>
                     </table>
@@ -973,9 +973,9 @@
                     <span>Total OUT: <strong id="totalQtyOut">0.00</strong></span>
                 </div>
                 <div class="stock-card-buttons">
-                    <button onclick="confirmStockCard()" class="btn-card btn-ok">✓ OK</button>
-                    <button onclick="exportStockCard()" class="btn-card btn-excel">📊 To Excel</button>
-                    <button onclick="closeStockCardModal()" class="btn-card btn-close">✕ Close</button>
+                    <button onclick="confirmStockCard()" class="btn-card btn-ok"><svg class="w-3 h-3 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> OK</button>
+                    <button onclick="exportStockCard()" class="btn-card btn-excel"><svg class="w-3 h-3 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> To Excel</button>
+                    <button onclick="closeStockCardModal()" class="btn-card btn-close"><svg class="w-3 h-3 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Close</button>
                 </div>
             </div>
         </div>
@@ -1003,7 +1003,7 @@
                     >
                     <button onclick="searchPriceHistory()" class="btn-card btn-ok" style="width: 80px;">Find</button>
                     <button onclick="clearPriceHistorySearch()" class="btn-card" style="background: #64748b; color: white; width: 80px;">Clear</button>
-                    <button onclick="closePriceHistoryModal()" class="btn-card btn-close" style="width: 80px;">✕ Close</button>
+                    <button onclick="closePriceHistoryModal()" class="btn-card btn-close" style="width: 80px;"><svg class="w-3 h-3 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Close</button>
                 </div>
                 
                 <div class="price-history-body-wrapper">
@@ -1168,26 +1168,26 @@
                         <td style="text-align: center;">
                             <input type="checkbox" class="stock-checkbox" ${checked}>
                         </td>
-                        <td class="clickable-column" onclick="showStockCard('${stock.ItemCode}', '${stock.ItemName}')">
+                        <td class="clickable-column" style="text-align: center;" onclick="showStockCard('${stock.ItemCode}', '${stock.ItemName}')">
                             ${stock.ItemCode || ''}
                             <span class="info-icon">i</span>
                         </td>
-                        <td class="clickable-column" onclick="showStockCard('${stock.ItemCode}', '${stock.ItemName}')">
+                        <td class="clickable-column" style="text-align: center;" onclick="showStockCard('${stock.ItemCode}', '${stock.ItemName}')">
                             ${stock.ItemName || ''}
                             <span class="info-icon">i</span>
                         </td>
                         <td style="text-align: center;">${stock.Unit || 'PCS'}</td>
-                        <td>${stock.Category || '-'}</td>
-                        <td class="clickable-column" style="text-align: right;" onclick="showPriceHistory('${stock.ItemCode}', '${stock.ItemName}')">
+                        <td style="text-align: center;">${stock.Category || '-'}</td>
+                        <td class="clickable-column" style="text-align: center;" onclick="showPriceHistory('${stock.ItemCode}', '${stock.ItemName}')">
                             ${formatNumber(stock.BasePrice)}
                             <span class="info-icon">i</span>
                         </td>
-                        <td style="text-align: right;"></td>
-                        <td style="text-align: right; background-color: #e3f2fd;"></td>
-                        <td style="text-align: right; background-color: #e8f5e9;"></td>
-                        <td style="text-align: right;">${formatNumber(stock.Subtotal)}</td>
-                        <td style="text-align: right;">${formatNumber(stock.PPN)}</td>
-                        <td style="text-align: right; font-weight: 600;">${formatNumber(stock.Total)}</td>
+                        <td style="text-align: center;"></td>
+                        <td style="text-align: center; background-color: #e3f2fd;"></td>
+                        <td style="text-align: center; background-color: #e8f5e9;"></td>
+                        <td style="text-align: center;">${formatNumber(stock.Subtotal)}</td>
+                        <td style="text-align: center;">${formatNumber(stock.PPN)}</td>
+                        <td style="text-align: center; font-weight: 600;">${formatNumber(stock.Total)}</td>
                     </tr>
                 `;
             });
@@ -1366,13 +1366,13 @@
                         <td style="text-align: center;">
                             <input type="checkbox" class="stock-card-checkbox" data-index="${index}">
                         </td>
-                        <td>${item.DocNo || '-'}</td>
-                        <td>${item.DocDate ? formatDateOnly(item.DocDate) : '-'}</td>
-                        <td style="text-align: right;">${formatNumber(item.QtyIn)}</td>
-                        <td style="text-align: right;">${formatNumber(item.QtyOut)}</td>
-                        <td style="text-align: right; font-weight: 600;">${formatNumber(item.Balance)}</td>
-                        <td>${item.CutOffIn || '-'}</td>
-                        <td>${item.CutOffOut || '-'}</td>
+                        <td style="text-align: center;">${item.DocNo || '-'}</td>
+                        <td style="text-align: center;">${item.DocDate ? formatDateOnly(item.DocDate) : '-'}</td>
+                        <td style="text-align: center;">${formatNumber(item.QtyIn)}</td>
+                        <td style="text-align: center;">${formatNumber(item.QtyOut)}</td>
+                        <td style="text-align: center; font-weight: 600;">${formatNumber(item.Balance)}</td>
+                        <td style="text-align: center;">${item.CutOffIn || '-'}</td>
+                        <td style="text-align: center;">${item.CutOffOut || '-'}</td>
                     </tr>
                 `;
             });
@@ -1528,15 +1528,15 @@
             data.forEach((item, index) => {
                 html += `
                     <tr>
-                        <td>${item.DocNo || '-'}</td>
-                        <td>${item.TRX_Date ? formatDateOnly(item.TRX_Date) : '-'}</td>
-                        <td>${item.ItemCode || '-'}</td>
-                        <td>${item.ItemName || '-'}</td>
-                        <td style="text-align: right; font-weight: 600; color: #2563eb;">${formatNumber(item.ItemPrice)}</td>
-                        <td style="text-align: right;">${formatNumber(item.QtyPO)}</td>
-                        <td>${item.Uom || 'PCS'}</td>
-                        <td style="text-align: right; font-weight: 600;">${formatNumber(item.SubTotalFinal)}</td>
-                        <td>${item.Vendor || '-'}</td>
+                        <td style="text-align: center;">${item.DocNo || '-'}</td>
+                        <td style="text-align: center;">${item.TRX_Date ? formatDateOnly(item.TRX_Date) : '-'}</td>
+                        <td style="text-align: center;">${item.ItemCode || '-'}</td>
+                        <td style="text-align: center;">${item.ItemName || '-'}</td>
+                        <td style="text-align: center; font-weight: 600; color: #2563eb;">${formatNumber(item.ItemPrice)}</td>
+                        <td style="text-align: center;">${formatNumber(item.QtyPO)}</td>
+                        <td style="text-align: center;">${item.Uom || 'PCS'}</td>
+                        <td style="text-align: center; font-weight: 600;">${formatNumber(item.SubTotalFinal)}</td>
+                        <td style="text-align: center;">${item.Vendor || '-'}</td>
                     </tr>
                 `;
             });
