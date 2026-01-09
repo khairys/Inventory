@@ -5,28 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Material Monitoring Stock - WMS Pro</title>
     
-    <!-- Critical CSS to prevent FOUC -->
+    <!-- CSS untuk mencegah tampilan tanpa style -->
     <style>
-        /* Prevent flash of unstyled content */
+        /* Cegah tampilan tanpa style */
         body { margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
         .sidebar { min-width: 260px; }
         [class*="bg-gradient"] { background: #f5f7fa; }
     </style>
     
-    <!-- Preconnect to CDN for faster loading -->
+    <!-- Pra-koneksi ke CDN untuk loading lebih cepat -->
     <link rel="preconnect" href="https://cdn.tailwindcss.com">
     <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
     
-    <!-- Tailwind CSS - blocking for instant styling -->
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     
-    <!-- Local CSS -->
+    <!-- CSS Lokal -->
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
     <link rel="stylesheet" href="{{ asset('css/material-issued.css') }}">
     
     <style>
-        /* Modern Tailwind-based Loading Overlay */
+        /* Overlay Loading Modern dengan Tailwind */
         .loading-overlay {
             position: absolute;
             top: 0;
@@ -61,7 +61,7 @@
             display: block;
         }
         
-        /* Search Box Styles */
+        /* Style Kotak Pencarian */
         .search-box {
             display: flex;
             gap: 10px;
@@ -300,11 +300,11 @@
     <script>
         let currentData = [];
         
-        // Load data on page load
+        // Muat data saat halaman dimuat
         document.addEventListener('DOMContentLoaded', function() {
             console.log('Page loaded, initializing...');
             
-            // Test if elements exist
+            // Cek apakah elemen ada
             const deptSelect = document.getElementById('department');
             const dateFrom = document.getElementById('dateFrom');
             const dateTo = document.getElementById('dateTo');
@@ -312,10 +312,10 @@
             console.log('Department select found:', deptSelect);
             console.log('Department options count:', deptSelect ? deptSelect.options.length : 0);
             
-            // Load initial data
+            // Muat data awal
             loadStockData();
             
-            // Auto-reload when filters change
+            // Auto-reload saat filter berubah
             dateFrom.addEventListener('change', validateAndLoadData);
             dateTo.addEventListener('change', validateAndLoadData);
             deptSelect.addEventListener('change', loadStockData);
@@ -323,7 +323,7 @@
             console.log('Auto-reload event listeners registered');
         });
         
-        // Validate date range and load data
+        // Validasi rentang tanggal dan muat data
         function validateAndLoadData() {
             const dateFrom = document.getElementById('dateFrom').value;
             const dateTo = document.getElementById('dateTo').value;
@@ -334,7 +334,7 @@
                 
                 if (fromDate > toDate) {
                     alert('Error: "From Date" tidak boleh lebih besar dari "To Date"');
-                    // Reset dateTo to dateFrom
+                    // Reset dateTo ke dateFrom
                     document.getElementById('dateTo').value = dateFrom;
                     return;
                 }
@@ -343,7 +343,7 @@
             loadStockData();
         }
         
-        // Function to load stock data via AJAX
+        // Fungsi untuk muat data stok via AJAX
         function loadStockData() {
             const dateFrom = document.getElementById('dateFrom').value;
             const dateTo = document.getElementById('dateTo').value;
@@ -356,7 +356,7 @@
             document.getElementById('errorMessage').classList.remove('show');
             
             // Make AJAX request
-            fetch(`{{ route('material-stock.data') }}?date_from=${dateFrom}&date_to=${dateTo}&department=${department}`)
+            fetch(`{{ route('material.stock.data') }}?date_from=${dateFrom}&date_to=${dateTo}&department=${department}`)
                 .then(response => {
                     console.log('Response status:', response.status);
                     if (!response.ok) {
@@ -392,12 +392,12 @@
                     showError('Failed to load data: ' + error.message);
                 })
                 .finally(() => {
-                    // Hide loading overlay
+                    // Sembunyikan loading overlay
                     document.getElementById('loadingOverlay').classList.add('hidden');
                 });
         }
         
-        // Function to render table rows
+        // Fungsi untuk render baris tabel
         function renderTable(stocks) {
             const tbody = document.getElementById('tableBody');
             
@@ -441,14 +441,14 @@
             tbody.innerHTML = html;
         }
         
-        // Function to update totals in footer
+        // Fungsi untuk update total di footer
         function updateTotals(totals) {
             document.getElementById('footerSubtotal').textContent = formatNumber(totals.subtotal);
             document.getElementById('footerPPN').textContent = formatNumber(totals.ppn);
             document.getElementById('footerTotal').textContent = formatNumber(totals.total);
         }
         
-        // Function to update table headers with dynamic dates
+        // Fungsi untuk update header tabel dengan tanggal dinamis
         function updateHeaders(dateFrom, dateTo) {
             const formattedDateFrom = formatDate(dateFrom);
             const formattedDateTo = formatDate(dateTo);
@@ -456,7 +456,7 @@
             document.getElementById('headerEndFor').textContent = `End For: ${formattedDateTo}`;
         }
         
-        // Format number with 2 decimals
+        // Format angka dengan 2 desimal
         function formatNumber(num) {
             return parseFloat(num || 0).toLocaleString('en-US', {
                 minimumFractionDigits: 2,
@@ -464,7 +464,7 @@
             });
         }
         
-        // Format date to dd-MMM-yy
+        // Format tanggal ke dd-MMM-yy
         function formatDate(dateString) {
             const date = new Date(dateString);
             const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -474,7 +474,7 @@
             return `${day}-${month}-${year}`;
         }
         
-        // Show error message
+        // Tampilkan pesan error
         function showError(message) {
             document.getElementById('errorText').textContent = message;
             document.getElementById('errorMessage').classList.add('show');
@@ -487,7 +487,7 @@
             `;
         }
         
-        // Apply filter - reload data with new parameters
+        // Terapkan filter - muat ulang data dengan parameter baru
         function applyFilter() {
             const dateFrom = document.getElementById('dateFrom').value;
             const dateTo = document.getElementById('dateTo').value;
@@ -537,11 +537,11 @@
                 search: searchInput
             });
             
-            // Redirect to export endpoint
-            window.location.href = `/material-stock/export?${params.toString()}`;
+            // Redirect ke endpoint export
+            window.location.href = `/material/stock/export?${params.toString()}`;
         }
         
-        // Toggle price column visibility
+        // Toggle visibilitas kolom harga
         document.getElementById('priceCheckbox')?.addEventListener('change', function() {
             const priceColumns = document.querySelectorAll('table th:nth-child(6), table td:nth-child(6)');
             priceColumns.forEach(col => {

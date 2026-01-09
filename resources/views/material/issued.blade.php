@@ -5,22 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Material Issued - WMS Pro</title>
     
-    <!-- Critical CSS to prevent FOUC -->
+    <!-- CSS untuk mencegah tampilan tanpa style -->
     <style>
-        /* Prevent flash of unstyled content */
+        /* Cegah tampilan tanpa style */
         body { margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
         .sidebar { min-width: 260px; }
         [class*="bg-gradient"] { background: #f5f7fa; }
     </style>
     
-    <!-- Preconnect to CDN for faster loading -->
+    <!-- Pra-koneksi ke CDN untuk loading lebih cepat -->
     <link rel="preconnect" href="https://cdn.tailwindcss.com">
     <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
     
-    <!-- Tailwind CSS - blocking for instant styling -->
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     
-    <!-- Global CSS for shared components -->
+    <!-- CSS Global untuk komponen bersama -->
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
     
     <style>
@@ -29,7 +29,7 @@
         .scrollbar-thin::-webkit-scrollbar-thumb { background: #888; border-radius: 3px; }
         .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #555; }
         
-        /* Item Table Buttons */
+        /* Tombol Tabel Item */
         .btn-icon-table {
             padding: 6px 10px;
             border: 1px solid #e5e7eb;
@@ -48,7 +48,7 @@
             border-color: #fca5a5;
         }
         
-        /* Table Input */
+        /* Input Tabel */
         .table-input {
             padding: 6px 8px;
             border: 1px solid #e5e7eb;
@@ -61,7 +61,7 @@
             border-color: #3b82f6;
         }
         
-        /* Note Item */
+        /* Item Catatan */
         .note-item {
             padding: 12px;
             background: #f9fafb;
@@ -80,7 +80,7 @@
             border-left-color: #059669;
         }
         
-        /* Modal Overlay for body */
+        /* Overlay Modal untuk body */
         body.modal-open {
             overflow: hidden;
         }
@@ -91,10 +91,10 @@
         
         @include('components.sidebar')
 
-        <!-- Main Content -->
+        <!-- Konten Utama -->
         <main class="flex-1 flex flex-col gap-3 sm:gap-4 overflow-hidden">
             
-            <!-- Header -->
+            <!-- Bagian Header -->
             <header class="bg-white rounded-2xl border border-gray-200 px-4 sm:px-6 py-3.5 shadow-lg flex-shrink-0">
                 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
                     <div>
@@ -109,12 +109,12 @@
                 </div>
             </header>
 
-            <!-- Main Table Section -->
+            <!-- Bagian Tabel Utama -->
             <section id="view-list" class="bg-white rounded-2xl border border-gray-200 shadow-lg flex-1 flex flex-col overflow-hidden">
                 <!-- Toolbar - Single Row -->
                 <div class="border-b border-gray-200 p-3 sm:p-4 bg-gray-50 flex-shrink-0">
                     <div class="flex flex-col xl:flex-row gap-3">
-                        <!-- Action Buttons - Left Side -->
+                        <!-- Tombol Aksi - Sisi Kiri -->
                         <div class="flex flex-wrap gap-2">
                             <button class="px-3 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-xs sm:text-sm font-medium text-gray-700 transition-colors flex items-center gap-1 whitespace-nowrap" onclick="location.reload()">
                                 <span>↻</span> Refresh
@@ -131,12 +131,12 @@
                             <button class="px-3 py-2 bg-white border border-gray-300 rounded-lg text-xs sm:text-sm font-medium text-gray-400 cursor-not-allowed flex items-center gap-1 whitespace-nowrap" disabled>
                                 <span>✕</span> Cancel
                             </button>
-                            <a href="{{ route('material-issued.export', ['search' => $search ?? '', 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" class="px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-xs sm:text-sm font-medium transition-colors flex items-center gap-1 whitespace-nowrap">
+                            <a href="{{ route('material.issued.export', ['search' => $search ?? '', 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" class="px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-xs sm:text-sm font-medium transition-colors flex items-center gap-1 whitespace-nowrap">
                                 <span>📊</span> To Excel
                             </a>
                         </div>
 
-                        <!-- Filters - Right Side -->
+                        <!-- Filter - Sisi Kanan -->
                         <div class="flex flex-wrap gap-2 xl:ml-auto">
                             <input type="text" id="searchInput" placeholder="Search Doc No..." value="{{ $search ?? '' }}" class="w-full sm:w-48 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                             <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors whitespace-nowrap" onclick="doSearch()">Find</button>
@@ -154,7 +154,7 @@
                     </div>
                 @endif
 
-                <!-- Table Container -->
+                <!-- Wadah Tabel -->
                 <div class="flex-1 overflow-auto scrollbar-thin">
                     <table class="w-full text-xs sm:text-sm">
                         <thead class="bg-gray-100 sticky top-0 border-b border-gray-200">
@@ -224,13 +224,13 @@
                     </table>
                 </div>
 
-                <!-- Footer -->
+                <!-- Bagian Footer -->
                 <div class="border-t border-gray-200 px-4 py-3 bg-gray-50 flex-shrink-0">
                     <span class="text-sm text-gray-600">Showing {{ count($documents ?? []) }} entries</span>
                 </div>
             </section>
 
-            <!-- DETAIL VIEW -->
+            <!-- TAMPILAN DETAIL -->
             <section id="view-detail" class="bg-white rounded-2xl border border-gray-200 shadow-lg flex-1 flex flex-col overflow-hidden" style="display: none;">
                 <!-- Toolbar -->
                 <div class="border-b border-gray-200 p-3 sm:p-4 bg-gray-50 flex-shrink-0">
@@ -250,14 +250,14 @@
                     </div>
                 </div>
 
-                <!-- Status Badge -->
+                <!-- Badge Status -->
                 <div class="px-4 py-2 bg-gray-50 border-b border-gray-200 flex-shrink-0">
                     <span id="statusBadge" class="inline-block px-3 py-1.5 bg-green-100 text-green-700 border border-green-300 rounded-lg text-sm font-semibold">Status: Open Data</span>
                 </div>
 
-                <!-- Form Content -->
+                <!-- Konten Form -->
                 <div class="flex-1 overflow-y-auto scrollbar-thin p-4">
-                    <!-- Form Fields -->
+                    <!-- Field Form -->
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Doc No:</label>
@@ -341,7 +341,7 @@
                         </div>
                     </div>
 
-                    <!-- Remarks Section -->
+                    <!-- Bagian Catatan -->
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-sm font-semibold text-gray-700 mb-2">Remark:</label>
@@ -367,7 +367,7 @@
         </main>
     </div>
 
-    <!-- Modal Popup Vehicle Lookup -->
+    <!-- Modal Pencarian Kendaraan -->
     <div id="vehicleModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
             <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-2xl">
@@ -408,7 +408,7 @@
         </div>
     </div>
 
-    <!-- Modal Popup Driver Lookup -->
+    <!-- Modal Pencarian Driver -->
     <div id="driverModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
             <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-2xl">
@@ -449,7 +449,7 @@
         </div>
     </div>
 
-    <!-- Modal Popup Item Selection -->
+    <!-- Modal Pemilihan Item -->
     <div id="itemModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] flex flex-col">
             <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-2xl">
@@ -502,7 +502,7 @@
         </div>
     </div>
 
-    <!-- Modal Popup Customer Lookup -->
+    <!-- Modal Pencarian Customer -->
     <div id="customerModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
             <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-2xl">
@@ -545,7 +545,7 @@
         </div>
     </div>
 
-    <!-- Custom Alert/Confirm Modal -->
+    <!-- Modal Alert/Konfirmasi Kustom -->
     <div id="customAlert" class="fixed inset-0 bg-black bg-opacity-50 z-[9999] flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
             <div class="px-6 py-4 bg-gradient-to-r from-purple-600 to-purple-700 border-b border-purple-800">
@@ -562,7 +562,7 @@
     </div>
 
     <script>
-        // Custom Alert & Confirm System
+        // Sistem Alert & Konfirmasi Kustom
         let alertCallback = null;
 
         function customAlert(message, title = '⚠️ Alert') {
@@ -602,7 +602,7 @@
             }
         }
 
-        // Filter by Date
+        // Filter berdasarkan tanggal
         function filterByDate() {
             const dateFrom = document.getElementById('dateFrom').value;
             const dateTo = document.getElementById('dateTo').value;
@@ -613,20 +613,20 @@
             if (dateTo) params.append('date_to', dateTo);
             if (search) params.append('search', search);
             
-            window.location.href = '{{ route("material-issued") }}?' + params.toString();
+            window.location.href = '{{ route("material.issued.index") }}?' + params.toString();
         }
 
-        // Do Search
+        // Lakukan pencarian
         function doSearch() {
             filterByDate();
         }
 
-        // Load Departments for dropdown
+        // Muat data departemen untuk dropdown
         async function loadDepartments() {
             console.log('🔄 loadDepartments() started');
             try {
-                console.log('📡 Fetching from /material-issued/departments...');
-                const response = await fetch('/material-issued/departments');
+                console.log('📡 Fetching from /material/issued/departments...');
+                const response = await fetch('/material/issued/departments');
                 console.log('📡 Response status:', response.status, response.statusText);
                 
                 if (!response.ok) {
@@ -650,15 +650,15 @@
                         return;
                     }
                     
-                    // Clear existing options except first one
+                    // Hapus opsi yang ada kecuali yang pertama
                     toDeptSelect.innerHTML = '<option value="">- Pilih Dept -</option>';
                     fromDeptSelect.innerHTML = '<option value="">- Pilih Dept -</option>';
                     console.log('🧹 Cleared existing options');
                     
-                    // Add all departments
+                    // Tambahkan semua departemen
                     let count = 0;
                     result.departments.forEach(dept => {
-                        // Backend now returns: { Id, Department, Initial } from V_HR_mOrganization
+                        // Backend mengembalikan: { Id, Department, Initial } dari V_HR_mOrganization
                         const optionTo = document.createElement('option');
                         optionTo.value = dept.Id;
                         optionTo.textContent = `${dept.Department}${dept.Initial ? ' (' + dept.Initial + ')' : ''}`;
@@ -688,9 +688,9 @@
         // so dropdown elements don't exist in DOM yet
         // window.addEventListener('DOMContentLoaded', function() {
         //     loadDepartments();
-        // });
+        // });  
 
-        // Track form changes
+        // Lacak perubahan form
         let formChanged = false;
         let originalFormData = {};
 
@@ -721,7 +721,7 @@
             formChanged = true;
         }
 
-        // Handle Back Button
+        // Handler tombol Kembali
         async function handleBack() {
             if (checkFormChanged() || formChanged) {
                 const confirmed = await customConfirm(
@@ -736,14 +736,14 @@
             }
         }
 
-        // Handle Save Button
+        // Handler tombol Simpan
         async function handleSave() {
             const confirmed = await customConfirm(
                 'Do you want to <strong>save all changes</strong>?',
                 '💾 Save Confirmation'
             );
             if (confirmed) {
-                // Simulate save process
+                // Simulasi proses simpan
                 await customAlert(
                     'Data saved <strong>successfully</strong>! ✅',
                     '✅ Success'
@@ -753,14 +753,14 @@
             }
         }
 
-        // Handle Cancel Button
+        // Handler tombol Batal
         async function handleCancel() {
             const confirmed = await customConfirm(
                 '<strong>Cancel all changes</strong> and reset form?<br><span style="font-size: 0.9rem; opacity: 0.8;">This action cannot be undone.</span>',
                 '❌ Cancel Changes'
             );
             if (confirmed) {
-                // Reset form to original data
+                // Reset form ke data asli
                 document.getElementById('shipToInput').value = originalFormData.shipTo;
                 document.getElementById('vehicleInput').value = originalFormData.vehicle;
                 document.getElementById('driverInput').value = originalFormData.driver;
@@ -774,56 +774,56 @@
         }
 
         // Navigasi List <-> Detail
-        let currentMode = 'view'; // Track current mode: 'new' or 'view'
+        let currentMode = 'view'; // Lacak mode saat ini: 'new' atau 'view'
         let currentDocNo = null;
 
         async function openDetail(docNo) {
             document.getElementById('view-list').style.display = 'none';
             document.getElementById('view-detail').style.display = 'flex';
             
-            // Load departments AFTER detail view is visible
+            // Muat departemen SETELAH detail view terlihat
             console.log('Loading departments...');
             await loadDepartments();
             console.log('Departments loaded, proceeding...');
             
-            // If no docNo provided, it's NEW mode
+            // Jika tidak ada docNo, mode NEW
             if (!docNo) {
                 currentMode = 'new';
                 currentDocNo = null;
                 clearFormData();
                 setNewMode();
             } else {
-                // VIEW mode - load existing data
+                // Mode VIEW - muat data yang ada
                 currentMode = 'view';
                 currentDocNo = docNo;
                 setViewMode();
                 
-                // Load data from server
+                // Muat data dari server
                 await loadDocumentData(docNo);
             }
             
-            // Capture initial form state
+            // Simpan status form awal
             setTimeout(() => captureFormData(), 100);
         }
 
         async function loadDocumentData(docNo) {
             try {
-                const response = await fetch(`/material-issued/${docNo}`);
+                const response = await fetch(`/material/issued/${docNo}`);
                 const result = await response.json();
                 
                 if (result.success) {
                     const doc = result.document;
                     const items = result.items || [];
                     
-                    // Populate header fields
+                    // Isi field header
                     document.getElementById('docNoInput').value = doc.DocNo || '';
                     document.getElementById('docDateInput').value = doc.TRX_Date ? doc.TRX_Date.split('T')[0] : '';
                     
-                    // Set From Dept
+                    // Set Dept Asal
                     const fromDeptSelect = document.getElementById('fromDeptSelect');
                     const fromDeptValue = doc.DeptFrom || '';
                     
-                    // Try to find exact match
+                    // Coba cari yang cocok persis
                     let foundFrom = false;
                     for (let i = 0; i < fromDeptSelect.options.length; i++) {
                         if (fromDeptSelect.options[i].value === fromDeptValue) {
@@ -834,16 +834,16 @@
                     }
                     
                     if (!foundFrom && fromDeptValue) {
-                        // Add as new option if not found
+                        // Tambahkan sebagai opsi baru jika tidak ditemukan
                         const newOption = new Option(fromDeptValue, fromDeptValue, true, true);
                         fromDeptSelect.add(newOption);
                     }
                     
-                    // Set To Dept - enable for editing
+                    // Set Dept Tujuan - aktifkan untuk edit
                     const toDeptSelect = document.getElementById('toDeptSelect');
                     const toDeptValue = doc.DeptTo || '';
                     
-                    // Try to find exact match
+                    // Coba cari yang cocok persis
                     let foundTo = false;
                     for (let i = 0; i < toDeptSelect.options.length; i++) {
                         if (toDeptSelect.options[i].value === toDeptValue) {
@@ -854,29 +854,29 @@
                     }
                     
                     if (!foundTo && toDeptValue) {
-                        // Add as new option if not found
+                        // Tambahkan sebagai opsi baru jika tidak ditemukan
                         const newOption = new Option(toDeptValue, toDeptValue, true, true);
                         toDeptSelect.add(newOption);
                     }
                     
-                    toDeptSelect.disabled = false; // Allow editing To Dept
+                    toDeptSelect.disabled = false; // Izinkan edit Dept Tujuan
                     
-                    // Set other fields - all editable
+                    // Set field lainnya - semua bisa diedit
                     document.getElementById('shipToInput').value = doc.ShipTo || '';
                     document.getElementById('shipToInput').disabled = false;
                     document.getElementById('vehicleInput').value = doc.VehicleNo || '';
                     document.getElementById('vehicleInput').disabled = false;
-                    // Handle driver - check multiple possible field names
+                    // Tangani driver - cek berbagai nama field yang mungkin
                     const driverValue = doc.DriverName || doc.Driver || doc.DriverExpedition || '';
                     document.getElementById('driverInput').value = driverValue;
                     document.getElementById('driverInput').disabled = false;
                     
-                    // Enable lookup buttons
+                    // Aktifkan tombol lookup
                     document.getElementById('btnShipTo').disabled = false;
                     document.getElementById('btnVehicle').disabled = false;
                     document.getElementById('btnDriver').disabled = false;
                     
-                    // Set status badge
+                    // Set badge status
                     const statusBadge = document.getElementById('statusBadge');
                     if (doc.DataStatus === 'Open Data') {
                         statusBadge.className = 'inline-block px-3 py-1.5 bg-green-100 text-green-700 border border-green-300 rounded-lg text-sm font-semibold whitespace-nowrap';
@@ -889,7 +889,7 @@
                         statusBadge.textContent = 'Status: ' + (doc.DataStatus || 'Unknown');
                     }
                     
-                    // Clear and populate items table
+                    // Bersihkan dan isi tabel item
                     const tbody = document.getElementById('itemTableBody');
                     tbody.innerHTML = '';
                     
@@ -910,7 +910,7 @@
                             `;
                         });
                     } else {
-                        // Add empty row if no items
+                        // Tambah baris kosong jika tidak ada item
                         const newRow = tbody.insertRow();
                         newRow.innerHTML = `
                             <td><button class="btn-icon-table" onclick="addNewRow(this)" title="Add Row">📋</button></td>
@@ -926,7 +926,7 @@
                         `;
                     }
                     
-                    // Load remarks if any
+                    // Muat catatan jika ada
                     const notesItems = document.getElementById('notesItems');
                     notesItems.innerHTML = '';
                     if (doc.Remarks) {
@@ -962,7 +962,7 @@
 
         // Mode Baru: Buka kunci input agar bisa dipilih
         function setNewMode() {
-            // Enable fields for new document
+            // Aktifkan field untuk dokumen baru
             document.getElementById('docNoInput').disabled = false;
             document.getElementById('docDateInput').disabled = false;
         
@@ -976,7 +976,7 @@
             document.getElementById('fromDeptSelect').disabled = false;
             document.getElementById('toDeptSelect').disabled = false;
         
-            // Enable Ship To, Vehicle, Driver inputs
+            // Aktifkan input Ship To, Vehicle, Driver
             document.getElementById('shipToInput').disabled = false;
             document.getElementById('vehicleInput').disabled = false;
             document.getElementById('driverInput').disabled = false;
@@ -985,7 +985,7 @@
             document.getElementById('statusBadge').className = 'badge warning-pill';
             document.getElementById('statusBadge').textContent = 'Status: New Document';
         
-            // Enable buttons lookup
+            // Aktifkan tombol lookup
             document.getElementById('btnShipTo').disabled = false;
             document.getElementById('btnVehicle').disabled = false;
             document.getElementById('btnDriver').disabled = false;
@@ -993,7 +993,7 @@
 
         // Mode View: Kunci input agar tidak bisa diedit
         function setViewMode() {
-            // Disable fields for viewing existing document
+            // Non-aktifkan field untuk view dokumen yang ada
             document.getElementById('docNoInput').disabled = true;
             document.getElementById('docDateInput').disabled = true;
 
@@ -1003,7 +1003,7 @@
             document.getElementById('fromDeptSelect').disabled = true;
             document.getElementById('toDeptSelect').disabled = true;
         
-            // Buttons remain enabled for lookup but fields are readonly
+            // Tombol tetap aktif untuk lookup tapi field readonly
             document.getElementById('btnShipTo').disabled = false; 
             document.getElementById('btnVehicle').disabled = false;
             document.getElementById('btnDriver').disabled = false;
@@ -1018,7 +1018,7 @@
             document.getElementById('driverInput').value = '';
             document.getElementById('remarkTextarea').value = '';
         
-            // Reset selects to first option (Placeholder "- Pilih Dept -")
+            // Reset select ke opsi pertama (Placeholder "- Pilih Dept -")
             document.getElementById('fromDeptSelect').selectedIndex = 0;
             document.getElementById('toDeptSelect').selectedIndex = 0;
         
@@ -1029,7 +1029,7 @@
             notesItems.innerHTML = '<p style="color: rgba(0,0,0,0.5); font-style: italic; font-size: 0.9rem;">No notes yet. Press Enter to add from Remark.</p>';
         }
 
-        // Handle Enter key on Remark textarea
+        // Tangani tombol Enter pada textarea Remark
         function handleRemarkEnter(event) {
             if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault();
@@ -1037,7 +1037,7 @@
             }
         }
 
-        // Add note from remark textarea
+        // Tambah catatan dari textarea remark
         function addRemarkNote() {
             const textarea = document.getElementById('remarkTextarea');
             const noteText = textarea.value.trim();
@@ -1109,7 +1109,7 @@
 
         async function loadShipToData(search = '') {
             try {
-                const url = '/material-issued/shipto' + (search ? '?search=' + encodeURIComponent(search) : '');
+                const url = '/material/issued/shipto' + (search ? '?search=' + encodeURIComponent(search) : '');
                 const response = await fetch(url);
                 const result = await response.json();
                 
@@ -1221,7 +1221,7 @@
 
         async function loadVehicleData(search = '') {
             try {
-                const url = '/material-issued/vehicles' + (search ? '?search=' + encodeURIComponent(search) : '');
+                const url = '/material/issued/vehicles' + (search ? '?search=' + encodeURIComponent(search) : '');
                 const response = await fetch(url);
                 const result = await response.json();
                 
@@ -1308,7 +1308,7 @@
 
         async function loadDriverData(search = '') {
             try {
-                const url = '/material-issued/drivers' + (search ? '?search=' + encodeURIComponent(search) : '');
+                const url = '/material/issued/drivers' + (search ? '?search=' + encodeURIComponent(search) : '');
                 const response = await fetch(url);
                 const result = await response.json();
                 
@@ -1584,7 +1584,7 @@
                 if (loadingDiv) {
                     console.log('📡 Fetching detail items from API...');
                     try {
-                        const url = `/material-issued/detail-items/${trxUid}`;
+                        const url = `/material/issued/detail-items/${trxUid}`;
                         console.log('🌐 URL:', url);
                         
                         const response = await fetch(url);

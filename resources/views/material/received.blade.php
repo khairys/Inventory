@@ -6,22 +6,22 @@
     <title>Material Received - WMS Pro</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     
-    <!-- Critical CSS to prevent FOUC -->
+    <!-- CSS untuk mencegah tampilan tanpa style -->
     <style>
-        /* Prevent flash of unstyled content */
+        /* Cegah tampilan tanpa style */
         body { margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
         .sidebar { min-width: 260px; }
         [class*="bg-gradient"] { background: #f5f7fa; }
     </style>
     
-    <!-- Preconnect to CDN for faster loading -->
+    <!-- Pra-koneksi ke CDN untuk loading lebih cepat -->
     <link rel="preconnect" href="https://cdn.tailwindcss.com">
     <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
     
-    <!-- Tailwind CSS - blocking for instant styling -->
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     
-    <!-- Local CSS -->
+    <!-- CSS Lokal -->
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
 </head>
@@ -33,7 +33,7 @@
 
         <main class="flex-1 flex flex-col gap-3 sm:gap-4 overflow-hidden">
             
-            <!-- Header -->
+            <!-- Bagian Header -->
             <header class="bg-white rounded-2xl border border-gray-200 px-4 sm:px-6 py-3.5 shadow-lg flex-shrink-0">
                 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
                     <div>
@@ -50,13 +50,13 @@
 
             <div class="flex flex-col gap-3 sm:gap-4">
                 
-                <!-- Filter & Search Section -->
+                <!-- Bagian Filter & Pencarian -->
                 <section class="bg-white rounded-2xl border border-gray-200 shadow-lg">
                     <div class="border-b border-gray-200 px-4 sm:px-6 py-3 bg-gray-50">
                         <h4 class="text-base font-semibold text-gray-800">Filter & Search</h4>
                     </div>
                     <div class="p-4 sm:p-6">
-                        <form method="GET" action="{{ route('material-received') }}" class="flex flex-col gap-4">
+                        <form method="GET" action="{{ route('material.received.index') }}" class="flex flex-col gap-4">
                             <div class="flex flex-col lg:flex-row gap-3">
                                 <div class="flex-1">
                                     <label class="block text-sm font-medium text-gray-700 mb-2">Search Doc No / Ref</label>
@@ -81,7 +81,7 @@
                                     </svg>
                                     Find
                                 </button>
-                                <a href="{{ route('material-received.export', ['search' => $search, 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" 
+                                <a href="{{ route('material.received.export', ['search' => $search, 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" 
                                    class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm font-medium transition-colors shadow-md hover:shadow-lg flex items-center gap-2">
                                     <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
                                         <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
@@ -94,7 +94,7 @@
                     </div>
                 </section>
 
-                <!-- Data Table Section -->
+                <!-- Bagian Tabel Data -->
                 <section class="bg-white rounded-2xl border border-gray-200 shadow-lg flex-1 flex flex-col overflow-hidden">
                     <div class="border-b border-gray-200 px-4 sm:px-6 py-3 bg-gray-50 flex items-center justify-between">
                         <h4 class="text-base font-semibold text-gray-800">Item Received List</h4>
@@ -293,7 +293,7 @@
             const container = document.querySelector(`#detail-${trxUid} .detail-container`);
             
             try {
-                const response = await fetch(`/material-received/details/${trxUid}`, {
+                const response = await fetch(`/material/received/details/${trxUid}`, {
                     headers: {
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                         'Accept': 'application/json'

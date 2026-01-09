@@ -1,0 +1,275 @@
+<?php
+
+namespace App\Http\Controllers\Material;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Session;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Style\{Border, Fill, Alignment};
+
+/**
+ * Material Issued Controller
+ * Halaman transaksi keluar barang (RMOUT)
+ */
+class IssuedController extends Controller
+{
+    public function index(Request $request)
+    {
+        $user = Session::get('user');
+        $dateFrom = $request->input('date_from', date('Y-m-01'));
+        $dateTo = $request->input('date_to', date('Y-m-d'));
+        $search = $request->input('search', '');
+        $deptId = $user['DeptId'] ?? 0;
+        
+        try {
+            $documents = collect(DB::select("EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?", [
+                1, 0, 'SKI', $dateFrom, $dateTo, 0, $deptId
+            ]));
+
+            if (!empty($search)) {
+                $documents = $documents->filter(fn($item) => 
+                    stripos($item->DocNo ?? '', $search) !== false || 
+                    stripos($item->ReffNo ?? '', $search) !== false
+                );
+            }
+            
+            return view('material.issued', compact('user', 'documents', 'dateFrom', 'dateTo', 'search'));
+        } catch (\Exception $e) {
+            return view('material.issued', [
+                'user' => $user,
+                'documents' => [],
+                'dateFrom' => $dateFrom,
+                'dateTo' => $dateTo,
+                'search' => $search,
+                'error' => $e->getMessage()
+            ]);
+        }
+    }
+
+    public function show($docNo)
+    {
+        $user = Session::get('user');
+        $deptId = $user['DeptId'] ?? 0;
+        
+        try {
+            $documents = collect(DB::select("EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?", [
+                1, 0, 'SKI', date('Y-01-01'), date('Y-12-31'), 0, $deptId
+            ]));
+            
+            $document = $documents->firstWhere('DocNo', $docNo);
+            
+            if (!$document) {
+                return response()->json(['success' => false, 'message' => 'Document not found'], 404);
+            }
+            
+            $items = collect(DB::select("EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?", [
+                0, 0, 'SKI', date('Y-01-01'), date('Y-12-31'), 0, $deptId
+            ]));
+            
+            $detailItems = $items->where('TRX_UID', $document->TRX_UID)->values();
+            
+            return response()->json([
+                'success' => true,
+                'document' => $document,
+                'items' => $detailItems
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    public function getDepartments()
+    {
+        try {
+            $departments = DB::select(
+                "SELECT Id, Department, Initial FROM V_HR_mOrganization 
+                 WHERE Department IS NOT NULL ORDER BY Department"
+            );
+            
+            return response()->json(['success' => true, 'departments' => $departments]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    public function getShipTo(Request $request)
+    {
+        try {
+            $search = $request->input('search', '');
+            $businessPartners = collect(DB::select("EXEC SP_Gridutama_BP ?", [1]))
+                ->filter(fn($bp) => $bp->Active == 1 && (
+                    empty($search) || 
+                    stripos($bp->Name, $search) !== false || 
+                    stripos($bp->BP_Code, $search) !== false
+                ))->values();
+            
+            return response()->json(['success' => true, 'data' => $businessPartners]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    public function getVehicles(Request $request)
+    {
+        try {
+            $search = $request->input('search', '');
+            $query = "SELECT DISTINCT VehicleNo FROM INV_sDET_ScanHistory 
+                      WHERE VehicleNo IS NOT NULL AND VehicleNo <> ''";
+            
+            $vehicles = empty($search) 
+                ? DB::select($query . " ORDER BY VehicleNo")
+                : DB::select($query . " AND VehicleNo LIKE ?", ['%' . $search . '%']);
+            
+            return response()->json(['success' => true, 'data' => $vehicles]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    public function getDrivers(Request $request)
+    {
+        try {
+            $search = $request->input('search', '');
+            $query = "SELECT Id as EmployeeNo, DriverName as FullName FROM V_HR_Driver";
+            
+            $drivers = empty($search)
+                ? DB::select($query . " ORDER BY DriverName")
+                : DB::select($query . " WHERE DriverName LIKE ? ORDER BY DriverName", ['%' . $search . '%']);
+            
+            return response()->json(['success' => true, 'data' => $drivers]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    public function searchStock(Request $request)
+    {
+        try {
+            $items = DB::select("EXEC SP_Cari_StockRM ?, ?, ?, ?", [
+                $request->input('search', ''),
+                $request->input('dept_id', 0),
+                $request->input('location', 'SKI'),
+                $request->input('series', 273)
+            ]);
+            
+            return response()->json(['success' => true, 'items' => $items]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    public function generateDocNo(Request $request)
+    {
+        try {
+            $docInfo = DB::selectOne("EXEC SP_ZDocNumbering ?, ?", [
+                $request->input('date', date('Y-m-d')),
+                $request->input('series', 273)
+            ]);
+            
+            if (!$docInfo) {
+                return response()->json(['success' => false, 'message' => 'Failed to generate document number'], 500);
+            }
+            
+            return response()->json([
+                'success' => true,
+                'docNo' => $docInfo->DocNo,
+                'docNum' => $docInfo->DocNum,
+                'uniqueId' => $docInfo->NoUnik
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    public function getDetailItems($trxUid)
+    {
+        $user = Session::get('user');
+        $deptId = $user['DeptId'] ?? 0;
+        
+        try {
+            $items = collect(DB::select("EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?", [
+                0, 0, 'SKI', date('Y-01-01'), date('Y-12-31'), 0, $deptId
+            ]));
+            
+            $detailItems = $items->where('TRX_UID', $trxUid)->values();
+            
+            return response()->json(['success' => true, 'items' => $detailItems]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    public function export(Request $request)
+    {
+        $user = Session::get('user');
+        $dateFrom = $request->input('date_from', date('Y-m-01'));
+        $dateTo = $request->input('date_to', date('Y-m-d'));
+        $search = $request->input('search', '');
+        $deptId = $user['DeptId'] ?? 0;
+        
+        try {
+            $documents = collect(DB::select("EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?", [
+                1, 0, 'SKI', $dateFrom, $dateTo, 0, $deptId
+            ]));
+
+            if (!empty($search)) {
+                $documents = $documents->filter(fn($item) => 
+                    stripos($item->DocNo ?? '', $search) !== false || 
+                    stripos($item->ReffNo ?? '', $search) !== false
+                );
+            }
+
+            $spreadsheet = new Spreadsheet();
+            $sheet = $spreadsheet->getActiveSheet();
+            $spreadsheet->getProperties()
+                ->setCreator("IMAP Inventory")
+                ->setTitle("Material Issued Report");
+
+            $headers = ['Date', 'Doc Series', 'Doc No', 'Reff No', 'Dept From', 'Dept To', 'Vehicle', 'Driver', 'Ship To', 'Location', 'Remark', 'Status'];
+            foreach ($headers as $col => $header) {
+                $sheet->setCellValue(chr(65 + $col) . '1', $header);
+            }
+
+            $sheet->getStyle('A1:L1')->applyFromArray([
+                'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+                'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '4472C4']],
+                'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
+                'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN]]
+            ]);
+
+            $row = 2;
+            foreach ($documents as $item) {
+                $sheet->setCellValue('A' . $row, date('d/m/Y', strtotime($item->TRX_Date)));
+                $sheet->setCellValue('B' . $row, $item->DocSeriesName ?? 'N/A');
+                $sheet->setCellValue('C' . $row, $item->DocNo);
+                $sheet->setCellValue('D' . $row, $item->ReffNo ?? '');
+                $sheet->setCellValue('E' . $row, $item->DeptFrom ?? '');
+                $sheet->setCellValue('F' . $row, $item->DeptTo ?? '');
+                $sheet->setCellValue('G' . $row, $item->VehicleNo ?? '');
+                $sheet->setCellValue('H' . $row, $item->DriverName ?? '');
+                $sheet->setCellValue('I' . $row, $item->ShipTo ?? '');
+                $sheet->setCellValue('J' . $row, $item->Location ?? '');
+                $sheet->setCellValue('K' . $row, $item->Remarks ?? '');
+                $sheet->setCellValue('L' . $row, $item->DataStatus ?? '');
+                $row++;
+            }
+
+            foreach (range('A', 'L') as $col) {
+                $sheet->getColumnDimension($col)->setAutoSize(true);
+            }
+
+            $writer = new Xlsx($spreadsheet);
+            header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            header('Content-Disposition: attachment;filename="Material_Issued_' . date('Ymd_His') . '.xlsx"');
+            header('Cache-Control: max-age=0');
+            
+            $writer->save('php://output');
+            exit;
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+}

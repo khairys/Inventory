@@ -1,4 +1,4 @@
-{{-- Sidebar Component - Tailwind CSS Version (Matching Original Dashboard CSS) --}}
+{{-- Komponen Sidebar --}}
 <nav class="w-64 flex-shrink-0 flex flex-col px-6 py-7 rounded-2xl shadow-xl" style="background: linear-gradient(180deg, #2d3748 0%, #1a202c 100%);">
     <div class="mb-9 pb-5" style="border-bottom: 1px solid rgba(255,255,255,0.1);">
         <h2 class="text-[1.75rem] font-bold text-white m-0">
@@ -13,20 +13,20 @@
             </a>
         </li>
         <li>
-            <a href="{{ route('material-received') }}" 
-               class="block px-4 py-3.5 rounded-lg text-[0.95rem] font-medium transition-all duration-300 no-underline {{ Request::routeIs('material-received') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-blue-500/15 hover:text-white' }}">
+            <a href="{{ route('material.received.index') }}" 
+               class="block px-4 py-3.5 rounded-lg text-[0.95rem] font-medium transition-all duration-300 no-underline {{ Request::routeIs('material.received.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-blue-500/15 hover:text-white' }}">
                 Material Received
             </a>
         </li>
         <li>
-            <a href="{{ route('material-issued') }}" 
-               class="block px-4 py-3.5 rounded-lg text-[0.95rem] font-medium transition-all duration-300 no-underline {{ Request::routeIs('material-issued') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-blue-500/15 hover:text-white' }}">
+            <a href="{{ route('material.issued.index') }}" 
+               class="block px-4 py-3.5 rounded-lg text-[0.95rem] font-medium transition-all duration-300 no-underline {{ Request::routeIs('material.issued.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-blue-500/15 hover:text-white' }}">
                 Material Issued
             </a>
         </li>
         <li>
-            <a href="{{ route('material-stock') }}" 
-               class="block px-4 py-3.5 rounded-lg text-[0.95rem] font-medium transition-all duration-300 no-underline {{ Request::routeIs('material-stock') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-blue-500/15 hover:text-white' }}">
+            <a href="{{ route('material.stock.index') }}" 
+               class="block px-4 py-3.5 rounded-lg text-[0.95rem] font-medium transition-all duration-300 no-underline {{ Request::routeIs('material.stock.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-blue-500/15 hover:text-white' }}">
                 Material Stock
             </a>
         </li>
@@ -40,7 +40,7 @@
     </div>
 </nav>
 
-<!-- Logout Confirmation Modal -->
+<!-- Modal Konfirmasi Logout -->
 <div id="logoutModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full transform transition-all scale-95" onclick="event.stopPropagation()">
         <div class="p-6 border-b border-gray-200">
@@ -81,14 +81,14 @@ function showLogoutModal() {
     modal.classList.add('flex');
     document.body.style.overflow = 'hidden';
     
-    // Close on backdrop click
+    // Tutup jika klik di luar modal
     modal.onclick = function(e) {
         if (e.target === modal) {
             hideLogoutModal();
         }
     };
     
-    // Close on ESC key
+    // Tutup dengan tombol ESC
     document.addEventListener('keydown', handleEscKey);
 }
 

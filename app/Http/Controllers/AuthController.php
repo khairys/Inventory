@@ -32,7 +32,6 @@ class AuthController extends Controller
             if (!empty($result)) {
                 $user = $result[0];
 
-                // Cek username dan password dari stored procedure
                 if (isset($user->LogonStatus) && $user->LogonStatus === 'OK' && 
                     isset($user->PasswordStatus) && $user->PasswordStatus === 'OK') {
                     
@@ -55,7 +54,6 @@ class AuthController extends Controller
                         ->with('success', 'Login berhasil! Selamat datang, ' . $user->NamaUser);
                 }
 
-                // Tampilkan pesan error yang spesifik
                 if (isset($user->LogonStatus) && $user->LogonStatus !== 'OK') {
                     return back()->withErrors(['email' => 'Username tidak ditemukan.'])->onlyInput('email');
                 }

@@ -5,22 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - WMS Pro</title>
     
-    <!-- Critical CSS to prevent FOUC -->
+    <!-- CSS untuk mencegah tampilan tanpa style -->
     <style>
-        /* Prevent flash of unstyled content */
+        /* Cegah tampilan tanpa style */
         body { margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
         .sidebar { min-width: 260px; }
         [class*="bg-gradient"] { background: #f5f7fa; }
     </style>
     
-    <!-- Preconnect to CDN for faster loading -->
+    <!-- Pra-koneksi ke CDN untuk loading lebih cepat -->
     <link rel="preconnect" href="https://cdn.tailwindcss.com">
     <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
     
-    <!-- Tailwind CSS - blocking for instant styling -->
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     
-    <!-- Local CSS -->
+    <!-- CSS Lokal -->
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
 </head>
@@ -32,7 +32,7 @@
 
         <main class="flex-1 flex flex-col gap-3 sm:gap-4 overflow-hidden">
             
-            <!-- Header -->
+            <!-- Bagian Header -->
             <header class="bg-white rounded-2xl border border-gray-200 px-4 sm:px-6 py-3.5 shadow-lg flex-shrink-0">
                 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
                     <div>
@@ -47,10 +47,10 @@
                 </div>
             </header>
 
-            <!-- Content Grid Layout -->
+            <!-- Grid Layout Konten -->
             <div class="dashboard-grid">
                 
-                <!-- Approval List Dokumen IN -->
+                <!-- Daftar Dokumen IN yang Menunggu Approval -->
                 <section class="glass-panel dashboard-section">
                     <div class="section-header">
                         <h4>Approval List Dokumen IN</h4>
@@ -120,7 +120,7 @@
                     </div>
                 </section>
 
-                <!-- Low Stock Item List -->
+                <!-- Daftar Barang Stok Rendah -->
                 <section class="bg-white rounded-2xl border border-gray-200 shadow-lg flex-1 flex flex-col overflow-hidden">
                     <div class="border-b border-gray-200 px-4 sm:px-6 py-3 bg-gray-50 flex items-center justify-between">
                         <h4 class="text-base font-semibold text-gray-800">Low Stock Item List</h4>
@@ -174,7 +174,7 @@
                     </div>
                 </section>
 
-                <!-- Most Outgoing Item (Full Width) -->
+                <!-- Barang Paling Banyak Keluar Bulan Ini -->
                 <section class="bg-white rounded-2xl border border-gray-200 shadow-lg lg:col-span-2">
                     <div class="border-b border-gray-200 px-4 sm:px-6 py-3 bg-gray-50 flex items-center justify-between">
                         <h4 class="text-base font-semibold text-gray-800">Most Outgoing Item ({{ date('F Y') }})</h4>
@@ -239,7 +239,7 @@
 
             </div>
 
-            <!-- Footer -->
+            <!-- Bagian Footer -->
             <footer class="bg-white rounded-2xl border border-gray-200 shadow-lg px-4 sm:px-6 py-3 text-center flex-shrink-0">
                 <p class="text-sm text-gray-600">&copy; {{ date('Y') }} Inventory System. On-Site V.1.0</p>
             </footer>

@@ -14,19 +14,18 @@ class DashboardController extends Controller
         $deptId = $user['DeptId'] ?? 14;
 
         // ═══════════════════════════════════════════════════════════════════
-        // 1. APPROVAL LIST DOKUMEN (Optimized with batch query)
+        // 1. APPROVAL LIST DOKUMEN
         // ═══════════════════════════════════════════════════════════════════
+        // Ambil semua dokumen dan filter yang masih pending
         $allDocuments = collect(DB::select(
             'EXEC SP_Gridutama_FGIN @nGrid=?, @nModuleId=?, @cLocation=?, @nDept=?, @nPeriode=?, @nDateFrom=?, @nDateTo=?',
             [1, 68, 'SKI', $deptId, 0, '2020-01-01', '2030-12-31']
         ));
         
-        // Filter pending documents first
         $pendingDocs = $allDocuments->filter(function($item) {
-            return $item->LastDocStatus < 3; // Draft=1, Verified=2
+            return $item->LastDocStatus < 3;
         })->take(10);
         
-        // Batch query untuk department names (avoid N+1 problem)
         $deptIds = $pendingDocs->pluck('DeptIdFrom')
             ->merge($pendingDocs->pluck('DeptIdTo'))
             ->unique()
@@ -47,7 +46,6 @@ class DashboardController extends Controller
             }
         }
         
-        // Map department names
         $pendingApprovals = $pendingDocs->map(function($item) use ($departments) {
             $item->DeptFrom = $departments[$item->DeptIdFrom] ?? 'No Dept';
             $item->DeptTo = $departments[$item->DeptIdTo] ?? 'OFFICE';
@@ -55,15 +53,14 @@ class DashboardController extends Controller
         });
 
         // ═══════════════════════════════════════════════════════════════════
-        // 2. LOW STOCK ITEM LIST (Items below minimum stock level)
+        // 2. LOW STOCK ITEM LIST
         // ═══════════════════════════════════════════════════════════════════
+        // Ambil data barang yang stoknya di bawah minimum
         try {
-            $currentPeriod = (int)date('Ym'); // e.g., 202601
+            $currentPeriod = (int)date('Ym');
             
-            // Get current stock from SP
             $allStocks = DB::select("EXEC SP_Gridutama_INV_sSUM ?, ?, ?", [1, $currentPeriod, 0]);
             
-            // Get items with min stock defined and current stock below minimum
             $stockWithMinMax = DB::select("
                 SELECT 
                     m.ItemCode,
@@ -80,13 +77,11 @@ class DashboardController extends Controller
                 )
             ");
             
-            // Map current stock
             $stockMap = [];
             foreach ($allStocks as $stock) {
                 $stockMap[$stock->ItemCode] = $stock->OnhandStock ?? 0;
             }
             
-            // Find low stock items
             $lowStockItems = collect($stockWithMinMax)
                 ->map(function($item) use ($stockMap) {
                     $item->EndingStock = $stockMap[$item->ItemCode] ?? 0;
@@ -96,9 +91,9 @@ class DashboardController extends Controller
                     return $item;
                 })
                 ->filter(function($item) {
-                    return $item->EndingStock < $item->MinStock; // Below minimum
+                    return $item->EndingStock < $item->MinStock;
                 })
-                ->sortBy('StockPercentage') // Most critical first
+                ->sortBy('StockPercentage')
                 ->take(10);
                 
         } catch (\Exception $e) {
@@ -107,12 +102,12 @@ class DashboardController extends Controller
         }
 
         // ═══════════════════════════════════════════════════════════════════
-        // 3. MOST OUTGOING ITEM THIS MONTH (From INV_MR_Issued)
+        // 3. MOST OUTGOING ITEM THIS MONTH
         // ═══════════════════════════════════════════════════════════════════
+        // Ambil data barang yang paling banyak keluar bulan ini
         try {
             $currentMonth = date('Y-m');
             
-            // Get most issued items this month
             $mostIssuedItems = collect(DB::select("
                 SELECT TOP 10
                     d.ItemCode,
@@ -128,7 +123,6 @@ class DashboardController extends Controller
                 ORDER BY SUM(d.QtyOut) DESC
             ", [$currentMonth]));
             
-            // If no data this month, get from last 30 days
             if ($mostIssuedItems->isEmpty()) {
                 $mostIssuedItems = collect(DB::select("
                     SELECT TOP 10

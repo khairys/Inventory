@@ -3,13 +3,9 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\RawMaterialController;
-use App\Http\Controllers\MaterialIssuedController;
-use App\Http\Controllers\ItemReceivedController;
+use App\Http\Controllers\Material\{IssuedController, ReceivedController, StockController};
 
-Route::get('/', function () {
-    return redirect()->route('dashboard');
-});
+Route::get('/', fn() => redirect()->route('dashboard'));
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
@@ -18,25 +14,31 @@ Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::middleware(['user.session'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Material Received (RMIN) - Raw Material IN
-    Route::get('/material-received', [ItemReceivedController::class, 'index'])->name('material-received');
-    Route::get('/material-received/details/{trxUid}', [ItemReceivedController::class, 'getDetails'])->name('material-received.details');
-    Route::get('/material-received/export', [ItemReceivedController::class, 'export'])->name('material-received.export');
+    // Halaman Material Issued (RMOUT)
+    Route::prefix('material/issued')->name('material.issued.')->group(function () {
+        Route::get('/', [IssuedController::class, 'index'])->name('index');
+        Route::get('/export', [IssuedController::class, 'export'])->name('export');
+        Route::get('/departments', [IssuedController::class, 'getDepartments'])->name('departments');
+        Route::get('/shipto', [IssuedController::class, 'getShipTo'])->name('shipto');
+        Route::get('/vehicles', [IssuedController::class, 'getVehicles'])->name('vehicles');
+        Route::get('/drivers', [IssuedController::class, 'getDrivers'])->name('drivers');
+        Route::get('/search-stock', [IssuedController::class, 'searchStock'])->name('search-stock');
+        Route::get('/generate-docno', [IssuedController::class, 'generateDocNo'])->name('generate-docno');
+        Route::get('/detail-items/{trxUid}', [IssuedController::class, 'getDetailItems'])->name('detail-items');
+        Route::get('/{docNo}', [IssuedController::class, 'show'])->name('show');
+    });
     
-    // Material Issued (RMOUT) - Raw Material OUT
-    Route::get('/material-issued', [MaterialIssuedController::class, 'index'])->name('material-issued');
-    Route::get('/material-issued/export', [MaterialIssuedController::class, 'export'])->name('material-issued.export');
-    Route::get('/material-issued/departments', [MaterialIssuedController::class, 'getDepartments'])->name('material-issued.departments');
-    Route::get('/material-issued/shipto', [MaterialIssuedController::class, 'getShipTo'])->name('material-issued.shipto');
-    Route::get('/material-issued/vehicles', [MaterialIssuedController::class, 'getVehicles'])->name('material-issued.vehicles');
-    Route::get('/material-issued/drivers', [MaterialIssuedController::class, 'getDrivers'])->name('material-issued.drivers');
-    Route::get('/material-issued/search-stock', [MaterialIssuedController::class, 'searchStock'])->name('material-issued.search-stock');
-    Route::get('/material-issued/generate-docno', [MaterialIssuedController::class, 'generateDocNo'])->name('material-issued.generate-docno');
-    Route::get('/material-issued/detail-items/{trxUid}', [MaterialIssuedController::class, 'getDetailItems'])->name('material-issued.detail-items');
-    Route::get('/material-issued/{docNo}', [MaterialIssuedController::class, 'show'])->name('material-issued.show');
+    // Halaman Material Received (RMIN)
+    Route::prefix('material/received')->name('material.received.')->group(function () {
+        Route::get('/', [ReceivedController::class, 'index'])->name('index');
+        Route::get('/details/{trxUid}', [ReceivedController::class, 'getDetails'])->name('details');
+        Route::get('/export', [ReceivedController::class, 'export'])->name('export');
+    });
     
-    // Material Monitoring Stock (Position Stock)
-    Route::get('/material-stock', [RawMaterialController::class, 'stock'])->name('material-stock');
-    Route::get('/material-stock/data', [RawMaterialController::class, 'stockData'])->name('material-stock.data');
-    Route::get('/material-stock/export', [RawMaterialController::class, 'exportStock'])->name('material-stock.export');
+    // Halaman Material Stock
+    Route::prefix('material/stock')->name('material.stock.')->group(function () {
+        Route::get('/', [StockController::class, 'index'])->name('index');
+        Route::get('/data', [StockController::class, 'getData'])->name('data');
+        Route::get('/export', [StockController::class, 'export'])->name('export');
+    });
 });

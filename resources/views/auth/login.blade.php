@@ -62,7 +62,7 @@
     </main>
 
     <script>
-        // Fitur Show/Hide Password
+        // Fitur tampilkan/sembunyikan password
         const togglePassword = document.querySelector('#togglePassword');
         const password = document.querySelector('#password');
 
