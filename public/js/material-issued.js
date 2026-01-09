@@ -1,0 +1,1221 @@
+    
+        // Sistem Alert & Konfirmasi Kustom
+        let alertCallback = null;
+
+        function customAlert(message, title = '⚠️ Alert') {
+            return new Promise((resolve) => {
+                document.getElementById('alertTitle').innerHTML = title;
+                document.getElementById('alertMessage').innerHTML = message;
+                document.getElementById('alertBtnCancel').style.display = 'none';
+                document.getElementById('alertBtnOk').textContent = 'OK';
+                document.getElementById('customAlert').style.display = 'flex';
+                document.body.classList.add('modal-open');
+                alertCallback = () => {
+                    resolve(true);
+                };
+            });
+        }
+
+        function customConfirm(message, title = '❓ Confirmation') {
+            return new Promise((resolve) => {
+                document.getElementById('alertTitle').innerHTML = title;
+                document.getElementById('alertMessage').innerHTML = message;
+                document.getElementById('alertBtnCancel').style.display = 'inline-block';
+                document.getElementById('alertBtnOk').textContent = 'Yes';
+                document.getElementById('customAlert').style.display = 'flex';
+                document.body.classList.add('modal-open');
+                alertCallback = (result) => {
+                    resolve(result);
+                };
+            });
+        }
+
+        function closeCustomAlert(result) {
+            document.getElementById('customAlert').style.display = 'none';
+            document.body.classList.remove('modal-open');
+            if (alertCallback) {
+                alertCallback(result);
+                alertCallback = null;
+            }
+        }
+
+        // Filter berdasarkan tanggal
+        function filterByDate() {
+            const dateFrom = document.getElementById('dateFrom').value;
+            const dateTo = document.getElementById('dateTo').value;
+            const search = document.getElementById('searchInput').value;
+            
+            const params = new URLSearchParams();
+            if (dateFrom) params.append('date_from', dateFrom);
+            if (dateTo) params.append('date_to', dateTo);
+            if (search) params.append('search', search);
+            
+            window.location.href = '{{ route("material.issued.index") }}?' + params.toString();
+        }
+
+        // Lakukan pencarian
+        function doSearch() {
+            filterByDate();
+        }
+
+        // Muat data departemen untuk dropdown
+        async function loadDepartments() {
+            console.log('🔄 loadDepartments() started');
+            try {
+                console.log('📡 Fetching from /material/issued/departments...');
+                const response = await fetch('/material/issued/departments');
+                console.log('📡 Response status:', response.status, response.statusText);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log('📦 Response data:', result);
+                
+                if (result.success && result.departments) {
+                    const toDeptSelect = document.getElementById('toDeptSelect');
+                    const fromDeptSelect = document.getElementById('fromDeptSelect');
+                    
+                    console.log('🔍 Elements found:', {
+                        toDeptSelect: !!toDeptSelect,
+                        fromDeptSelect: !!fromDeptSelect
+                    });
+                    
+                    if (!toDeptSelect || !fromDeptSelect) {
+                        console.error('❌ Department select elements not found');
+                        return;
+                    }
+                    
+                    // Hapus opsi yang ada kecuali yang pertama
+                    toDeptSelect.innerHTML = '<option value="">- Pilih Dept -</option>';
+                    fromDeptSelect.innerHTML = '<option value="">- Pilih Dept -</option>';
+                    console.log('🧹 Cleared existing options');
+                    
+                    // Tambahkan semua departemen
+                    let count = 0;
+                    result.departments.forEach(dept => {
+                        // Backend mengembalikan: { Id, Department, Initial } dari V_HR_mOrganization
+                        const optionTo = document.createElement('option');
+                        optionTo.value = dept.Id;
+                        optionTo.textContent = `${dept.Department}${dept.Initial ? ' (' + dept.Initial + ')' : ''}`;
+                        toDeptSelect.appendChild(optionTo);
+                        
+                        const optionFrom = document.createElement('option');
+                        optionFrom.value = dept.Id;
+                        optionFrom.textContent = `${dept.Department}${dept.Initial ? ' (' + dept.Initial + ')' : ''}`;
+                        fromDeptSelect.appendChild(optionFrom);
+                        count++;
+                    });
+                    
+                    console.log(`✅ Departments loaded successfully: ${count} items`);
+                    console.log('📊 toDeptSelect options count:', toDeptSelect.options.length);
+                    console.log('📊 fromDeptSelect options count:', fromDeptSelect.options.length);
+                } else {
+                    console.error('❌ Invalid response format:', result);
+                }
+            } catch (error) {
+                console.error('❌ Error loading departments:', error);
+                await customAlert('Failed to load departments. Please refresh the page.', '⚠️ Error');
+            }
+        }
+
+        // Load departments on page load - REMOVED, now called in openDetail()
+        // Reason: Detail view is hidden (display:none) on page load,
+        // so dropdown elements don't exist in DOM yet
+        // window.addEventListener('DOMContentLoaded', function() {
+        //     loadDepartments();
+        // });  
+
+        // Lacak perubahan form
+        let formChanged = false;
+        let originalFormData = {};
+
+        function captureFormData() {
+            originalFormData = {
+                shipTo: document.getElementById('shipToInput').value,
+                vehicle: document.getElementById('vehicleInput').value,
+                driver: document.getElementById('driverInput').value,
+                remark: document.getElementById('remarkTextarea').value,
+                itemCount: document.getElementById('itemTableBody').getElementsByTagName('tr').length
+            };
+            formChanged = false;
+        }
+
+        function checkFormChanged() {
+            const currentData = {
+                shipTo: document.getElementById('shipToInput').value,
+                vehicle: document.getElementById('vehicleInput').value,
+                driver: document.getElementById('driverInput').value,
+                remark: document.getElementById('remarkTextarea').value,
+                itemCount: document.getElementById('itemTableBody').getElementsByTagName('tr').length
+            };
+            
+            return JSON.stringify(originalFormData) !== JSON.stringify(currentData);
+        }
+
+        function markFormChanged() {
+            formChanged = true;
+        }
+
+        // Handler tombol Kembali
+        async function handleBack() {
+            if (checkFormChanged() || formChanged) {
+                const confirmed = await customConfirm(
+                    'You have <strong>unsaved changes</strong>.<br>Are you sure you want to go back?',
+                    '⚠️ Unsaved Changes'
+                );
+                if (confirmed) {
+                    closeDetail();
+                }
+            } else {
+                closeDetail();
+            }
+        }
+
+        // Handler tombol Simpan
+        async function handleSave() {
+            const confirmed = await customConfirm(
+                'Do you want to <strong>save all changes</strong>?',
+                '💾 Save Confirmation'
+            );
+            if (confirmed) {
+                // Simulasi proses simpan
+                await customAlert(
+                    'Data saved <strong>successfully</strong>! ✅',
+                    '✅ Success'
+                );
+                formChanged = false;
+                captureFormData();
+            }
+        }
+
+        // Handler tombol Batal
+        async function handleCancel() {
+            const confirmed = await customConfirm(
+                '<strong>Cancel all changes</strong> and reset form?<br><span style="font-size: 0.9rem; opacity: 0.8;">This action cannot be undone.</span>',
+                '❌ Cancel Changes'
+            );
+            if (confirmed) {
+                // Reset form ke data asli
+                document.getElementById('shipToInput').value = originalFormData.shipTo;
+                document.getElementById('vehicleInput').value = originalFormData.vehicle;
+                document.getElementById('driverInput').value = originalFormData.driver;
+                document.getElementById('remarkTextarea').value = originalFormData.remark;
+                formChanged = false;
+                await customAlert(
+                    'All changes have been <strong>cancelled</strong> and form has been reset.',
+                    'ℹ️ Form Reset'
+                );
+            }
+        }
+
+        // Navigasi List <-> Detail
+        let currentMode = 'view'; // Lacak mode saat ini: 'new' atau 'view'
+        let currentDocNo = null;
+
+        async function openDetail(docNo) {
+            document.getElementById('view-list').style.display = 'none';
+            document.getElementById('view-detail').style.display = 'flex';
+            document.getElementById('filter-search-section').style.display = 'none';
+            
+            // Muat departemen SETELAH detail view terlihat
+            console.log('Loading departments...');
+            await loadDepartments();
+            console.log('Departments loaded, proceeding...');
+            
+            // Jika tidak ada docNo, mode NEW
+            if (!docNo) {
+                currentMode = 'new';
+                currentDocNo = null;
+                clearFormData();
+                setNewMode();
+            } else {
+                // Mode VIEW - muat data yang ada
+                currentMode = 'view';
+                currentDocNo = docNo;
+                setViewMode();
+                
+                // Muat data dari server
+                await loadDocumentData(docNo);
+            }
+            
+            // Simpan status form awal
+            setTimeout(() => captureFormData(), 100);
+        }
+
+        async function loadDocumentData(docNo) {
+            try {
+                const response = await fetch(`/material/issued/${docNo}`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    const doc = result.document;
+                    const items = result.items || [];
+                    
+                    // Isi field header
+                    document.getElementById('docNoInput').value = doc.DocNo || '';
+                    document.getElementById('docDateInput').value = doc.TRX_Date ? doc.TRX_Date.split('T')[0] : '';
+                    
+                    // Set Dept Asal
+                    const fromDeptSelect = document.getElementById('fromDeptSelect');
+                    const fromDeptValue = doc.DeptFrom || '';
+                    
+                    // Coba cari yang cocok persis
+                    let foundFrom = false;
+                    for (let i = 0; i < fromDeptSelect.options.length; i++) {
+                        if (fromDeptSelect.options[i].value === fromDeptValue) {
+                            fromDeptSelect.selectedIndex = i;
+                            foundFrom = true;
+                            break;
+                        }
+                    }
+                    
+                    if (!foundFrom && fromDeptValue) {
+                        // Tambahkan sebagai opsi baru jika tidak ditemukan
+                        const newOption = new Option(fromDeptValue, fromDeptValue, true, true);
+                        fromDeptSelect.add(newOption);
+                    }
+                    
+                    // Set Dept Tujuan - aktifkan untuk edit
+                    const toDeptSelect = document.getElementById('toDeptSelect');
+                    const toDeptValue = doc.DeptTo || '';
+                    
+                    // Coba cari yang cocok persis
+                    let foundTo = false;
+                    for (let i = 0; i < toDeptSelect.options.length; i++) {
+                        if (toDeptSelect.options[i].value === toDeptValue) {
+                            toDeptSelect.selectedIndex = i;
+                            foundTo = true;
+                            break;
+                        }
+                    }
+                    
+                    if (!foundTo && toDeptValue) {
+                        // Tambahkan sebagai opsi baru jika tidak ditemukan
+                        const newOption = new Option(toDeptValue, toDeptValue, true, true);
+                        toDeptSelect.add(newOption);
+                    }
+                    
+                    toDeptSelect.disabled = false; // Izinkan edit Dept Tujuan
+                    
+                    // Set field lainnya - semua bisa diedit
+                    document.getElementById('shipToInput').value = doc.ShipTo || '';
+                    document.getElementById('shipToInput').disabled = false;
+                    document.getElementById('vehicleInput').value = doc.VehicleNo || '';
+                    document.getElementById('vehicleInput').disabled = false;
+                    // Tangani driver - cek berbagai nama field yang mungkin
+                    const driverValue = doc.DriverName || doc.Driver || doc.DriverExpedition || '';
+                    document.getElementById('driverInput').value = driverValue;
+                    document.getElementById('driverInput').disabled = false;
+                    
+                    // Aktifkan tombol lookup
+                    document.getElementById('btnShipTo').disabled = false;
+                    document.getElementById('btnVehicle').disabled = false;
+                    document.getElementById('btnDriver').disabled = false;
+                    
+                    // Set badge status
+                    const statusBadge = document.getElementById('statusBadge');
+                    if (doc.DataStatus === 'Open Data') {
+                        statusBadge.className = 'inline-block px-3 py-1.5 bg-green-100 text-green-700 border border-green-300 rounded-lg text-sm font-semibold whitespace-nowrap';
+                        statusBadge.textContent = 'Status: ' + doc.DataStatus;
+                    } else if (doc.DataStatus === 'Draft') {
+                        statusBadge.className = 'inline-block px-3 py-1.5 bg-yellow-100 text-yellow-700 border border-yellow-300 rounded-lg text-sm font-semibold whitespace-nowrap';
+                        statusBadge.textContent = 'Status: ' + doc.DataStatus;
+                    } else {
+                        statusBadge.className = 'inline-block px-3 py-1.5 bg-gray-100 text-gray-700 border border-gray-300 rounded-lg text-sm font-semibold whitespace-nowrap';
+                        statusBadge.textContent = 'Status: ' + (doc.DataStatus || 'Unknown');
+                    }
+                    
+                    // Bersihkan dan isi tabel item
+                    const tbody = document.getElementById('itemTableBody');
+                    tbody.innerHTML = '';
+                    
+                    if (items.length > 0) {
+                        items.forEach(item => {
+                            const newRow = tbody.insertRow();
+                            newRow.className = 'hover:bg-gray-50 transition-colors';
+                            newRow.innerHTML = `
+                                <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table" onclick="addNewRow(this)" title="Add Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
+                                <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></td>
+                                <td class="px-3 py-2 text-center border-r border-gray-200"><input type="checkbox" class="cursor-pointer w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"></td>
+                                <td class="px-3 py-2 border-r border-gray-200"><input type="text" class="table-input w-full" value="" placeholder="Job Order"></td>
+                                <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-blue-600 font-medium">${item.ItemCode || ''}</span></td>
+                                <td class="px-3 py-2 border-r border-gray-200"><span class="text-gray-700">${item.ItemName || ''}</span></td>
+                                <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-gray-600">${item.Brand || '--'}</span></td>
+                                <td class="px-3 py-2 border-r border-gray-200"><input type="number" class="table-input w-full text-right" value="${item.QtyOut || 0}" step="0.01"></td>
+                                <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-gray-700">${item.UnitContent || 'Pcs'}</span></td>
+                                <td class="px-3 py-2"><input type="text" class="table-input w-full" value="${item.LineRemark || ''}" placeholder="Add remark..."></td>
+                            `;
+                        });
+                    } else {
+                        // Tambah baris kosong jika tidak ada item
+                        const newRow = tbody.insertRow();
+                        newRow.className = 'hover:bg-gray-50 transition-colors';
+                        newRow.innerHTML = `
+                            <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table" onclick="addNewRow(this)" title="Add Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
+                            <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></td>
+                            <td class="px-3 py-2 text-center border-r border-gray-200"><input type="checkbox" class="cursor-pointer w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"></td>
+                            <td class="px-3 py-2 border-r border-gray-200"><input type="text" class="table-input w-full" value="" placeholder="Job Order"></td>
+                            <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-gray-400">-</span></td>
+                            <td class="px-3 py-2 border-r border-gray-200"><span class="text-gray-400">-</span></td>
+                            <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-gray-400">--</span></td>
+                            <td class="px-3 py-2 border-r border-gray-200"><input type="number" class="table-input w-full text-right" value="0.00" step="0.01"></td>
+                            <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-gray-700">Pcs</span></td>
+                            <td class="px-3 py-2"><input type="text" class="table-input w-full" placeholder="Add remark..."></td>
+                        `;
+                    }
+                    
+                    // Muat catatan jika ada
+                    const notesItems = document.getElementById('notesItems');
+                    notesItems.innerHTML = '';
+                    if (doc.Remarks) {
+                        const noteDiv = document.createElement('div');
+                        noteDiv.className = 'note-item';
+                        noteDiv.innerHTML = `
+                            <div class="flex flex-col gap-1 flex-1">
+                                <p class="text-gray-800 text-sm leading-relaxed">${doc.Remarks}</p>
+                            </div>
+                            <button onclick="removeNote(this)" class="px-2 py-1 bg-red-100 text-red-600 border border-red-300 rounded hover:bg-red-200 transition-colors text-xs font-medium flex-shrink-0"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+                        `;
+                        notesItems.appendChild(noteDiv);
+                    } else {
+                        notesItems.innerHTML = '<p class="text-gray-400 italic text-sm">No notes yet. Press Enter to add from Remark.</p>';
+                    }
+                    
+                } else {
+                    await customAlert('Failed to load document: ' + result.message, '⚠️ Error');
+                    closeDetail();
+                }
+            } catch (error) {
+                console.error('Error loading document:', error);
+                await customAlert('Failed to load document data.', '⚠️ Error');
+                closeDetail();
+            }
+        }
+
+        function closeDetail() {
+            document.getElementById('view-detail').style.display = 'none';
+            document.getElementById('view-list').style.display = 'flex';
+            document.getElementById('filter-search-section').style.display = 'block';
+            formChanged = false;
+        }
+
+        // Mode Baru: Buka kunci input agar bisa dipilih
+        function setNewMode() {
+            // Aktifkan field untuk dokumen baru
+            document.getElementById('docNoInput').disabled = false;
+            document.getElementById('docDateInput').disabled = false;
+        
+            // Set tanggal hari ini
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('docDateInput').value = today;
+        
+            // ====================================================
+            // BAGIAN PENTING: Mengaktifkan Dropdown Dept
+            // ====================================================
+            document.getElementById('fromDeptSelect').disabled = false;
+            document.getElementById('toDeptSelect').disabled = false;
+        
+            // Aktifkan input Ship To, Vehicle, Driver
+            document.getElementById('shipToInput').disabled = false;
+            document.getElementById('vehicleInput').disabled = false;
+            document.getElementById('driverInput').disabled = false;
+        
+            // Update status badge
+            document.getElementById('statusBadge').className = 'badge warning-pill';
+            document.getElementById('statusBadge').textContent = 'Status: New Document';
+        
+            // Aktifkan tombol lookup
+            document.getElementById('btnShipTo').disabled = false;
+            document.getElementById('btnVehicle').disabled = false;
+            document.getElementById('btnDriver').disabled = false;
+        }
+
+        // Mode View: Kunci input agar tidak bisa diedit
+        function setViewMode() {
+            // Non-aktifkan field untuk view dokumen yang ada
+            document.getElementById('docNoInput').disabled = true;
+            document.getElementById('docDateInput').disabled = true;
+
+            // ====================================================
+            // BAGIAN PENTING: Mematikan Dropdown Dept (Read Only)
+            // ====================================================
+            document.getElementById('fromDeptSelect').disabled = true;
+            document.getElementById('toDeptSelect').disabled = true;
+        
+            // Tombol tetap aktif untuk lookup tapi field readonly
+            document.getElementById('btnShipTo').disabled = false; 
+            document.getElementById('btnVehicle').disabled = false;
+            document.getElementById('btnDriver').disabled = false;
+        }
+
+        // Reset Form: Kembalikan pilihan ke placeholder awal
+        function clearFormData() {
+            document.getElementById('docNoInput').value = '';
+            document.getElementById('docDateInput').value = '';
+            document.getElementById('shipToInput').value = '';
+            document.getElementById('vehicleInput').value = '';
+            document.getElementById('driverInput').value = '';
+            document.getElementById('remarkTextarea').value = '';
+        
+            // Reset select ke opsi pertama (Placeholder "- Pilih Dept -")
+            document.getElementById('fromDeptSelect').selectedIndex = 0;
+            document.getElementById('toDeptSelect').selectedIndex = 0;
+        
+            const tbody = document.getElementById('itemTableBody');
+            tbody.innerHTML = '';
+        
+            const notesItems = document.getElementById('notesItems');
+            notesItems.innerHTML = '<p style="color: rgba(0,0,0,0.5); font-style: italic; font-size: 0.9rem;">No notes yet. Press Enter to add from Remark.</p>';
+        }
+
+        // Tangani tombol Enter pada textarea Remark
+        function handleRemarkEnter(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                addRemarkNote();
+            }
+        }
+
+        // Tambah catatan dari textarea remark
+        function addRemarkNote() {
+            const textarea = document.getElementById('remarkTextarea');
+            const noteText = textarea.value.trim();
+            
+            if (noteText) {
+                addNoteToList(noteText);
+                textarea.value = '';
+                markFormChanged();
+            }
+        }
+
+        // Clear remark textarea
+        function clearRemarkTextarea() {
+            const textarea = document.getElementById('remarkTextarea');
+            textarea.value = '';
+        }
+
+        // Add note to the notes list
+        function addNoteToList(noteText) {
+            const notesItems = document.getElementById('notesItems');
+            
+            // Remove placeholder message if exists
+            const placeholder = notesItems.querySelector('p.text-gray-400');
+            if (placeholder) {
+                notesItems.innerHTML = '';
+            }
+            
+            // Create note item
+            const noteDiv = document.createElement('div');
+            noteDiv.className = 'note-item';
+            noteDiv.innerHTML = `
+                <div class="flex flex-col gap-1 flex-1">
+                    <small class="text-gray-500 text-xs">${new Date().toLocaleString()}</small>
+                    <p class="text-gray-800 text-sm leading-relaxed">${noteText}</p>
+                </div>
+                <button onclick="removeNote(this)" class="px-2 py-1 bg-red-100 text-red-600 border border-red-300 rounded hover:bg-red-200 transition-colors text-xs font-medium flex-shrink-0"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+            `;
+            
+            notesItems.appendChild(noteDiv);
+        }
+
+        // Remove note from list
+        async function removeNote(button) {
+            const confirmed = await customConfirm(
+                'Are you sure you want to <strong>delete this note</strong>?',
+                '🗑️ Delete Note'
+            );
+            if (confirmed) {
+                button.closest('.note-item').remove();
+                markFormChanged();
+                
+                // Add placeholder if no notes left
+                const notesItems = document.getElementById('notesItems');
+                if (notesItems.children.length === 0) {
+                    notesItems.innerHTML = '<p class="text-gray-400 italic text-sm">No notes yet. Press Enter to add from Remark.</p>';
+                }
+            }
+        }
+
+        // Customer Lookup Modal
+        async function openCustomerLookup() {
+            document.getElementById('customerModal').style.display = 'flex';
+            document.getElementById('customerSearch').focus();
+            document.body.classList.add('modal-open');
+            
+            // Load initial data
+            await loadShipToData();
+        }
+
+        async function loadShipToData(search = '') {
+            try {
+                const url = '/material/issued/shipto' + (search ? '?search=' + encodeURIComponent(search) : '');
+                const response = await fetch(url);
+                const result = await response.json();
+                
+                if (result.success) {
+                    const tbody = document.getElementById('customerTableBody');
+                    tbody.innerHTML = '';
+                    
+                    if (result.data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; padding: 20px;">No data found</td></tr>';
+                        return;
+                    }
+                    
+                    result.data.forEach(customer => {
+                        const row = tbody.insertRow();
+                        row.onclick = function() { selectCustomer(customer.Name, customer.AddShipTo || ''); };
+                        row.style.cursor = 'pointer';
+                        row.innerHTML = `
+                            <td>${customer.Name || ''}</td>
+                            <td>${customer.BP_Code || ''}</td>
+                            <td>${customer.AddShipTo || ''}</td>
+                        `;
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading ship to data:', error);
+            }
+        }
+
+        function closeCustomerLookup() {
+            document.getElementById('customerModal').style.display = 'none';
+            clearSearch();
+            document.body.classList.remove('modal-open');
+        }
+
+        function selectCustomer(name, address) {
+            document.getElementById('shipToInput').value = name;
+            closeCustomerLookup();
+            markFormChanged();
+        }
+
+        function clearSearch() {
+            document.getElementById('customerSearch').value = '';
+            filterCustomers();
+        }
+
+        // Search/Filter Function
+        async function filterCustomers() {
+            const searchValue = document.getElementById('customerSearch').value;
+            await loadShipToData(searchValue);
+        }
+
+        // Sorting Function
+        let sortDirection = [true, true, true]; // true = ascending, false = descending
+
+        function sortTable(columnIndex) {
+            const table = document.getElementById('customerTable');
+            const tbody = table.getElementsByTagName('tbody')[0];
+            const rows = Array.from(tbody.getElementsByTagName('tr'));
+            
+            // Sort rows
+            rows.sort((a, b) => {
+                const aText = a.getElementsByTagName('td')[columnIndex].textContent.trim().toLowerCase();
+                const bText = b.getElementsByTagName('td')[columnIndex].textContent.trim().toLowerCase();
+                
+                if (sortDirection[columnIndex]) {
+                    return aText > bText ? 1 : -1;
+                } else {
+                    return aText < bText ? 1 : -1;
+                }
+            });
+            
+            // Toggle direction for next click
+            sortDirection[columnIndex] = !sortDirection[columnIndex];
+            
+            // Clear and re-append sorted rows
+            while (tbody.firstChild) {
+                tbody.removeChild(tbody.firstChild);
+            }
+            rows.forEach(row => tbody.appendChild(row));
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const customerModal = document.getElementById('customerModal');
+            const vehicleModal = document.getElementById('vehicleModal');
+            const driverModal = document.getElementById('driverModal');
+            const itemModal = document.getElementById('itemModal');
+            
+            if (event.target === customerModal) {
+                closeCustomerLookup();
+            } else if (event.target === vehicleModal) {
+                closeVehicleLookup();
+            } else if (event.target === driverModal) {
+                closeDriverLookup();
+            } else if (event.target === itemModal) {
+                closeItemLookup();
+            }
+        }
+
+        // ========== VEHICLE LOOKUP ==========
+        async function openVehicleLookup() {
+            document.getElementById('vehicleModal').style.display = 'flex';
+            document.getElementById('vehicleSearch').focus();
+            document.body.classList.add('modal-open');
+            
+            // Load initial data
+            await loadVehicleData();
+        }
+
+        async function loadVehicleData(search = '') {
+            try {
+                const url = '/material/issued/vehicles' + (search ? '?search=' + encodeURIComponent(search) : '');
+                const response = await fetch(url);
+                const result = await response.json();
+                
+                if (result.success) {
+                    const tbody = document.getElementById('vehicleTableBody');
+                    tbody.innerHTML = '';
+                    
+                    if (result.data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="2" style="text-align: center; padding: 20px;">No data found</td></tr>';
+                        return;
+                    }
+                    
+                    result.data.forEach(vehicle => {
+                        const row = tbody.insertRow();
+                        row.onclick = function() { selectVehicle(vehicle.VehicleNo, vehicle.VehicleNo); };
+                        row.style.cursor = 'pointer';
+                        row.innerHTML = `
+                            <td>${vehicle.VehicleNo || ''}</td>
+                            <td>${vehicle.VehicleNo || ''}</td>
+                        `;
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading vehicle data:', error);
+            }
+        }
+
+        function closeVehicleLookup() {
+            document.getElementById('vehicleModal').style.display = 'none';
+            clearVehicleSearch();
+            document.body.classList.remove('modal-open');
+        }
+
+        function selectVehicle(vehicleNo, description) {
+            document.getElementById('vehicleInput').value = vehicleNo;
+            closeVehicleLookup();
+            markFormChanged();
+        }
+
+        function clearVehicleSearch() {
+            document.getElementById('vehicleSearch').value = '';
+            filterVehicles();
+        }
+
+        async function filterVehicles() {
+            const searchValue = document.getElementById('vehicleSearch').value;
+            await loadVehicleData(searchValue);
+        }
+
+        let sortVehicleDirection = [true, true];
+        function sortVehicleTable(columnIndex) {
+            const table = document.getElementById('vehicleTable');
+            const tbody = table.getElementsByTagName('tbody')[0];
+            const rows = Array.from(tbody.getElementsByTagName('tr'));
+            
+            rows.sort((a, b) => {
+                const aText = a.getElementsByTagName('td')[columnIndex].textContent.trim().toLowerCase();
+                const bText = b.getElementsByTagName('td')[columnIndex].textContent.trim().toLowerCase();
+                
+                if (sortVehicleDirection[columnIndex]) {
+                    return aText > bText ? 1 : -1;
+                } else {
+                    return aText < bText ? 1 : -1;
+                }
+            });
+            
+            sortVehicleDirection[columnIndex] = !sortVehicleDirection[columnIndex];
+            
+            while (tbody.firstChild) {
+                tbody.removeChild(tbody.firstChild);
+            }
+            rows.forEach(row => tbody.appendChild(row));
+        }
+
+        // ========== DRIVER LOOKUP ==========
+        async function openDriverLookup() {
+            document.getElementById('driverModal').style.display = 'flex';
+            document.getElementById('driverSearch').focus();
+            document.body.classList.add('modal-open');
+            
+            // Load initial data
+            await loadDriverData();
+        }
+
+        async function loadDriverData(search = '') {
+            try {
+                const url = '/material/issued/drivers' + (search ? '?search=' + encodeURIComponent(search) : '');
+                const response = await fetch(url);
+                const result = await response.json();
+                
+                if (result.success) {
+                    const tbody = document.getElementById('driverTableBody');
+                    tbody.innerHTML = '';
+                    
+                    if (result.data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="2" style="text-align: center; padding: 20px;">No data found</td></tr>';
+                        return;
+                    }
+                    
+                    result.data.forEach(driver => {
+                        const row = tbody.insertRow();
+                        row.onclick = function() { selectDriver(driver.EmployeeNo, driver.FullName); };
+                        row.style.cursor = 'pointer';
+                        row.innerHTML = `
+                            <td>${driver.EmployeeNo || ''}</td>
+                            <td>${driver.FullName || ''}</td>
+                        `;
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading driver data:', error);
+            }
+        }
+
+        function closeDriverLookup() {
+            document.getElementById('driverModal').style.display = 'none';
+            clearDriverSearch();
+            document.body.classList.remove('modal-open');
+        }
+
+        function selectDriver(id, driverName) {
+            document.getElementById('driverInput').value = driverName;
+            closeDriverLookup();
+            markFormChanged();
+        }
+
+        function clearDriverSearch() {
+            document.getElementById('driverSearch').value = '';
+            filterDrivers();
+        }
+
+        async function filterDrivers() {
+            const searchValue = document.getElementById('driverSearch').value;
+            await loadDriverData(searchValue);
+        }
+
+        let sortDriverDirection = [true, true];
+        function sortDriverTable(columnIndex) {
+            const table = document.getElementById('driverTable');
+            const tbody = table.getElementsByTagName('tbody')[0];
+            const rows = Array.from(tbody.getElementsByTagName('tr'));
+            
+            rows.sort((a, b) => {
+                const aText = a.getElementsByTagName('td')[columnIndex].textContent.trim().toLowerCase();
+                const bText = b.getElementsByTagName('td')[columnIndex].textContent.trim().toLowerCase();
+                
+                if (sortDriverDirection[columnIndex]) {
+                    return aText > bText ? 1 : -1;
+                } else {
+                    return aText < bText ? 1 : -1;
+                }
+            });
+            
+            sortDriverDirection[columnIndex] = !sortDriverDirection[columnIndex];
+            
+            while (tbody.firstChild) {
+                tbody.removeChild(tbody.firstChild);
+            }
+            rows.forEach(row => tbody.appendChild(row));
+        }
+
+        // ========== ITEM LOOKUP ==========
+        function openItemLookup() {
+            document.getElementById('itemModal').style.display = 'flex';
+            document.getElementById('itemSearch').focus();
+            updateSelectedCount();
+            document.body.classList.add('modal-open');
+        }
+
+        function closeItemLookup() {
+            document.getElementById('itemModal').style.display = 'none';
+            clearItemSearch();
+            // Uncheck all checkboxes
+            const checkboxes = document.querySelectorAll('.item-checkbox');
+            checkboxes.forEach(cb => cb.checked = false);
+            document.body.classList.remove('modal-open');
+        }
+
+        function clearItemSearch() {
+            document.getElementById('itemSearch').value = '';
+            filterItems();
+        }
+
+        function filterItems() {
+            const searchValue = document.getElementById('itemSearch').value.toLowerCase();
+            const table = document.getElementById('itemSelectionTable');
+            const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+
+            for (let i = 0; i < rows.length; i++) {
+                const cells = rows[i].getElementsByTagName('td');
+                let found = false;
+                
+                for (let j = 1; j < cells.length; j++) { // Skip checkbox column
+                    const cellText = cells[j].textContent || cells[j].innerText;
+                    if (cellText.toLowerCase().indexOf(searchValue) > -1) {
+                        found = true;
+                        break;
+                    }
+                }
+                
+                rows[i].style.display = found ? '' : 'none';
+            }
+        }
+
+        function choiceAllItems() {
+            const checkboxes = document.querySelectorAll('.item-checkbox');
+            const visibleCheckboxes = Array.from(checkboxes).filter(cb => {
+                return cb.closest('tr').style.display !== 'none';
+            });
+            
+            const allChecked = visibleCheckboxes.every(cb => cb.checked);
+            visibleCheckboxes.forEach(cb => cb.checked = !allChecked);
+            updateSelectedCount();
+        }
+
+        function updateSelectedCount() {
+            const checkboxes = document.querySelectorAll('.item-checkbox:checked');
+            document.getElementById('selectedCount').textContent = `Selected: ${checkboxes.length} items`;
+        }
+
+        // Update count when checkbox changes
+        document.addEventListener('change', function(e) {
+            if (e.target.classList.contains('item-checkbox')) {
+                updateSelectedCount();
+            }
+        });
+
+        let sortItemDirection = [true, true, true, true, true];
+        function sortItemTable(columnIndex) {
+            const table = document.getElementById('itemSelectionTable');
+            const tbody = table.getElementsByTagName('tbody')[0];
+            const rows = Array.from(tbody.getElementsByTagName('tr'));
+            
+            rows.sort((a, b) => {
+                const aText = a.getElementsByTagName('td')[columnIndex].textContent.trim().toLowerCase();
+                const bText = b.getElementsByTagName('td')[columnIndex].textContent.trim().toLowerCase();
+                
+                if (sortItemDirection[columnIndex]) {
+                    return aText > bText ? 1 : -1;
+                } else {
+                    return aText < bText ? 1 : -1;
+                }
+            });
+            
+            sortItemDirection[columnIndex] = !sortItemDirection[columnIndex];
+            
+            while (tbody.firstChild) {
+                tbody.removeChild(tbody.firstChild);
+            }
+            rows.forEach(row => tbody.appendChild(row));
+        }
+
+        // Add new row to item table
+        function addNewRow(button) {
+            openItemLookup();
+        }
+
+        // Delete row from item table
+        async function deleteRow(button) {
+            const confirmed = await customConfirm(
+                'Are you sure you want to <strong>delete this row</strong>?',
+                '🗑️ Delete Row'
+            );
+            if (confirmed) {
+                button.closest('tr').remove();
+                markFormChanged();
+            }
+        }
+
+        async function addSelectedItems() {
+            const checkboxes = document.querySelectorAll('.item-checkbox:checked');
+            if (checkboxes.length === 0) {
+                await customAlert('Please select at least <strong>one item</strong>!', '⚠️ No Item Selected');
+                return;
+            }
+
+            const tbody = document.getElementById('itemTableBody');
+
+            checkboxes.forEach((checkbox) => {
+                const itemCode = checkbox.dataset.itemcode;
+                const itemName = checkbox.dataset.itemname;
+                const docPo = checkbox.dataset.docpo || '';
+
+                const newRow = tbody.insertRow();
+                newRow.className = 'hover:bg-gray-50 transition-colors';
+                newRow.innerHTML = `
+                    <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table" onclick="addNewRow(this)" title="Add Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
+                    <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></td>
+                    <td class="px-3 py-2 text-center border-r border-gray-200"><input type="checkbox" class="cursor-pointer w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"></td>
+                    <td class="px-3 py-2 border-r border-gray-200"><input type="text" class="table-input w-full" value="" placeholder="Job Order"></td>
+                    <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-blue-600 font-medium">${itemCode}</span></td>
+                    <td class="px-3 py-2 border-r border-gray-200"><span class="text-gray-700">${itemName}</span></td>
+                    <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-gray-600">--</span></td>
+                    <td class="px-3 py-2 border-r border-gray-200"><input type="number" class="table-input w-full text-right" value="1.00" step="0.01"></td>
+                    <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-gray-700">Pcs</span></td>
+                    <td class="px-3 py-2"><input type="text" class="table-input w-full" placeholder="Add remark..."></td>
+                `;
+            });
+
+            closeItemLookup();
+            markFormChanged();
+            await customAlert(
+                `<strong>${checkboxes.length} item(s)</strong> added successfully! ✅`,
+                '✅ Items Added'
+            );
+        }
+
+        async function removeItem(button) {
+            const confirmed = await customConfirm(
+                'Remove this item?',
+                '🗑️ Remove Item'
+            );
+            if (confirmed) {
+                const row = button.closest('tr');
+                row.remove();
+                markFormChanged();
+            }
+        }
+
+        function exportItemsExcel() {
+            alert('Exporting items to Excel...\n(Simulasi Export Data)');
+        }
+
+        // Toggle Detail Row Function
+        async function toggleDetail(event, trxUid) {
+            event.stopPropagation();
+            
+            console.log('🔽 toggleDetail called for TRX_UID:', trxUid);
+            
+            const detailRow = document.getElementById('detail-' + trxUid);
+            const expandBtn = event.currentTarget;
+            const icon = expandBtn.querySelector('.icon-expand');
+            
+            console.log('📍 Elements found:', {
+                detailRow: !!detailRow,
+                expandBtn: !!expandBtn,
+                icon: !!icon
+            });
+            
+            if (detailRow.style.display === 'none') {
+                // Show detail
+                console.log('👁️ Showing detail row...');
+                detailRow.style.display = 'table-row';
+                expandBtn.classList.add('expanded');
+                
+                // Load detail items if not already loaded
+                const container = detailRow.querySelector('.detail-container');
+                console.log('📦 Container found:', !!container);
+                
+                if (!container) {
+                    console.error('❌ .detail-container not found!');
+                    return;
+                }
+                
+                const loadingDiv = container.querySelector('.loading-detail');
+                console.log('⏳ Loading div found:', !!loadingDiv);
+                
+                if (loadingDiv) {
+                    console.log('📡 Fetching detail items from API...');
+                    try {
+                        const url = `/material/issued/detail-items/${trxUid}`;
+                        console.log('🌐 URL:', url);
+                        
+                        const response = await fetch(url);
+                        console.log('📡 Response status:', response.status, response.statusText);
+                        
+                        const result = await response.json();
+                        console.log('📦 Response data:', result);
+                        
+                        if (result.success && result.items.length > 0) {
+                            console.log(`✅ Got ${result.items.length} items, building table...`);
+                            let tableHtml = `
+                                <div class="overflow-x-auto rounded-lg border border-gray-300">
+                                <table class="w-full text-xs" id="detailTable-${trxUid}">
+                                    <thead class="bg-gray-100 sticky top-0">
+                                        <tr>
+                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">TRX Date</th>
+                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Code</th>
+                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Name</th>
+                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Brand</th>
+                                            <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap">Qty Out</th>
+                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Unit</th>
+                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Line Remark</th>
+                                            <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Status</th>
+                                            <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Period</th>
+                                            <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Dept From</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
+                            
+                            result.items.forEach((item, index) => {
+                                const rowClass = index % 2 === 0 ? 'bg-white hover:bg-gray-50' : 'bg-gray-50 hover:bg-gray-100';
+                                tableHtml += `
+                                    <tr class="${rowClass} border-b border-gray-200 transition-colors">
+                                        <td class="px-2 py-1.5">
+                                            <input type="date" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs" 
+                                                   value="${item.TRX_Date ? item.TRX_Date.split('T')[0] : ''}" 
+                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'TRX_Date', this.value)">
+                                        </td>
+                                        <td class="px-2 py-1.5"><span class="font-medium text-gray-700">${item.ItemCode || ''}</span></td>
+                                        <td class="px-2 py-1.5 text-gray-700">${item.ItemName || ''}</td>
+                                        <td class="px-2 py-1.5">
+                                            <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs" 
+                                                   value="${item.Brand || ''}" 
+                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'Brand', this.value)">
+                                        </td>
+                                        <td class="px-2 py-1.5">
+                                            <input type="number" step="0.01" class="w-24 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs text-right font-semibold" 
+                                                   value="${parseFloat(item.QtyOut || 0).toFixed(2)}" 
+                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'QtyOut', this.value)">
+                                        </td>
+                                        <td class="px-2 py-1.5">
+                                            <input type="text" class="w-20 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs" 
+                                                   value="${item.UnitContent || 'Pcs'}" 
+                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'UnitContent', this.value)">
+                                        </td>
+                                        <td class="px-2 py-1.5">
+                                            <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs" 
+                                                   value="${item.LineRemark || ''}" 
+                                                   placeholder="Add remark..."
+                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'LineRemark', this.value)">
+                                        </td>
+                                        <td class="px-2 py-1.5 text-center">
+                                            <input type="number" class="w-20 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs text-center" 
+                                                   value="${item.LastDocStatus || ''}" 
+                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'LastDocStatus', this.value)">
+                                        </td>
+                                        <td class="px-2 py-1.5 text-center">
+                                            <input type="text" class="w-24 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs text-center" 
+                                                   value="${item.Period || ''}" 
+                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'Period', this.value)">
+                                        </td>
+                                        <td class="px-2 py-1.5 text-center">
+                                            <input type="number" class="w-20 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs text-center" 
+                                                   value="${item.DeptIdFrom || ''}" 
+                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'DeptIdFrom', this.value)">
+                                        </td>
+                                    </tr>`;
+                            });
+                            
+                            tableHtml += `
+                                    </tbody>
+                                </table>
+                                </div>`;
+                            
+                            console.log('🎨 Updating container with table HTML...');
+                            container.innerHTML = tableHtml;
+                            console.log('✅ Detail table rendered successfully!');
+                        } else {
+                            console.log('⚠️ No items found or empty result');
+                            container.innerHTML = `
+                                <div class="flex flex-col items-center justify-center py-8">
+                                    <svg class="w-16 h-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+                                    </svg>
+                                    <p class="mt-3 text-gray-500 font-medium">No detail items found</p>
+                                </div>`;
+                        }
+                    } catch (error) {
+                        console.error('❌ Error loading detail items:', error);
+                        console.error('Error details:', error.message);
+                        console.error('Stack:', error.stack);
+                        container.innerHTML = `
+                            <div class="flex flex-col items-center justify-center py-8">
+                                <svg class="w-16 h-16 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <p class="mt-3 text-red-600 font-medium">Failed to load details. Please try again.</p>
+                            </div>`;
+                    }
+                } else {
+                    console.log('ℹ️ Detail already loaded (no loading-detail div)');
+                }
+            } else {
+                // Hide detail
+                console.log('🔼 Hiding detail row...');
+                detailRow.style.display = 'none';
+                expandBtn.classList.remove('expanded');
+            }
+        }
+
+        // Track detail changes
+        const detailChanges = {};
+        
+        function markDetailChanged(trxUid, index, field, value) {
+            if (!detailChanges[trxUid]) {
+                detailChanges[trxUid] = {};
+            }
+            if (!detailChanges[trxUid][index]) {
+                detailChanges[trxUid][index] = {};
+            }
+            detailChanges[trxUid][index][field] = value;
+            console.log('Detail changed:', trxUid, index, field, value);
+        }
+
+        // Sort detail table
+        const detailSortDirections = {};
+        
+        function sortDetailTable(trxUid, columnIndex) {
+            const table = document.getElementById('detailTable-' + trxUid);
+            if (!table) return;
+            
+            const tbody = table.getElementsByTagName('tbody')[0];
+            const rows = Array.from(tbody.getElementsByTagName('tr'));
+            
+            // Initialize sort direction for this table if not exists
+            if (!detailSortDirections[trxUid]) {
+                detailSortDirections[trxUid] = {};
+            }
+            if (detailSortDirections[trxUid][columnIndex] === undefined) {
+                detailSortDirections[trxUid][columnIndex] = true;
+            }
+            
+            // Sort rows
+            rows.sort((a, b) => {
+                let aValue, bValue;
+                const aCells = a.getElementsByTagName('td');
+                const bCells = b.getElementsByTagName('td');
+                
+                // For editable columns (8, 9, 10), get value from input
+                if (columnIndex >= 8 && columnIndex <= 10) {
+                    const aInput = aCells[columnIndex].querySelector('input');
+                    const bInput = bCells[columnIndex].querySelector('input');
+                    aValue = aInput ? aInput.value.trim().toLowerCase() : '';
+                    bValue = bInput ? bInput.value.trim().toLowerCase() : '';
+                } else {
+                    aValue = aCells[columnIndex].textContent.trim().toLowerCase();
+                    bValue = bCells[columnIndex].textContent.trim().toLowerCase();
+                }
+                
+                // Try to compare as numbers if possible
+                const aNum = parseFloat(aValue);
+                const bNum = parseFloat(bValue);
+                
+                if (!isNaN(aNum) && !isNaN(bNum)) {
+                    return detailSortDirections[trxUid][columnIndex] ? aNum - bNum : bNum - aNum;
+                } else {
+                    if (detailSortDirections[trxUid][columnIndex]) {
+                        return aValue > bValue ? 1 : -1;
+                    } else {
+                        return aValue < bValue ? 1 : -1;
+                    }
+                }
+            });
+            
+            // Toggle direction for next click
+            detailSortDirections[trxUid][columnIndex] = !detailSortDirections[trxUid][columnIndex];
+            
+            // Clear and re-append sorted rows
+            while (tbody.firstChild) {
+                tbody.removeChild(tbody.firstChild);
+            }
+            rows.forEach(row => tbody.appendChild(row));
+        }
+    
+</body>

@@ -58,170 +58,21 @@
     <!-- CSS Global untuk komponen bersama -->
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
     
-    <style>
-        .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
-        .scrollbar-thin::-webkit-scrollbar-track { background: #f1f1f1; }
-        .scrollbar-thin::-webkit-scrollbar-thumb { background: #888; border-radius: 3px; }
-        .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #555; }
-        
-        /* Tombol Tabel Item */
-        .btn-icon-table {
-            padding: 4px 8px;
-            border: 1px solid #d1d5db;
-            border-radius: 4px;
-            background: white;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .btn-icon-table:hover {
-            background: #f3f4f6;
-            border-color: #9ca3af;
-        }
-        .btn-icon-table.delete-btn:hover {
-            background: #fee2e2;
-            border-color: #ef4444;
-            color: #dc2626;
-        }
-        
-        /* Expand button styles - Match Material Received */
-        .icon-expand {
-            display: inline-block;
-            transition: transform 0.2s;
-        }
-        button.expanded .icon-expand {
-            transform: rotate(90deg);
-        }
-        
-        /* Section Content Fixed Height & Scrollable */
-        @media (min-width: 1024px) {
-            /* Main section dengan flex-1 harus punya overflow */
-            .content-section-scrollable {
-                display: flex;
-                flex-direction: column;
-                overflow: hidden;
-                min-height: 0; /* Important untuk flex-1 */
-            }
-            
-            /* Table wrapper yang scrollable */
-            .table-wrapper-scroll {
-                flex: 1;
-                overflow-y: auto;
-                overflow-x: auto;
-                min-height: 0;
-            }
-        }
-        
-        /* Responsive Navbar Spacing */
-        @media (min-width: 1024px) {
-            #desktopSidebar {
-                min-height: calc(100vh - 2rem);
-                max-height: calc(100vh - 2rem);
-            }
-        }
-        
-        /* Responsive Tables */
-        .table-responsive {
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-        }
-        
-        .data-table {
-            min-width: 1000px;
-        }
-        
-        @media (max-width: 640px) {
-            .data-table {
-                font-size: 11px;
-            }
-            
-            .data-table th,
-            .data-table td {
-                padding: 8px 6px !important;
-            }
-            
-            .btn-icon-table {
-                padding: 4px 6px;
-                font-size: 14px;
-            }
-        }
-        
-        /* Responsive Buttons & Filters */
-        @media (max-width: 768px) {
-            .flex-wrap > button,
-            .flex-wrap > div {
-                flex: 1 1 auto;
-                min-width: 120px;
-            }
-        }
-        
-        /* Input Tabel */
-        .table-input {
-            padding: 6px 10px;
-            border: 1px solid #d1d5db;
-            border-radius: 4px;
-            font-size: 12px;
-            line-height: 1.5;
-            transition: all 0.2s;
-            background: white;
-        }
-        .table-input:focus {
-            outline: none;
-            border-color: #3b82f6;
-            ring: 2px;
-            ring-color: rgba(59, 130, 246, 0.1);
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-        }
-        .table-input::placeholder {
-            color: #9ca3af;
-        }
-        
-        /* Custom Scrollbar untuk Table */
-        .table-wrapper-scroll::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-        
-        .table-wrapper-scroll::-webkit-scrollbar-track {
-            background: #f1f5f9;
-            border-radius: 4px;
-        }
-        
-        .table-wrapper-scroll::-webkit-scrollbar-thumb {
-            background: #94a3b8;
-            border-radius: 4px;
-        }
-        
-        .table-wrapper-scroll::-webkit-scrollbar-thumb:hover {
-            background: #64748b;
-        }
-        
-        /* Item Catatan */
-        .note-item {
-            padding: 12px;
-            background: #f9fafb;
-            border: 1px solid #e5e7eb;
-            border-left: 3px solid #10b981;
-            border-radius: 8px;
-            margin-bottom: 8px;
-            display: flex;
-            justify-content: space-between;
-            align-items: start;
-            gap: 12px;
-        }
-        
-        .note-item:hover {
-            background: #f3f4f6;
-            border-left-color: #059669;
-        }
-        
-        /* Overlay Modal untuk body */
-        body.modal-open {
-            overflow: hidden;
-        }
-    </style>
+    <!-- Material Issued Custom CSS -->
+    <link rel="stylesheet" href="{{ asset('css/material-issued.css') }}">
+    
+    <!-- Set Laravel Routes untuk JavaScript -->
+    <script>
+        window.APP_ROUTES = {
+            materialIssuedIndex: '{{ route("material.issued.index") }}',
+            materialIssuedDepartments: '/material/issued/departments',
+            materialIssuedShipTo: '/material/issued/shipto',
+            materialIssuedVehicles: '/material/issued/vehicles',
+            materialIssuedDrivers: '/material/issued/drivers',
+            materialIssuedDetailItems: '/material/issued/detail-items',
+            materialIssuedShow: '/material/issued'
+        };
+    </script>
 </head>
 <body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
     <!-- Wrapper dengan padding top untuk navbar mobile -->
@@ -761,11 +612,10 @@
         </div>
     </div>
 
-    <script>
-        // Sistem Alert & Konfirmasi Kustom
-        let alertCallback = null;
-
-        function customAlert(message, title = '⚠️ Alert') {
+    <!-- Material Issued JavaScript -->
+    <script src="{{ asset('js/material-issued.js') }}"></script>
+</body>
+</html>
             return new Promise((resolve) => {
                 document.getElementById('alertTitle').innerHTML = title;
                 document.getElementById('alertMessage').innerHTML = message;
