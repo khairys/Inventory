@@ -83,6 +83,15 @@
             border-color: #fca5a5;
         }
         
+        /* Expand button styles - Match Material Received */
+        .icon-expand {
+            display: inline-block;
+            transition: transform 0.2s;
+        }
+        button.expanded .icon-expand {
+            transform: rotate(90deg);
+        }
+        
         /* Section Content Fixed Height & Scrollable */
         @media (min-width: 1024px) {
             /* Main section dengan flex-1 harus punya overflow */
@@ -233,7 +242,7 @@
             <section class="bg-white rounded-xl border border-gray-200 shadow-md flex-shrink-0">
                 <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between">
                     <h4 class="text-sm font-semibold text-gray-800">Filter & Search</h4>
-                    <span class="text-xs text-gray-600">Year: <strong class="text-blue-500" id="yearDisplay">2026</strong></span>
+                    <span class="text-xs text-gray-600">Year: <strong class="text-blue-600" id="yearDisplay">2026</strong></span>
                 </div>
                 <div class="p-2.5 sm:p-3">
                     <div class="flex flex-col gap-2">
@@ -258,7 +267,7 @@
                         
                         <!-- Baris 2: Buttons -->
                         <div class="flex flex-wrap gap-1.5 items-center">
-                            <button class="px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="doSearch()">
+                            <button class="px-2 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="doSearch()">
                                 <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
                                     <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
                                 </svg>
@@ -266,32 +275,54 @@
                             </button>
                             
                             <button class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors flex items-center gap-1" onclick="location.reload()">
-                                <span>↻</span> Refresh
+                                <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                                    <path fill-rule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/>
+                                    <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/>
+                                </svg>
+                                Refresh
                             </button>
                             
                             <div class="border-l border-gray-300 h-6"></div>
                             
-                            <button class="px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="openDetail()">
-                                <span>+</span> New
+                            <button class="px-2 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="openDetail()">
+                                <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+                                </svg>
+                                New
                             </button>
                             
-                            <button class="px-2 py-1 bg-white border border-gray-300 rounded text-xs font-medium text-gray-400 cursor-not-allowed flex items-center gap-1" disabled>
-                                <span>✎</span> Edit
+                            <button class="px-2 py-1 bg-white border border-gray-300 rounded text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors flex items-center gap-1" disabled>
+                                <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/>
+                                </svg>
+                                Edit
                             </button>
                             
-                            <button class="px-2 py-1 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" disabled>
-                                <span>💾</span> Save
+                            <div class="border-l border-gray-300 h-6"></div>
+                            
+                            <button class="px-2 py-1 bg-green-600 text-white rounded hover:bg-green-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" disabled>
+                                <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
+                                </svg>
+                                Save
                             </button>
                             
                             <button class="px-2 py-1 bg-gray-600 text-white rounded hover:bg-gray-700 text-xs font-medium transition-colors flex items-center gap-1" disabled>
-                                <span>✕</span> Cancel
+                                <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
+                                </svg>
+                                Cancel
                             </button>
                             
                             <div class="border-l border-gray-300 h-6"></div>
                             
                             <a href="{{ route('material.issued.export', ['search' => $search ?? '', 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" 
                                class="px-2 py-1 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1">
-                                <span>📊</span> To Excel
+                                <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M5.884 6.68a.5.5 0 1 0-.768.64L7.349 10l-2.233 2.68a.5.5 0 0 0 .768.64L8 10.781l2.116 2.54a.5.5 0 0 0 .768-.641L8.651 10l2.233-2.68a.5.5 0 0 0-.768-.64L8 9.219l-2.116-2.54z"/>
+                                    <path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2zM9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5v2z"/>
+                                </svg>
+                                To Excel
                             </a>
                         </div>
                     </div>
@@ -303,7 +334,7 @@
                 <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between flex-shrink-0">
                     <h4 class="text-sm font-semibold text-gray-800">Material Issued List</h4>
                     <div class="flex items-center gap-2">
-                        <span class="text-xs text-gray-600">Total: <strong class="text-blue-500">{{ count($documents) }}</strong></span>
+                        <span class="text-xs text-gray-600">Total: <strong class="text-blue-600">{{ count($documents) }}</strong></span>
                         <span class="px-2 py-0.5 bg-blue-100 text-blue-800 rounded-full text-xs font-semibold">{{ count($documents) }} Records</span>
                     </div>
                 </div>
@@ -340,13 +371,15 @@
                             <tr class="hover:bg-gray-50 transition-colors" data-docno="{{ $doc->DocNo }}" data-trxuid="{{ $doc->TRX_UID }}">
                                 <td class="px-2 py-1.5"><input type="checkbox" onclick="event.stopPropagation()" class="rounded border-gray-300"></td>
                                 <td class="px-2 py-1.5">
-                                    <button class="text-blue-500 hover:text-blue-700 font-bold transition-colors" onclick="toggleDetail(event, '{{ $doc->TRX_UID }}')" title="Show/Hide Details">
+                                    <button class="w-5 h-5 flex items-center justify-center text-gray-600 hover:text-blue-600 transition-colors" onclick="toggleDetail(event, '{{ $doc->TRX_UID }}')" title="Show/Hide Details">
                                         <span class="icon-expand">▶</span>
                                     </button>
                                 </td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-gray-600" onclick="openDetail('{{ $doc->DocNo }}')">{{ date('d/m/Y', strtotime($doc->TRX_Date)) }}</td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-gray-600 hidden lg:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DocSeriesName }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap font-medium text-blue-500 cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DocNo }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">
+                                    <span class="font-semibold text-blue-600">{{ $doc->DocNo }}</span>
+                                </td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-gray-600 hidden md:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ReffNo ?? '' }}</td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-gray-700 hidden lg:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptFrom ?? '' }}</td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-gray-700 hidden lg:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptTo ?? '' }}</td>
@@ -355,21 +388,26 @@
                                 <td class="px-2 py-1.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ShipTo ?? '' }}</td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Location ?? 'SKI' }}</td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Remarks ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap" onclick="openDetail('{{ $doc->DocNo }}')">>
+                                <td class="px-2 py-1.5 whitespace-nowrap" onclick="openDetail('{{ $doc->DocNo }}')">
                                     @if($doc->DataStatus == 'Open Data')
-                                        <span class="inline-block px-2 py-1 bg-green-100 text-green-700 border border-green-300 rounded text-xs font-semibold whitespace-nowrap">{{ $doc->DataStatus }}</span>
+                                        <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border bg-green-100 text-green-800 border-green-200">{{ $doc->DataStatus }}</span>
                                     @elseif($doc->DataStatus == 'Draft')
-                                        <span class="inline-block px-2 py-1 bg-yellow-100 text-yellow-700 border border-yellow-300 rounded text-xs font-semibold whitespace-nowrap">{{ $doc->DataStatus }}</span>
+                                        <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border bg-yellow-100 text-yellow-800 border-yellow-200">{{ $doc->DataStatus }}</span>
                                     @else
-                                        <span class="inline-block px-2 py-1 bg-gray-100 text-gray-700 border border-gray-300 rounded text-xs font-semibold whitespace-nowrap">{{ $doc->DataStatus }}</span>
+                                        <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border bg-gray-100 text-gray-800 border-gray-200">{{ $doc->DataStatus }}</span>
                                     @endif
                                 </td>
                             </tr>
                             <tr class="detail-row" id="detail-{{ $doc->TRX_UID }}" style="display: none;">
-                                <td colspan="14" class="p-0 bg-gray-50">
-                                    <div class="px-2 py-2 detail-container">
-                                        <strong class="block mb-1.5 text-xs text-gray-700">Detail Item:</strong>
-                                        <div class="loading-detail text-center py-3 text-gray-500 text-xs">Loading...</div>
+                                <td colspan="14" class="px-0 py-0">
+                                    <div class="detail-container bg-gray-50 px-2 py-2 border-t border-gray-200">
+                                        <div class="loading-detail flex flex-col items-center justify-center py-4">
+                                            <svg class="animate-spin h-8 w-8 text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                            </svg>
+                                            <p class="mt-2 text-xs text-gray-600 font-medium">Loading details...</p>
+                                        </div>
                                     </div>
                                 </td>
                             </tr>
@@ -396,17 +434,34 @@
                 <div class="border-b border-gray-200 px-3 sm:px-4 py-2 bg-gray-50 flex-shrink-0">
                     <div class="flex flex-wrap gap-1.5">
                         <button class="px-3 py-1.5 bg-gray-600 text-white rounded hover:bg-gray-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="handleBack()">
-                            <span>←</span> <span>Back</span>
+                            <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                                <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"/>
+                            </svg>
+                            <span>Back</span>
                         </button>
-                        <button class="px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors flex items-center gap-1" onclick="handleSave()">
-                            <span>💾</span> <span>Save</span>
+                        <button class="px-3 py-1.5 bg-green-600 text-white rounded hover:bg-green-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="handleSave()">
+                            <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
+                            </svg>
+                            <span>Save</span>
                         </button>
                         <button class="px-3 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors flex items-center gap-1" onclick="handleCancel()">
-                            <span>✕</span> <span>Cancel</span>
+                            <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
+                            </svg>
+                            <span>Cancel</span>
                         </button>
-                        <button class="px-3 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="exportExcel()">
-                            <span>📊</span> <span>To Excel</span>
-                        </button>
+                        
+                        <div class="border-l border-gray-300 h-6"></div>
+                        
+                        <a href="{{ route('material.issued.export', ['search' => $search ?? '', 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" 
+                           class="px-3 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1">
+                            <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M5.884 6.68a.5.5 0 1 0-.768.64L7.349 10l-2.233 2.68a.5.5 0 0 0 .768.64L8 10.781l2.116 2.54a.5.5 0 0 0 .768-.641L8.651 10l2.233-2.68a.5.5 0 0 0-.768-.64L8 9.219l-2.116-2.54z"/>
+                                <path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2zM9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5v2z"/>
+                            </svg>
+                            <span>To Excel</span>
+                        </a>
                     </div>
                 </div>
 
@@ -454,7 +509,11 @@
                             <label class="block text-xs font-medium text-gray-700 mb-1">Ship To:</label>
                             <div class="flex gap-1.5">
                                 <input type="text" id="shipToInput" class="flex-1 px-2 py-1.5 border border-gray-300 rounded bg-gray-50 text-gray-700 text-xs" value="" disabled>
-                                <button id="btnShipTo" class="px-2.5 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors text-xs" onclick="openCustomerLookup()">🔍</button>
+                                <button id="btnShipTo" class="px-2.5 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors text-xs shadow-sm" onclick="openCustomerLookup()">
+                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                                        <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
+                                    </svg>
+                                </button>
                             </div>
                         </div>
 
@@ -462,7 +521,11 @@
                             <label class="block text-xs font-medium text-gray-700 mb-1">Vehicle:</label>
                             <div class="flex gap-1.5">
                                 <input type="text" id="vehicleInput" class="flex-1 px-2 py-1.5 border border-gray-300 rounded bg-gray-50 text-gray-700 text-xs" value="" disabled>
-                                <button id="btnVehicle" class="px-2.5 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors text-xs" onclick="openVehicleLookup()">🔍</button>
+                                <button id="btnVehicle" class="px-2.5 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors text-xs shadow-sm" onclick="openVehicleLookup()">
+                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                                        <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
+                                    </svg>
+                                </button>
                             </div>
                         </div>
 
@@ -470,7 +533,11 @@
                             <label class="block text-xs font-medium text-gray-700 mb-1">Driver:</label>
                             <div class="flex gap-1.5">
                                 <input type="text" id="driverInput" class="flex-1 px-2 py-1.5 border border-gray-300 rounded bg-gray-50 text-gray-700 text-xs" value="" disabled>
-                                <button id="btnDriver" class="px-2.5 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors text-xs" onclick="openDriverLookup()">🔍</button>
+                                <button id="btnDriver" class="px-2.5 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors text-xs shadow-sm" onclick="openDriverLookup()">
+                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                                        <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
+                                    </svg>
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -478,23 +545,23 @@
                     <!-- Items Table -->
                     <div class="mb-4">
                         <h4 class="text-xs font-semibold text-gray-700 mb-1.5">Detail Items</h4>
-                        <div class="overflow-x-auto border border-gray-200 rounded">
+                        <div class="overflow-x-auto rounded-lg border border-gray-300">
                             <table class="w-full text-xs">
-                                <thead class="bg-gray-100 border-b border-gray-200">
+                                <thead class="bg-gray-100 sticky top-0">
                                     <tr>
-                                        <th class="px-2 py-1.5 text-left font-semibold text-gray-700 whitespace-nowrap">+</th>
-                                        <th class="px-2 py-1.5 text-left font-semibold text-gray-700 whitespace-nowrap">X</th>
-                                        <th class="px-2 py-1.5 text-left font-semibold text-gray-700 whitespace-nowrap">L</th>
-                                        <th class="px-2 py-1.5 text-left font-semibold text-gray-700 whitespace-nowrap">Job Order</th>
-                                        <th class="px-2 py-1.5 text-left font-semibold text-gray-700 whitespace-nowrap">Item Code</th>
-                                        <th class="px-2 py-1.5 text-left font-semibold text-gray-700 whitespace-nowrap">Item Name</th>
-                                        <th class="px-2 py-1.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden sm:table-cell">Brand</th>
-                                        <th class="px-2 py-1.5 text-right font-semibold text-gray-700 whitespace-nowrap">Qty Out</th>
-                                        <th class="px-2 py-1.5 text-left font-semibold text-gray-700 whitespace-nowrap">Unit</th>
-                                        <th class="px-2 py-1.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Line Remark</th>
+                                        <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">+</th>
+                                        <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">X</th>
+                                        <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">L</th>
+                                        <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Job Order</th>
+                                        <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Code</th>
+                                        <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Name</th>
+                                        <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden sm:table-cell">Brand</th>
+                                        <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap">Qty Out</th>
+                                        <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Unit</th>
+                                        <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Line Remark</th>
                                     </tr>
                                 </thead>
-                                <tbody id="itemTableBody" class="divide-y divide-gray-100">
+                                <tbody id="itemTableBody">
                                     <!-- Items will be populated dynamically -->
                                 </tbody>
                             </table>
@@ -507,11 +574,17 @@
                             <label class="block text-xs font-semibold text-gray-700 mb-1.5">Remark:</label>
                             <textarea id="remarkTextarea" placeholder="Add notes here..." class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500 resize-none" rows="4" onkeydown="handleRemarkEnter(event)"></textarea>
                             <div class="flex gap-1.5 mt-1.5">
-                                <button type="button" class="px-3 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="addRemarkNote()">
-                                    <span>✓</span> <span>Add Note</span>
+                                <button type="button" class="px-3 py-1.5 bg-green-600 text-white rounded hover:bg-green-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="addRemarkNote()">
+                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                                        <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
+                                    </svg>
+                                    <span>Add Note</span>
                                 </button>
-                                <button type="button" class="px-3 py-1.5 bg-gray-300 text-gray-700 rounded hover:bg-gray-400 text-xs font-medium transition-colors flex items-center gap-1" onclick="clearRemarkTextarea()">
-                                    <span>✕</span> <span>Clear</span>
+                                <button type="button" class="px-3 py-1.5 bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 text-xs font-medium transition-colors flex items-center gap-1" onclick="clearRemarkTextarea()">
+                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                                        <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
+                                    </svg>
+                                    <span>Clear</span>
                                 </button>
                             </div>
                         </div>
@@ -540,12 +613,17 @@
             <div class="p-3 flex-1 overflow-hidden flex flex-col">
                 <div class="flex flex-wrap gap-1.5 mb-3 p-2 bg-gray-50 rounded-lg">
                     <input type="text" id="vehicleSearch" placeholder="Search vehicle..." class="flex-1 min-w-[180px] px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                    <button class="px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors flex items-center gap-1" onclick="filterVehicles()">
+                    <button class="px-3 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="filterVehicles()">
                         <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
                         Find
                     </button>
                     <button class="px-3 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors" onclick="clearVehicleSearch()">Clear</button>
-                    <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors" onclick="closeVehicleLookup()">✕ Close</button>
+                    <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors" onclick="closeVehicleLookup()">
+                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
+                        </svg>
+                        Close
+                    </button>
                 </div>
                 <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
                     <table id="vehicleTable" class="w-full text-xs">
@@ -584,12 +662,17 @@
             <div class="p-3 flex-1 overflow-hidden flex flex-col">
                 <div class="flex flex-wrap gap-1.5 mb-3 p-2 bg-gray-50 rounded-lg">
                     <input type="text" id="driverSearch" placeholder="Search driver..." class="flex-1 min-w-[180px] px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                    <button class="px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors flex items-center gap-1" onclick="filterDrivers()">
+                    <button class="px-3 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="filterDrivers()">
                         <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
                         Find
                     </button>
                     <button class="px-3 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors" onclick="clearDriverSearch()">Clear</button>
-                    <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors" onclick="closeDriverLookup()">✕ Close</button>
+                    <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors" onclick="closeDriverLookup()">
+                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
+                        </svg>
+                        Close
+                    </button>
                 </div>
                 <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
                     <table id="driverTable" class="w-full text-xs">
@@ -686,12 +769,17 @@
             <div class="p-3 flex-1 overflow-hidden flex flex-col">
                 <div class="flex flex-wrap gap-1.5 mb-3 p-2 bg-gray-50 rounded-lg">
                     <input type="text" id="customerSearch" placeholder="Search customer..." class="flex-1 min-w-[180px] px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                    <button class="px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors flex items-center gap-1" onclick="filterCustomers()">
+                    <button class="px-3 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="filterCustomers()">
                         <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
                         Find
                     </button>
                     <button class="px-3 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors" onclick="clearSearch()">Clear</button>
-                    <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors" onclick="closeCustomerLookup()">✕ Close</button>
+                    <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors" onclick="closeCustomerLookup()">
+                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
+                        </svg>
+                        Close
+                    </button>
                 </div>
                 <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
                     <table id="customerTable" class="w-full text-xs">
@@ -1743,8 +1831,7 @@
             if (detailRow.style.display === 'none') {
                 // Show detail
                 console.log('👁️ Showing detail row...');
-                detailRow.style.display = '';
-                icon.textContent = '▼';
+                detailRow.style.display = 'table-row';
                 expandBtn.classList.add('expanded');
                 
                 // Load detail items if not already loaded
@@ -1774,49 +1861,69 @@
                         if (result.success && result.items.length > 0) {
                             console.log(`✅ Got ${result.items.length} items, building table...`);
                             let tableHtml = `
-                                <table class="data-table detail-items-table" id="detailTable-${trxUid}" style="width: 100%; margin-top: 4px; background: white; border: 1px solid #e5e7eb; border-radius: 6px; overflow: hidden;">
-                                    <thead>
-                                        <tr style="background: #f3f4f6;">
-                                            <th onclick="sortDetailTable('${trxUid}', 0)" style="padding: 6px 8px; text-align: left; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #374151;">TRX_UID ▲▼</th>
-                                            <th onclick="sortDetailTable('${trxUid}', 1)" style="padding: 6px 8px; text-align: left; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #374151;">TRX_Date ▲▼</th>
-                                            <th onclick="sortDetailTable('${trxUid}', 2)" style="padding: 6px 8px; text-align: left; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #374151;">Item Code ▲▼</th>
-                                            <th onclick="sortDetailTable('${trxUid}', 3)" style="padding: 6px 8px; text-align: left; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #374151;">Item Name ▲▼</th>
-                                            <th onclick="sortDetailTable('${trxUid}', 4)" style="padding: 6px 8px; text-align: left; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #374151;">Brand ▲▼</th>
-                                            <th onclick="sortDetailTable('${trxUid}', 5)" style="padding: 6px 8px; text-align: right; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #374151;">Qty Out ▲▼</th>
-                                            <th onclick="sortDetailTable('${trxUid}', 6)" style="padding: 6px 8px; text-align: left; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #374151;">Unit Out ▲▼</th>
-                                            <th onclick="sortDetailTable('${trxUid}', 7)" style="padding: 6px 8px; text-align: left; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #374151;">Line Remark ▲▼</th>
-                                            <th onclick="sortDetailTable('${trxUid}', 8)" style="padding: 6px 8px; text-align: center; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #374151;">Last Doc Status ▲▼</th>
-                                            <th onclick="sortDetailTable('${trxUid}', 9)" style="padding: 6px 8px; text-align: center; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #374151;">Period ▲▼</th>
-                                            <th onclick="sortDetailTable('${trxUid}', 10)" style="padding: 6px 8px; text-align: center; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #374151;">Dept Id From ▲▼</th>
+                                <div class="overflow-x-auto rounded-lg border border-gray-300">
+                                <table class="w-full text-xs" id="detailTable-${trxUid}">
+                                    <thead class="bg-gray-100 sticky top-0">
+                                        <tr>
+                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">TRX Date</th>
+                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Code</th>
+                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Name</th>
+                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Brand</th>
+                                            <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap">Qty Out</th>
+                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Unit</th>
+                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Line Remark</th>
+                                            <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Status</th>
+                                            <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Period</th>
+                                            <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Dept From</th>
                                         </tr>
                                     </thead>
                                     <tbody>`;
                             
                             result.items.forEach((item, index) => {
-                                const rowBg = index % 2 === 0 ? '#ffffff' : '#f9fafb';
+                                const rowClass = index % 2 === 0 ? 'bg-white hover:bg-gray-50' : 'bg-gray-50 hover:bg-gray-100';
                                 tableHtml += `
-                                    <tr style="background: ${rowBg}; border-top: 1px solid #f3f4f6;">
-                                        <td style="padding: 6px 8px; font-size: 0.75rem; color: #6b7280;">${item.TRX_UID || ''}</td>
-                                        <td style="padding: 6px 8px; font-size: 0.75rem; color: #6b7280;">${item.TRX_Date ? new Date(item.TRX_Date).toLocaleDateString('id-ID') : ''}</td>
-                                        <td style="padding: 6px 8px; font-size: 0.75rem; color: #1f2937; font-weight: 600;">${item.ItemCode || ''}</td>
-                                        <td style="padding: 6px 8px; font-size: 0.75rem; color: #374151;">${item.ItemName || ''}</td>
-                                        <td style="padding: 6px 8px; font-size: 0.75rem; color: #6b7280;">${item.Brand || '--'}</td>
-                                        <td style="padding: 6px 8px; text-align: right; font-size: 0.75rem; color: #1f2937; font-weight: 600;">${parseFloat(item.QtyOut || 0).toFixed(2)}</td>
-                                        <td style="padding: 6px 8px; font-size: 0.75rem; color: #6b7280;">${item.UnitContent || 'Pcs'}</td>
-                                        <td style="padding: 6px 8px; font-size: 0.75rem; color: #6b7280;">${item.LineRemark || ''}</td>
-                                        <td style="padding: 4px 6px; text-align: center;">
-                                            <input type="number" value="${item.LastDocStatus || ''}" 
-                                                   style="width: 70px; padding: 3px 6px; font-size: 0.75rem; border: 1px solid #d1d5db; border-radius: 4px; text-align: center;"
+                                    <tr class="${rowClass} border-b border-gray-200 transition-colors">
+                                        <td class="px-2 py-1.5">
+                                            <input type="date" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs" 
+                                                   value="${item.TRX_Date ? item.TRX_Date.split('T')[0] : ''}" 
+                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'TRX_Date', this.value)">
+                                        </td>
+                                        <td class="px-2 py-1.5"><span class="font-medium text-gray-700">${item.ItemCode || ''}</span></td>
+                                        <td class="px-2 py-1.5 text-gray-700">${item.ItemName || ''}</td>
+                                        <td class="px-2 py-1.5">
+                                            <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs" 
+                                                   value="${item.Brand || ''}" 
+                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'Brand', this.value)">
+                                        </td>
+                                        <td class="px-2 py-1.5">
+                                            <input type="number" step="0.01" class="w-24 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs text-right font-semibold" 
+                                                   value="${parseFloat(item.QtyOut || 0).toFixed(2)}" 
+                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'QtyOut', this.value)">
+                                        </td>
+                                        <td class="px-2 py-1.5">
+                                            <input type="text" class="w-20 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs" 
+                                                   value="${item.UnitContent || 'Pcs'}" 
+                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'UnitContent', this.value)">
+                                        </td>
+                                        <td class="px-2 py-1.5">
+                                            <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs" 
+                                                   value="${item.LineRemark || ''}" 
+                                                   placeholder="Add remark..."
+                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'LineRemark', this.value)">
+                                        </td>
+                                        <td class="px-2 py-1.5 text-center">
+                                            <input type="number" class="w-20 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs text-center" 
+                                                   value="${item.LastDocStatus || ''}" 
                                                    onchange="markDetailChanged('${trxUid}', ${index}, 'LastDocStatus', this.value)">
                                         </td>
-                                        <td style="padding: 4px 6px; text-align: center;">
-                                            <input type="text" value="${item.Period || ''}" 
-                                                   style="width: 80px; padding: 3px 6px; font-size: 0.75rem; border: 1px solid #d1d5db; border-radius: 4px; text-align: center;"
+                                        <td class="px-2 py-1.5 text-center">
+                                            <input type="text" class="w-24 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs text-center" 
+                                                   value="${item.Period || ''}" 
                                                    onchange="markDetailChanged('${trxUid}', ${index}, 'Period', this.value)">
                                         </td>
-                                        <td style="padding: 4px 6px; text-align: center;">
-                                            <input type="number" value="${item.DeptIdFrom || ''}" 
-                                                   style="width: 70px; padding: 3px 6px; font-size: 0.75rem; border: 1px solid #d1d5db; border-radius: 4px; text-align: center;"
+                                        <td class="px-2 py-1.5 text-center">
+                                            <input type="number" class="w-20 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs text-center" 
+                                                   value="${item.DeptIdFrom || ''}" 
                                                    onchange="markDetailChanged('${trxUid}', ${index}, 'DeptIdFrom', this.value)">
                                         </td>
                                     </tr>`;
@@ -1824,20 +1931,33 @@
                             
                             tableHtml += `
                                     </tbody>
-                                </table>`;
+                                </table>
+                                </div>`;
                             
                             console.log('🎨 Updating container with table HTML...');
-                            container.innerHTML = '<strong style="display: block; margin-bottom: 6px; color: #374151; font-size: 0.75rem;">Detail Item :</strong>' + tableHtml;
+                            container.innerHTML = tableHtml;
                             console.log('✅ Detail table rendered successfully!');
                         } else {
                             console.log('⚠️ No items found or empty result');
-                            container.innerHTML = '<strong style="display: block; margin-bottom: 6px; color: #374151; font-size: 0.75rem;">Detail Item :</strong><p style="text-align: center; padding: 12px; color: #9ca3af; font-size: 0.75rem;">No detail items found</p>';
+                            container.innerHTML = `
+                                <div class="flex flex-col items-center justify-center py-8">
+                                    <svg class="w-16 h-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+                                    </svg>
+                                    <p class="mt-3 text-gray-500 font-medium">No detail items found</p>
+                                </div>`;
                         }
                     } catch (error) {
                         console.error('❌ Error loading detail items:', error);
                         console.error('Error details:', error.message);
                         console.error('Stack:', error.stack);
-                        container.innerHTML = '<strong style="display: block; margin-bottom: 6px; color: #374151; font-size: 0.75rem;">Detail Item :</strong><p style="text-align: center; padding: 12px; color: #ef4444; font-size: 0.75rem;">Failed to load details: ' + error.message + '</p>';
+                        container.innerHTML = `
+                            <div class="flex flex-col items-center justify-center py-8">
+                                <svg class="w-16 h-16 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <p class="mt-3 text-red-600 font-medium">Failed to load details. Please try again.</p>
+                            </div>`;
                     }
                 } else {
                     console.log('ℹ️ Detail already loaded (no loading-detail div)');
@@ -1846,7 +1966,6 @@
                 // Hide detail
                 console.log('🔼 Hiding detail row...');
                 detailRow.style.display = 'none';
-                icon.textContent = '▶';
                 expandBtn.classList.remove('expanded');
             }
         }
