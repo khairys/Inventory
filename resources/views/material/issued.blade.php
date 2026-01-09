@@ -66,21 +66,24 @@
         
         /* Tombol Tabel Item */
         .btn-icon-table {
-            padding: 6px 10px;
-            border: 1px solid #e5e7eb;
-            border-radius: 6px;
+            padding: 4px 8px;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
             background: white;
             cursor: pointer;
-            font-size: 16px;
             transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
         }
         .btn-icon-table:hover {
             background: #f3f4f6;
-            transform: scale(1.05);
+            border-color: #9ca3af;
         }
         .btn-icon-table.delete-btn:hover {
             background: #fee2e2;
-            border-color: #fca5a5;
+            border-color: #ef4444;
+            color: #dc2626;
         }
         
         /* Expand button styles - Match Material Received */
@@ -156,15 +159,23 @@
         
         /* Input Tabel */
         .table-input {
-            padding: 6px 8px;
-            border: 1px solid #e5e7eb;
+            padding: 6px 10px;
+            border: 1px solid #d1d5db;
             border-radius: 4px;
-            width: 100%;
-            font-size: 13px;
+            font-size: 12px;
+            line-height: 1.5;
+            transition: all 0.2s;
+            background: white;
         }
         .table-input:focus {
-            outline: 2px solid #3b82f6;
+            outline: none;
             border-color: #3b82f6;
+            ring: 2px;
+            ring-color: rgba(59, 130, 246, 0.1);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        .table-input::placeholder {
+            color: #9ca3af;
         }
         
         /* Custom Scrollbar untuk Table */
@@ -492,24 +503,24 @@
 
                     <!-- Items Table -->
                     <div class="mb-4">
-                        <h4 class="text-xs font-semibold text-gray-700 mb-1.5">Detail Items</h4>
-                        <div class="overflow-x-auto rounded-lg border border-gray-300">
-                            <table class="w-full text-xs">
-                                <thead class="bg-gray-100 sticky top-0">
-                                    <tr>
-                                        <th class="px-2 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap">+</th>
-                                        <th class="px-2 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap">X</th>
-                                        <th class="px-2 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap">L</th>
-                                        <th class="px-2 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap">Job Order</th>
-                                        <th class="px-2 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap">Item Code</th>
-                                        <th class="px-2 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap">Item Name</th>
-                                        <th class="px-2 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap hidden sm:table-cell">Brand</th>
-                                        <th class="px-2 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap">Qty Out</th>
-                                        <th class="px-2 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap">Unit</th>
-                                        <th class="px-2 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Line Remark</th>
+                        <h4 class="text-xs font-semibold text-gray-700 mb-2">Detail Items</h4>
+                        <div class="overflow-x-auto rounded-lg border border-gray-300 bg-white shadow-sm">
+                            <table class="w-full text-xs border-collapse">
+                                <thead class="bg-gray-50">
+                                    <tr class="border-b border-gray-300">
+                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-12">+</th>
+                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-12">X</th>
+                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-12">L</th>
+                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[120px]">Job Order</th>
+                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[120px]">Item Code</th>
+                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[200px]">Item Name</th>
+                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[100px]">Brand</th>
+                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-24">Qty Out</th>
+                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-20">Unit</th>
+                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 whitespace-nowrap min-w-[150px]">Line Remark</th>
                                     </tr>
                                 </thead>
-                                <tbody id="itemTableBody">
+                                <tbody id="itemTableBody" class="divide-y divide-gray-200">
                                     <!-- Items will be populated dynamically -->
                                 </tbody>
                             </table>
@@ -1086,33 +1097,35 @@
                     if (items.length > 0) {
                         items.forEach(item => {
                             const newRow = tbody.insertRow();
+                            newRow.className = 'hover:bg-gray-50 transition-colors';
                             newRow.innerHTML = `
-                                <td class="text-center"><button class="btn-icon-table" onclick="addNewRow(this)" title="Add Row"><svg class="w-3 h-3 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
-                                <td class="text-center"><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row"><svg class="w-3 h-3 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></td>
-                                <td class="text-center"><input type="checkbox" style="cursor: pointer;"></td>
-                                <td class="text-center"><input type="text" class="table-input text-center" value="" placeholder="Job Order"></td>
-                                <td class="text-center">${item.ItemCode || ''}</td>
-                                <td class="text-center">${item.ItemName || ''}</td>
-                                <td class="text-center">${item.Brand || '--'}</td>
-                                <td class="text-center"><input type="number" class="table-input text-center" value="${item.QtyOut || 0}" step="0.01" style="text-align: center; width: 80px;"></td>
-                                <td class="text-center">${item.UnitContent || 'Pcs'}</td>
-                                <td class="text-center"><input type="text" class="table-input text-center" value="${item.LineRemark || ''}" placeholder="-" style="width: 200px;"></td>
+                                <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table" onclick="addNewRow(this)" title="Add Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
+                                <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></td>
+                                <td class="px-3 py-2 text-center border-r border-gray-200"><input type="checkbox" class="cursor-pointer w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"></td>
+                                <td class="px-3 py-2 border-r border-gray-200"><input type="text" class="table-input w-full" value="" placeholder="Job Order"></td>
+                                <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-blue-600 font-medium">${item.ItemCode || ''}</span></td>
+                                <td class="px-3 py-2 border-r border-gray-200"><span class="text-gray-700">${item.ItemName || ''}</span></td>
+                                <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-gray-600">${item.Brand || '--'}</span></td>
+                                <td class="px-3 py-2 border-r border-gray-200"><input type="number" class="table-input w-full text-right" value="${item.QtyOut || 0}" step="0.01"></td>
+                                <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-gray-700">${item.UnitContent || 'Pcs'}</span></td>
+                                <td class="px-3 py-2"><input type="text" class="table-input w-full" value="${item.LineRemark || ''}" placeholder="Add remark..."></td>
                             `;
                         });
                     } else {
                         // Tambah baris kosong jika tidak ada item
                         const newRow = tbody.insertRow();
+                        newRow.className = 'hover:bg-gray-50 transition-colors';
                         newRow.innerHTML = `
-                            <td class="text-center"><button class="btn-icon-table" onclick="addNewRow(this)" title="Add Row"><svg class="w-3 h-3 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
-                            <td class="text-center"><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row"><svg class="w-3 h-3 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></td>
-                            <td class="text-center"><input type="checkbox" style="cursor: pointer;"></td>
-                            <td class="text-center"><input type="text" class="table-input text-center" value="" placeholder="Job Order"></td>
-                            <td class="text-center"></td>
-                            <td class="text-center"></td>
-                            <td class="text-center">--</td>
-                            <td class="text-center"><input type="number" class="table-input text-center" value="0.00" step="0.01" style="text-align: center; width: 80px;"></td>
-                            <td class="text-center">Pcs</td>
-                            <td class="text-center"><input type="text" class="table-input text-center" placeholder="-" style="width: 200px;"></td>
+                            <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table" onclick="addNewRow(this)" title="Add Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
+                            <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></td>
+                            <td class="px-3 py-2 text-center border-r border-gray-200"><input type="checkbox" class="cursor-pointer w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"></td>
+                            <td class="px-3 py-2 border-r border-gray-200"><input type="text" class="table-input w-full" value="" placeholder="Job Order"></td>
+                            <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-gray-400">-</span></td>
+                            <td class="px-3 py-2 border-r border-gray-200"><span class="text-gray-400">-</span></td>
+                            <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-gray-400">--</span></td>
+                            <td class="px-3 py-2 border-r border-gray-200"><input type="number" class="table-input w-full text-right" value="0.00" step="0.01"></td>
+                            <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-gray-700">Pcs</span></td>
+                            <td class="px-3 py-2"><input type="text" class="table-input w-full" placeholder="Add remark..."></td>
                         `;
                     }
                     
@@ -1697,17 +1710,18 @@
                 const docPo = checkbox.dataset.docpo || '';
 
                 const newRow = tbody.insertRow();
+                newRow.className = 'hover:bg-gray-50 transition-colors';
                 newRow.innerHTML = `
-                    <td class="text-center"><button class="btn-icon-table" onclick="addNewRow(this)" title="Add Row"><svg class="w-3 h-3 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
-                    <td class="text-center"><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row"><svg class="w-3 h-3 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></td>
-                    <td class="text-center"><input type="checkbox" style="cursor: pointer;"></td>
-                    <td class="text-center"><input type="text" class="table-input text-center" value="" placeholder="Job Order"></td>
-                    <td class="text-center">${itemCode}</td>
-                    <td class="text-center">${itemName}</td>
-                    <td class="text-center">--</td>
-                    <td class="text-center"><input type="number" class="table-input text-center" value="1.00" step="0.01" style="text-align: center; width: 80px;"></td>
-                    <td class="text-center">Pcs</td>
-                    <td class="text-center"><input type="text" class="table-input text-center" placeholder="-" style="width: 120px;"></td>
+                    <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table" onclick="addNewRow(this)" title="Add Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
+                    <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></td>
+                    <td class="px-3 py-2 text-center border-r border-gray-200"><input type="checkbox" class="cursor-pointer w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"></td>
+                    <td class="px-3 py-2 border-r border-gray-200"><input type="text" class="table-input w-full" value="" placeholder="Job Order"></td>
+                    <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-blue-600 font-medium">${itemCode}</span></td>
+                    <td class="px-3 py-2 border-r border-gray-200"><span class="text-gray-700">${itemName}</span></td>
+                    <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-gray-600">--</span></td>
+                    <td class="px-3 py-2 border-r border-gray-200"><input type="number" class="table-input w-full text-right" value="1.00" step="0.01"></td>
+                    <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-gray-700">Pcs</span></td>
+                    <td class="px-3 py-2"><input type="text" class="table-input w-full" placeholder="Add remark..."></td>
                 `;
             });
 
