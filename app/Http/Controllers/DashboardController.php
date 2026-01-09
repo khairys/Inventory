@@ -6,8 +6,18 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * Controller untuk halaman Dashboard
+ * Menggunakan SP: SP_Gridutama_FGIN, SP_Gridutama_INV_sSUM
+ */
 class DashboardController extends Controller
 {
+    /**
+     * Tampilkan halaman dashboard dengan 3 widget:
+     * 1. Daftar dokumen pending approval (SP_Gridutama_FGIN)
+     * 2. Item dengan stok rendah (SP_Gridutama_INV_sSUM)
+     * 3. Item paling banyak keluar bulan ini (query langsung)
+     */
     public function index()
     {
         $user = Session::get('user');

@@ -13,9 +13,18 @@ use PhpOffice\PhpSpreadsheet\Style\{Border, Fill, Alignment, NumberFormat};
 /**
  * Material Stock Controller
  * Halaman monitoring dan laporan stok barang
+ * 
+ * Stored Procedures:
+ * - List/Summary: SP_Gridutama_INV_MR_sSUMxx
+ * - Dept List: V_HR_mOrganization
+ * - Stock Card: SP_Gridutama_INV_MR_KARTUSTOCK (TODO)
  */
 class StockController extends Controller
 {
+    /**
+     * Menampilkan halaman utama Monitoring Stock
+     * Load daftar departemen dari V_HR_mOrganization
+     */
     public function index(Request $request)
     {
         $user = session('user');
@@ -37,6 +46,11 @@ class StockController extends Controller
         ]);
     }
 
+    /**
+     * Mengambil data stock summary via AJAX
+     * Menggunakan SP: SP_Gridutama_INV_MR_sSUMxx
+     * Parameters: @nGrid=1, @cLocation, @dateFrom, @dateUntil, @nDeptId, @DeptIdUser, @Cek=1
+     */
     public function getData(Request $request)
     {
         try {
@@ -84,6 +98,10 @@ class StockController extends Controller
         }
     }
 
+    /**
+     * Export data stock ke Excel
+     * Menggunakan SP: SP_Gridutama_INV_MR_sSUMxx dengan parameter yang sama
+     */
     public function export(Request $request)
     {
         try {
