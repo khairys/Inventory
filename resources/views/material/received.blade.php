@@ -8,16 +8,43 @@
     
     <!-- CSS untuk mencegah tampilan tanpa style -->
     <style>
+        /* Full Height Viewport - No Page Scroll */
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            overflow: hidden;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+        
         /* Cegah tampilan tanpa style */
-        body { margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
         .sidebar { min-width: 260px; }
         [class*="bg-gradient"] { background: #f5f7fa; }
         
-        /* Responsive Sidebar & Navbar */
+        /* Fixed Sidebar di Desktop - No Scroll */
         @media (min-width: 1024px) {
             #desktopSidebar {
+                position: sticky;
+                top: 1rem;
+                height: calc(100vh - 2rem);
                 min-height: calc(100vh - 2rem);
                 max-height: calc(100vh - 2rem);
+                overflow-y: auto;
+                overflow-x: hidden;
+            }
+            
+            /* Main content sama tinggi dengan sidebar */
+            main {
+                height: calc(100vh - 2rem);
+                max-height: calc(100vh - 2rem);
+                overflow: hidden;
+            }
+        }
+        
+        /* Mobile: Allow scroll */
+        @media (max-width: 1023px) {
+            html, body {
+                overflow: auto;
             }
         }
         
@@ -29,6 +56,25 @@
         
         .data-table {
             min-width: 1000px;
+        }
+        
+        /* Section Content Fixed Height & Scrollable */
+        @media (min-width: 1024px) {
+            /* Main section dengan flex-1 harus punya overflow */
+            .content-section-scrollable {
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                min-height: 0; /* Important untuk flex-1 */
+            }
+            
+            /* Table wrapper yang scrollable */
+            .table-wrapper-scroll {
+                flex: 1;
+                overflow-y: auto;
+                overflow-x: auto;
+                min-height: 0;
+            }
         }
         
         @media (max-width: 640px) {
@@ -49,6 +95,26 @@
                 min-width: 150px;
             }
         }
+        
+        /* Custom Scrollbar untuk Table */
+        .table-wrapper-scroll::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        .table-wrapper-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        
+        .table-wrapper-scroll::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 4px;
+        }
+        
+        .table-wrapper-scroll::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
     </style>
     
     <!-- Pra-koneksi ke CDN untuk loading lebih cepat -->
@@ -65,117 +131,117 @@
 <body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
 
     <!-- Wrapper dengan padding top untuk navbar mobile -->
-    <div class="lg:p-4 p-0 min-h-screen flex flex-col lg:flex-row gap-0 lg:gap-4">
+    <div class="lg:p-4 p-0 h-screen flex flex-col lg:flex-row gap-0 lg:gap-4 overflow-hidden">
         
         @include('components.sidebar')
 
         <!-- Main content dengan padding top di mobile untuk navbar -->
-        <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-4 overflow-hidden pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0">
+        <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-4 pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0 overflow-y-auto lg:overflow-hidden">
             
             <!-- Bagian Header -->
-            <header class="bg-white rounded-2xl border border-gray-200 px-4 sm:px-6 py-3.5 shadow-lg flex-shrink-0">
-                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+            <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2 shadow-md flex-shrink-0">
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1.5">
                     <div>
-                        <h3 class="text-base sm:text-lg font-semibold text-gray-800">Material Received</h3>
-                        <p class="text-xs text-gray-500 mt-0.5">Raw Material Receiving Documents</p>
+                        <h3 class="text-sm sm:text-base font-semibold text-gray-800">Material Received</h3>
+                        <p class="text-xs text-gray-500">Raw Material Receiving Documents</p>
                     </div>
                     <div class="flex items-center gap-2">
-                        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-sm font-semibold shadow-md">
+                        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs font-semibold shadow-md">
                             {{ strtoupper(substr($user['NamaUser'] ?? 'US', 0, 2)) }}
                         </div>
                     </div>
                 </div>
             </header>
 
-            <div class="flex flex-col gap-3 sm:gap-4">
+            <div class="flex flex-col gap-2 flex-1 overflow-hidden" style="min-height: 0;">
                 
                 <!-- Bagian Filter & Pencarian -->
-                <section class="bg-white rounded-2xl border border-gray-200 shadow-lg">
-                    <div class="border-b border-gray-200 px-4 sm:px-6 py-3 bg-gray-50 flex items-center justify-between">
-                        <h4 class="text-base font-semibold text-gray-800">Filter & Search</h4>
-                        <span class="text-xs text-gray-600">Active Period: <strong class="text-blue-600" id="activePeriodDisplay">{{ $periode ?? date('Ym') }}</strong> - <span class="text-gray-500">{{ $periodeName ?? '' }}</span></span>
+                <section class="bg-white rounded-xl border border-gray-200 shadow-md flex-shrink-0">
+                    <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between">
+                        <h4 class="text-sm font-semibold text-gray-800">Filter & Search</h4>
+                        <span class="text-xs text-gray-600">Period: <strong class="text-blue-600" id="activePeriodDisplay">{{ $periode ?? date('Ym') }}</strong></span>
                     </div>
-                    <div class="p-4 sm:p-6">
-                        <form method="GET" action="{{ route('material.received.index') }}" class="flex flex-col gap-4">
-                            <div class="flex flex-col lg:flex-row gap-3">
+                    <div class="p-2.5 sm:p-3">
+                        <form method="GET" action="{{ route('material.received.index') }}" class="flex flex-col gap-2">
+                            <div class="flex flex-col lg:flex-row gap-2">
                                 <div class="flex-1">
-                                    <label class="block text-sm font-medium text-gray-700 mb-2">Search Doc No / Ref</label>
+                                    <label class="block text-xs font-medium text-gray-700 mb-1">Search Doc No / Ref</label>
                                     <input type="text" name="search" value="{{ $search }}" placeholder="Enter Doc No or Ref Number" 
-                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                           class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                 </div>
                                 <div class="flex-1">
-                                    <label class="block text-sm font-medium text-gray-700 mb-2">Date From</label>
+                                    <label class="block text-xs font-medium text-gray-700 mb-1">Date From</label>
                                     <input type="date" name="date_from" value="{{ $dateFrom }}" 
-                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                           class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                 </div>
                                 <div class="flex-1">
-                                    <label class="block text-sm font-medium text-gray-700 mb-2">Date To</label>
+                                    <label class="block text-xs font-medium text-gray-700 mb-1">Date To</label>
                                     <input type="date" name="date_to" value="{{ $dateTo }}" 
-                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                           class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                 </div>
                             </div>
-                            <div class="flex flex-wrap gap-2 items-center">
+                            <div class="flex flex-wrap gap-1.5 items-center">
                                 <!-- Find Button -->
-                                <button type="submit" class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors shadow-md hover:shadow-lg flex items-center gap-2">
-                                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                <button type="submit" class="px-2 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1">
+                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
                                         <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
                                     </svg>
                                     Find
                                 </button>
                                 
-                                <div class="border-l border-gray-300 h-8"></div>
+                                <div class="border-l border-gray-300 h-6"></div>
                                 
                                 <!-- Period Button -->
-                                <button type="button" id="btnPeriod" class="px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 text-sm font-medium transition-colors flex items-center gap-2">
-                                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                <button type="button" id="btnPeriod" class="px-2 py-1 bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 text-xs font-medium transition-colors flex items-center gap-1">
+                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
                                         <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71V3.5z"/>
                                         <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/>
                                     </svg>
                                     Period
                                 </button>
                                 
-                                <div class="border-l border-gray-300 h-8"></div>
+                                <div class="border-l border-gray-300 h-6"></div>
                                 
                                 <!-- New Button -->
-                                <button type="button" id="btnNew" class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors flex items-center gap-2 shadow-md">
-                                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                <button type="button" id="btnNew" class="px-2 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-xs font-medium transition-colors flex items-center gap-1 shadow-sm">
+                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
                                         <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
                                     </svg>
                                     New
                                 </button>
                                 
                                 <!-- Edit Button -->
-                                <button type="button" id="btnEdit" class="px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 text-sm font-medium transition-colors flex items-center gap-2">
-                                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                <button type="button" id="btnEdit" class="px-2 py-1 bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 text-xs font-medium transition-colors flex items-center gap-1">
+                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
                                         <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/>
                                     </svg>
                                     Edit
                                 </button>
                                 
-                                <div class="border-l border-gray-300 h-8"></div>
+                                <div class="border-l border-gray-300 h-6"></div>
                                 
                                 <!-- Save Button -->
-                                <button type="button" id="btnSave" class="px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm font-medium transition-colors flex items-center gap-2 shadow-md">
-                                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                <button type="button" id="btnSave" class="px-2 py-1 bg-green-600 text-white rounded hover:bg-green-700 text-xs font-medium transition-colors flex items-center gap-1 shadow-sm">
+                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
                                         <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
                                     </svg>
                                     Save
                                 </button>
                                 
                                 <!-- Cancel Button -->
-                                <button type="button" id="btnCancel" class="px-3 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 text-sm font-medium transition-colors flex items-center gap-2">
-                                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                <button type="button" id="btnCancel" class="px-2 py-1 bg-gray-600 text-white rounded hover:bg-gray-700 text-xs font-medium transition-colors flex items-center gap-1">
+                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
                                         <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
                                     </svg>
                                     Cancel
                                 </button>
                                 
-                                <div class="border-l border-gray-300 h-8"></div>
+                                <div class="border-l border-gray-300 h-6"></div>
                                 
                                 <!-- To Excel Button -->
                                 <a href="{{ route('material.received.export', ['search' => $search, 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" 
-                                   class="px-3 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 text-sm font-medium transition-colors shadow-md hover:shadow-lg flex items-center gap-2">
-                                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                   class="px-2 py-1 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1">
+                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
                                         <path d="M5.884 6.68a.5.5 0 1 0-.768.64L7.349 10l-2.233 2.68a.5.5 0 0 0 .768.64L8 10.781l2.116 2.54a.5.5 0 0 0 .768-.641L8.651 10l2.233-2.68a.5.5 0 0 0-.768-.64L8 9.219l-2.116-2.54z"/>
                                         <path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2zM9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5v2z"/>
                                     </svg>
@@ -187,50 +253,50 @@
                 </section>
 
                 <!-- Bagian Tabel Data -->
-                <section class="bg-white rounded-2xl border border-gray-200 shadow-lg flex-1 flex flex-col overflow-hidden">
-                    <div class="border-b border-gray-200 px-4 sm:px-6 py-3 bg-gray-50 flex items-center justify-between">
-                        <h4 class="text-base font-semibold text-gray-800">Item Received List</h4>
-                        <div class="flex items-center gap-3">
+                <section class="bg-white rounded-xl border border-gray-200 shadow-md flex-1 content-section-scrollable">
+                    <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between flex-shrink-0">
+                        <h4 class="text-sm font-semibold text-gray-800">Item Received List</h4>
+                        <div class="flex items-center gap-2">
                             <span class="text-xs text-gray-600">Period: <strong class="text-blue-600">{{ $periode }}</strong></span>
-                            <span class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-semibold">{{ count($receivedItems) }} Records</span>
+                            <span class="px-2 py-0.5 bg-blue-100 text-blue-800 rounded-full text-xs font-semibold">{{ count($receivedItems) }} Records</span>
                         </div>
                     </div>
-                    <div class="flex-1 overflow-auto p-4 sm:p-6">
-                        <table class="w-full text-xs sm:text-sm">
+                    <div class="table-wrapper-scroll">
+                        <table class="w-full text-xs">
                             <thead class="bg-gray-100 sticky top-0 z-10">
                                 <tr>
-                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap"></th>
-                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap">Date</th>
-                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Doc Series</th>
-                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap">Doc No</th>
-                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Doc References</th>
-                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept From</th>
-                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept To</th>
-                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Created By</th>
-                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap">Status</th>
+                                    <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap" style="width: 40px;"></th>
+                                    <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Date</th>
+                                    <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Doc Series</th>
+                                    <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Doc No</th>
+                                    <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Doc References</th>
+                                    <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept From</th>
+                                    <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept To</th>
+                                    <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Created By</th>
+                                    <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Status</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @forelse($receivedItems as $item)
-                                <tr class="hover:bg-blue-50 border-b border-gray-100 cursor-pointer transition-colors" 
+                                <tr class="hover:bg-gray-50 border-b border-gray-100 cursor-pointer transition-colors" 
                                     data-trx-uid="{{ $item->TRX_UID }}" 
                                     data-docno="{{ $item->DocNo }}"
                                     ondblclick="openDetail('{{ $item->DocNo }}')">
-                                    <td class="px-2 sm:px-3 py-2.5">
-                                        <button class="w-6 h-6 flex items-center justify-center text-gray-600 hover:text-blue-600 transition-colors" onclick="event.stopPropagation(); toggleDetails('{{ $item->TRX_UID }}')">
+                                    <td class="px-2 py-1.5">
+                                        <button class="w-5 h-5 flex items-center justify-center text-gray-600 hover:text-blue-600 transition-colors" onclick="event.stopPropagation(); toggleDetails('{{ $item->TRX_UID }}')">
                                             ▶
                                         </button>
                                     </td>
-                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700">{{ date('d/m/Y', strtotime($item->TRX_Date)) }}</td>
-                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden md:table-cell">{{ $item->DocSeriesName ?? 'N/A' }}</td>
-                                    <td class="px-2 sm:px-3 py-2.5">
+                                    <td class="px-2 py-1.5 text-gray-700">{{ date('d/m/Y', strtotime($item->TRX_Date)) }}</td>
+                                    <td class="px-2 py-1.5 text-gray-700 hidden md:table-cell">{{ $item->DocSeriesName ?? 'N/A' }}</td>
+                                    <td class="px-2 py-1.5">
                                         <span class="font-semibold text-blue-600">{{ $item->DocNo }}</span>
                                     </td>
-                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden lg:table-cell">{{ $item->RefNumber }}</td>
-                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden lg:table-cell">{{ $item->DeptFrom ?? 'N/A' }}</td>
-                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden lg:table-cell">{{ $item->DeptTo ?? 'OFFICE' }}</td>
-                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden xl:table-cell">{{ $item->Operator ?? 'N/A' }}</td>
-                                    <td class="px-2 sm:px-3 py-2.5">
+                                    <td class="px-2 py-1.5 text-gray-700 hidden lg:table-cell">{{ $item->RefNumber }}</td>
+                                    <td class="px-2 py-1.5 text-gray-700 hidden lg:table-cell">{{ $item->DeptFrom ?? 'N/A' }}</td>
+                                    <td class="px-2 py-1.5 text-gray-700 hidden lg:table-cell">{{ $item->DeptTo ?? 'OFFICE' }}</td>
+                                    <td class="px-2 py-1.5 text-gray-700 hidden xl:table-cell">{{ $item->Operator ?? 'N/A' }}</td>
+                                    <td class="px-2 py-1.5">
                                         @php
                                             $statusConfig = match($item->LastDocStatus ?? 0) {
                                                 1 => ['class' => 'bg-yellow-100 text-yellow-800 border-yellow-200', 'text' => 'Draft'],
@@ -246,13 +312,13 @@
                                 </tr>
                                 <tr class="detail-row" id="detail-{{ $item->TRX_UID }}" style="display: none;">
                                     <td colspan="9" class="px-0 py-0">
-                                        <div class="detail-container bg-gradient-to-r from-gray-50 to-blue-50 p-4 border-t-2 border-blue-200">
-                                            <div class="loading-spinner flex flex-col items-center justify-center py-8">
-                                                <svg class="animate-spin h-10 w-10 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <div class="detail-container bg-gray-50 px-2 py-2 border-t border-gray-200">
+                                            <div class="loading-spinner flex flex-col items-center justify-center py-4">
+                                                <svg class="animate-spin h-8 w-8 text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                                 </svg>
-                                                <p class="mt-3 text-sm text-gray-600 font-medium">Loading details...</p>
+                                                <p class="mt-2 text-xs text-gray-600 font-medium">Loading details...</p>
                                             </div>
                                         </div>
                                     </td>
@@ -376,33 +442,34 @@
 
             </div>
 
-            <footer class="footer glass-panel">
-                <p>&copy; {{ date('Y') }} Inventory System. On-Site V.1.0</p>
-            </footer>
+            @include('components.footer')
 
         </main>
     </div>
 
     <!-- Modal for Item Selection -->
     <div id="itemModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
-            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-2xl">
-                <h3 class="text-lg font-semibold text-gray-800">Find and choose Item for Material Received</h3>
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
+                <h3 class="text-sm sm:text-base font-semibold text-white">📦 Item Selection for Received</h3>
             </div>
-            <div class="p-4 sm:p-6 flex-1 overflow-hidden flex flex-col">
-                <div class="flex flex-wrap gap-2 mb-4">
-                    <input type="text" id="itemSearch" placeholder="Search by item code or name..." class="flex-1 min-w-[200px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                    <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors" onclick="searchItems()">Find</button>
-                    <button class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm font-medium transition-colors" onclick="closeItemModal()">Close</button>
+            <div class="p-3 flex-1 overflow-hidden flex flex-col">
+                <div class="flex flex-wrap gap-1.5 mb-3 p-2 bg-gray-50 rounded-lg">
+                    <input type="text" id="itemSearch" placeholder="Search item code or name..." class="flex-1 min-w-[180px] px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                    <button class="px-3 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="searchItems()">
+                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
+                        Find
+                    </button>
+                    <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors" onclick="closeItemModal()">✕ Close</button>
                 </div>
                 <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
-                    <table class="w-full text-sm">
-                        <thead class="bg-gray-100 sticky top-0">
+                    <table class="w-full text-xs">
+                        <thead class="bg-gray-100 sticky top-0 z-10">
                             <tr>
-                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Item Code</th>
-                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Item Name</th>
-                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Brand</th>
-                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Unit</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Code</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Name</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Brand</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Unit</th>
                             </tr>
                         </thead>
                         <tbody id="itemModalBody" class="divide-y divide-gray-100">
@@ -418,23 +485,26 @@
 
     <!-- Modal for Supplier Selection -->
     <div id="supplierModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
-            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-2xl">
-                <h3 class="text-lg font-semibold text-gray-800">Find and choose Supplier</h3>
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
+                <h3 class="text-sm sm:text-base font-semibold text-white">🏭 Supplier Selection</h3>
             </div>
-            <div class="p-4 sm:p-6 flex-1 overflow-hidden flex flex-col">
-                <div class="flex flex-wrap gap-2 mb-4">
-                    <input type="text" id="supplierSearch" placeholder="Search supplier..." class="flex-1 min-w-[200px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                    <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors" onclick="searchSuppliers()">Find</button>
-                    <button class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm font-medium transition-colors" onclick="closeSupplierModal()">Close</button>
+            <div class="p-3 flex-1 overflow-hidden flex flex-col">
+                <div class="flex flex-wrap gap-1.5 mb-3 p-2 bg-gray-50 rounded-lg">
+                    <input type="text" id="supplierSearch" placeholder="Search supplier..." class="flex-1 min-w-[180px] px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                    <button class="px-3 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="searchSuppliers()">
+                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
+                        Find
+                    </button>
+                    <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors" onclick="closeSupplierModal()">✕ Close</button>
                 </div>
                 <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
-                    <table class="w-full text-sm">
-                        <thead class="bg-gray-100 sticky top-0">
+                    <table class="w-full text-xs">
+                        <thead class="bg-gray-100 sticky top-0 z-10">
                             <tr>
-                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Code</th>
-                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Name</th>
-                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Address</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Code</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Supplier Name</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Address</th>
                             </tr>
                         </thead>
                         <tbody id="supplierModalBody" class="divide-y divide-gray-100">
@@ -451,15 +521,15 @@
     <!-- Confirmation Modal -->
     <div id="confirmModal" class="fixed inset-0 bg-black bg-opacity-50 z-[60] flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-xl shadow-2xl max-w-md w-full">
-            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-xl">
-                <h3 class="text-lg font-semibold text-gray-800" id="confirmModalTitle">Confirm Action</h3>
+            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
+                <h3 class="text-sm sm:text-base font-semibold text-white" id="confirmModalTitle">❓ Confirm Action</h3>
             </div>
-            <div class="p-6">
-                <p class="text-gray-700" id="confirmModalMessage">Are you sure you want to proceed?</p>
+            <div class="p-4">
+                <p class="text-gray-700 text-sm leading-relaxed" id="confirmModalMessage">Are you sure you want to proceed?</p>
             </div>
-            <div class="px-6 py-4 bg-gray-50 rounded-b-xl flex justify-end gap-2">
-                <button class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 text-sm font-medium transition-colors" onclick="closeConfirmModal()">Cancel</button>
-                <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors" id="confirmModalBtn" onclick="confirmModalAction()">Confirm</button>
+            <div class="px-3 py-2 bg-gray-50 rounded-b-xl flex justify-end gap-2 border-t border-gray-200">
+                <button class="px-4 py-1.5 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 text-xs font-medium transition-colors" onclick="closeConfirmModal()">Cancel</button>
+                <button class="px-4 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 text-xs font-medium transition-colors" id="confirmModalBtn" onclick="confirmModalAction()">Confirm</button>
             </div>
         </div>
     </div>
@@ -737,57 +807,57 @@
                 
                 if (data.details && data.details.length > 0) {
                     let html = '<div class="overflow-x-auto rounded-lg border border-gray-300">';
-                    html += '<table class="w-full text-xs sm:text-sm" id="detail-table-'+trxUid+'">';
-                    html += '<thead class="bg-gradient-to-r from-blue-600 to-blue-700 text-white">';
+                    html += '<table class="w-full text-xs" id="detail-table-'+trxUid+'">';
+                    html += '<thead class="bg-gray-100">';
                     html += '<tr>';
-                    html += '<th class="px-3 py-3 text-left font-semibold">TRX Date</th>';
-                    html += '<th class="px-3 py-3 text-left font-semibold">Item Code</th>';
-                    html += '<th class="px-3 py-3 text-left font-semibold">Item Name</th>';
-                    html += '<th class="px-3 py-3 text-left font-semibold">Brand</th>';
-                    html += '<th class="px-3 py-3 text-right font-semibold">Qty Total</th>';
-                    html += '<th class="px-3 py-3 text-left font-semibold">Unit</th>';
-                    html += '<th class="px-3 py-3 text-left font-semibold">Line Remark</th>';
-                    html += '<th class="px-3 py-3 text-left font-semibold">Ref No</th>';
+                    html += '<th class="px-2 py-2 text-left font-semibold text-gray-700">TRX Date</th>';
+                    html += '<th class="px-2 py-2 text-left font-semibold text-gray-700">Item Code</th>';
+                    html += '<th class="px-2 py-2 text-left font-semibold text-gray-700">Item Name</th>';
+                    html += '<th class="px-2 py-2 text-left font-semibold text-gray-700">Brand</th>';
+                    html += '<th class="px-2 py-2 text-right font-semibold text-gray-700">Qty Total</th>';
+                    html += '<th class="px-2 py-2 text-left font-semibold text-gray-700">Unit</th>';
+                    html += '<th class="px-2 py-2 text-left font-semibold text-gray-700">Line Remark</th>';
+                    html += '<th class="px-2 py-2 text-left font-semibold text-gray-700">Ref No</th>';
                     html += '</tr></thead><tbody>';
                     
                     data.details.forEach((item, index) => {
-                        const rowClass = index % 2 === 0 ? 'bg-white hover:bg-blue-50' : 'bg-gray-50 hover:bg-blue-50';
+                        const rowClass = index % 2 === 0 ? 'bg-white hover:bg-gray-50' : 'bg-gray-50 hover:bg-gray-100';
                         html += `<tr class="${rowClass} border-b border-gray-200 transition-colors" data-line-uid="${item.LINE_UID || ''}">`;
                         
                         // TRX Date - Editable
-                        html += `<td class="px-3 py-2.5">`;
-                        html += `<input type="date" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm" value="${item.TRX_Date ? item.TRX_Date.split('T')[0] : ''}" data-field="TRX_Date">`;
+                        html += `<td class="px-2 py-1.5">`;
+                        html += `<input type="date" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs" value="${item.TRX_Date ? item.TRX_Date.split('T')[0] : ''}" data-field="TRX_Date">`;
                         html += `</td>`;
                         
                         // Item Code - Read only (display)
-                        html += `<td class="px-3 py-2.5"><span class="font-medium text-blue-600">${item.ItemCode || ''}</span></td>`;
+                        html += `<td class="px-2 py-1.5"><span class="font-medium text-gray-700">${item.ItemCode || ''}</span></td>`;
                         
                         // Item Name - Read only
-                        html += `<td class="px-3 py-2.5 text-gray-700">${item.ItemName || ''}</td>`;
+                        html += `<td class="px-2 py-1.5 text-gray-700">${item.ItemName || ''}</td>`;
                         
                         // Brand - Editable
-                        html += `<td class="px-3 py-2.5">`;
-                        html += `<input type="text" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm" value="${item.Brand || ''}" data-field="Brand">`;
+                        html += `<td class="px-2 py-1.5">`;
+                        html += `<input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs" value="${item.Brand || ''}" data-field="Brand">`;
                         html += `</td>`;
                         
                         // Qty Total - Editable
-                        html += `<td class="px-3 py-2.5">`;
-                        html += `<input type="number" step="0.01" class="w-24 px-2 py-1.5 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm text-right font-semibold" value="${item.QtyTotal || 0}" data-field="QtyTotal">`;
+                        html += `<td class="px-2 py-1.5">`;
+                        html += `<input type="number" step="0.01" class="w-24 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs text-right font-semibold" value="${item.QtyTotal || 0}" data-field="QtyTotal">`;
                         html += `</td>`;
                         
                         // Unit - Editable
-                        html += `<td class="px-3 py-2.5">`;
-                        html += `<input type="text" class="w-20 px-2 py-1.5 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm" value="${item.UnitContent || ''}" data-field="UnitContent">`;
+                        html += `<td class="px-2 py-1.5">`;
+                        html += `<input type="text" class="w-20 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs" value="${item.UnitContent || ''}" data-field="UnitContent">`;
                         html += `</td>`;
                         
                         // Line Remark - Editable
-                        html += `<td class="px-3 py-2.5">`;
-                        html += `<input type="text" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm" value="${item.LineRemark || ''}" data-field="LineRemark" placeholder="Add remark...">`;
+                        html += `<td class="px-2 py-1.5">`;
+                        html += `<input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs" value="${item.LineRemark || ''}" data-field="LineRemark" placeholder="Add remark...">`;
                         html += `</td>`;
                         
                         // Ref No - Editable
-                        html += `<td class="px-3 py-2.5">`;
-                        html += `<input type="text" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm" value="${item.RefNo || ''}" data-field="RefNo" placeholder="Ref number...">`;
+                        html += `<td class="px-2 py-1.5">`;
+                        html += `<input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs" value="${item.RefNo || ''}" data-field="RefNo" placeholder="Ref number...">`;
                         html += `</td>`;
                         
                         html += '</tr>';

@@ -7,10 +7,45 @@
     
     <!-- CSS untuk mencegah tampilan tanpa style -->
     <style>
+        /* Full Height Viewport - No Page Scroll */
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            overflow: hidden;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+        
         /* Cegah tampilan tanpa style */
-        body { margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
         .sidebar { min-width: 260px; }
         [class*="bg-gradient"] { background: #f5f7fa; }
+        
+        /* Fixed Sidebar di Desktop - No Scroll */
+        @media (min-width: 1024px) {
+            #desktopSidebar {
+                position: sticky;
+                top: 1rem;
+                height: calc(100vh - 2rem);
+                min-height: calc(100vh - 2rem);
+                max-height: calc(100vh - 2rem);
+                overflow-y: auto;
+                overflow-x: hidden;
+            }
+            
+            /* Main content sama tinggi dengan sidebar */
+            main {
+                height: calc(100vh - 2rem);
+                max-height: calc(100vh - 2rem);
+                overflow: hidden;
+            }
+        }
+        
+        /* Mobile: Allow scroll */
+        @media (max-width: 1023px) {
+            html, body {
+                overflow: auto;
+            }
+        }
     </style>
     
     <!-- Pra-koneksi ke CDN untuk loading lebih cepat -->
@@ -46,6 +81,25 @@
         .btn-icon-table.delete-btn:hover {
             background: #fee2e2;
             border-color: #fca5a5;
+        }
+        
+        /* Section Content Fixed Height & Scrollable */
+        @media (min-width: 1024px) {
+            /* Main section dengan flex-1 harus punya overflow */
+            .content-section-scrollable {
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                min-height: 0; /* Important untuk flex-1 */
+            }
+            
+            /* Table wrapper yang scrollable */
+            .table-wrapper-scroll {
+                flex: 1;
+                overflow-y: auto;
+                overflow-x: auto;
+                min-height: 0;
+            }
         }
         
         /* Responsive Navbar Spacing */
@@ -104,6 +158,26 @@
             border-color: #3b82f6;
         }
         
+        /* Custom Scrollbar untuk Table */
+        .table-wrapper-scroll::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        .table-wrapper-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        
+        .table-wrapper-scroll::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 4px;
+        }
+        
+        .table-wrapper-scroll::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        
         /* Item Catatan */
         .note-item {
             padding: 12px;
@@ -131,115 +205,157 @@
 </head>
 <body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
     <!-- Wrapper dengan padding top untuk navbar mobile -->
-    <div class="lg:p-4 p-0 min-h-screen flex flex-col lg:flex-row gap-0 lg:gap-4">
+    <div class="lg:p-4 p-0 h-screen flex flex-col lg:flex-row gap-0 lg:gap-4 overflow-hidden">
         
         @include('components.sidebar')
 
         <!-- Main content dengan padding top di mobile untuk navbar -->
-        <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-4 overflow-hidden pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0">
+        <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-4 pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0 overflow-y-auto lg:overflow-hidden">
             
             <!-- Bagian Header -->
-            <header class="bg-white rounded-2xl border border-gray-200 px-4 sm:px-6 py-3.5 shadow-lg flex-shrink-0">
-                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+            <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2 shadow-md flex-shrink-0">
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1.5">
                     <div>
-                        <h3 class="text-base sm:text-lg font-semibold text-gray-800">Material Issued</h3>
-                        <p class="text-xs text-gray-500 mt-0.5">Pengeluaran Bahan Baku (RMOUT)</p>
+                        <h3 class="text-sm sm:text-base font-semibold text-gray-800">Material Issued</h3>
+                        <p class="text-xs text-gray-500">Pengeluaran Bahan Baku (RMOUT)</p>
                     </div>
                     <div class="flex items-center gap-2">
-                        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-sm font-semibold shadow-md">
+                        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs font-semibold shadow-md">
                             {{ strtoupper(substr($user->UserLogon ?? 'AX', 0, 2)) }}
                         </div>
                     </div>
                 </div>
             </header>
 
-            <!-- Bagian Tabel Utama -->
-            <section id="view-list" class="bg-white rounded-2xl border border-gray-200 shadow-lg flex-1 flex flex-col overflow-hidden">
-                <!-- Toolbar - Single Row -->
-                <div class="border-b border-gray-200 p-3 sm:p-4 bg-gray-50 flex-shrink-0">
-                    <div class="flex flex-col xl:flex-row gap-3">
-                        <!-- Tombol Aksi - Sisi Kiri -->
-                        <div class="flex flex-wrap gap-2">
-                            <button class="px-3 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-xs sm:text-sm font-medium text-gray-700 transition-colors flex items-center gap-1 whitespace-nowrap" onclick="location.reload()">
+            <div class="flex flex-col gap-2 flex-1 overflow-hidden" style="min-height: 0;">
+
+            <!-- Bagian Filter & Pencarian -->
+            <section class="bg-white rounded-xl border border-gray-200 shadow-md flex-shrink-0">
+                <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between">
+                    <h4 class="text-sm font-semibold text-gray-800">Filter & Search</h4>
+                    <span class="text-xs text-gray-600">Year: <strong class="text-blue-500" id="yearDisplay">2026</strong></span>
+                </div>
+                <div class="p-2.5 sm:p-3">
+                    <div class="flex flex-col gap-2">
+                        <!-- Baris 1: Search & Date Range -->
+                        <div class="flex flex-col lg:flex-row gap-2">
+                            <div class="flex-1">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Search Doc No</label>
+                                <input type="text" id="searchInput" placeholder="Enter Doc No..." value="{{ $search ?? '' }}" 
+                                       class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            <div class="flex-1">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Date From</label>
+                                <input type="date" id="dateFrom" value="{{ $dateFrom }}" 
+                                       class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            <div class="flex-1">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Date To</label>
+                                <input type="date" id="dateTo" value="{{ $dateTo }}" 
+                                       class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                        </div>
+                        
+                        <!-- Baris 2: Buttons -->
+                        <div class="flex flex-wrap gap-1.5 items-center">
+                            <button class="px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="doSearch()">
+                                <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
+                                </svg>
+                                Find
+                            </button>
+                            
+                            <button class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors flex items-center gap-1" onclick="location.reload()">
                                 <span>↻</span> Refresh
                             </button>
-                            <button class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-xs sm:text-sm font-medium transition-colors flex items-center gap-1 whitespace-nowrap" onclick="openDetail()">
+                            
+                            <div class="border-l border-gray-300 h-6"></div>
+                            
+                            <button class="px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="openDetail()">
                                 <span>+</span> New
                             </button>
-                            <button class="px-3 py-2 bg-white border border-gray-300 rounded-lg text-xs sm:text-sm font-medium text-gray-400 cursor-not-allowed flex items-center gap-1 whitespace-nowrap" disabled>
+                            
+                            <button class="px-2 py-1 bg-white border border-gray-300 rounded text-xs font-medium text-gray-400 cursor-not-allowed flex items-center gap-1" disabled>
                                 <span>✎</span> Edit
                             </button>
-                            <button class="px-3 py-2 bg-white border border-gray-300 rounded-lg text-xs sm:text-sm font-medium text-gray-400 cursor-not-allowed flex items-center gap-1 whitespace-nowrap" disabled>
+                            
+                            <button class="px-2 py-1 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" disabled>
                                 <span>💾</span> Save
                             </button>
-                            <button class="px-3 py-2 bg-white border border-gray-300 rounded-lg text-xs sm:text-sm font-medium text-gray-400 cursor-not-allowed flex items-center gap-1 whitespace-nowrap" disabled>
+                            
+                            <button class="px-2 py-1 bg-gray-600 text-white rounded hover:bg-gray-700 text-xs font-medium transition-colors flex items-center gap-1" disabled>
                                 <span>✕</span> Cancel
                             </button>
-                            <a href="{{ route('material.issued.export', ['search' => $search ?? '', 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" class="px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-xs sm:text-sm font-medium transition-colors flex items-center gap-1 whitespace-nowrap">
+                            
+                            <div class="border-l border-gray-300 h-6"></div>
+                            
+                            <a href="{{ route('material.issued.export', ['search' => $search ?? '', 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" 
+                               class="px-2 py-1 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1">
                                 <span>📊</span> To Excel
                             </a>
                         </div>
+                    </div>
+                </div>
+            </section>
 
-                        <!-- Filter - Sisi Kanan -->
-                        <div class="flex flex-wrap gap-2 xl:ml-auto">
-                            <input type="text" id="searchInput" placeholder="Search Doc No..." value="{{ $search ?? '' }}" class="w-full sm:w-48 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                            <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors whitespace-nowrap" onclick="doSearch()">Find</button>
-                            <input type="text" id="yearSelector" value="2026" readonly class="w-16 px-2 py-2 border border-gray-300 rounded-lg text-sm text-center font-bold bg-white">
-                            <input type="date" id="dateFrom" value="{{ $dateFrom }}" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                            <input type="date" id="dateTo" value="{{ $dateTo }}" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                            <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors whitespace-nowrap" onclick="filterByDate()">Filter</button>
-                        </div>
+            <!-- Bagian Tabel Utama -->
+            <section id="view-list" class="bg-white rounded-xl border border-gray-200 shadow-md flex-1 content-section-scrollable">
+                <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between flex-shrink-0">
+                    <h4 class="text-sm font-semibold text-gray-800">Material Issued List</h4>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-gray-600">Total: <strong class="text-blue-500">{{ count($documents) }}</strong></span>
+                        <span class="px-2 py-0.5 bg-blue-100 text-blue-800 rounded-full text-xs font-semibold">{{ count($documents) }} Records</span>
                     </div>
                 </div>
 
                 @if(isset($error))
-                    <div class="mx-4 my-3 px-4 py-3 bg-red-50 border border-red-200 rounded-lg">
-                        <p class="text-sm text-red-700"><strong>Error:</strong> {{ $error }}</p>
+                    <div class="mx-3 my-2 px-3 py-2 bg-red-50 border border-red-200 rounded">
+                        <p class="text-xs text-red-700"><strong>Error:</strong> {{ $error }}</p>
                     </div>
                 @endif
 
                 <!-- Wadah Tabel -->
-                <div class="flex-1 overflow-auto scrollbar-thin">
-                    <table class="w-full text-xs sm:text-sm">
-                        <thead class="bg-gray-100 sticky top-0 border-b border-gray-200">
+                <div class="table-wrapper-scroll">
+                    <table class="w-full text-xs">
+                        <thead class="bg-gray-100 sticky top-0 z-10">
                             <tr>
-                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap">*</th>
-                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap"></th>
-                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap">Date</th>
-                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Document Series</th>
-                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap">Doc No</th>
-                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Reff No</th>
-                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept From</th>
-                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept To</th>
-                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Vehicle No</th>
-                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Driver</th>
-                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Ship To</th>
-                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Plant Location</th>
-                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Remark</th>
-                                <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap">Status</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap" style="width: 35px;">*</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap" style="width: 30px;"></th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Date</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Document Series</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Doc No</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Reff No</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept From</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept To</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Vehicle No</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Driver</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Ship To</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Plant Location</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Remark</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Status</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             @forelse($documents as $doc)
-                            <tr class="hover:bg-blue-50 transition-colors" data-docno="{{ $doc->DocNo }}" data-trxuid="{{ $doc->TRX_UID }}">
-                                <td class="px-2 sm:px-3 py-2.5"><input type="checkbox" onclick="event.stopPropagation()" class="rounded border-gray-300"></td>
-                                <td class="px-2 sm:px-3 py-2.5">
-                                    <button class="text-blue-600 hover:text-blue-800 font-bold transition-colors" onclick="toggleDetail(event, '{{ $doc->TRX_UID }}')" title="Show/Hide Details">
+                            <tr class="hover:bg-gray-50 transition-colors" data-docno="{{ $doc->DocNo }}" data-trxuid="{{ $doc->TRX_UID }}">
+                                <td class="px-2 py-1.5"><input type="checkbox" onclick="event.stopPropagation()" class="rounded border-gray-300"></td>
+                                <td class="px-2 py-1.5">
+                                    <button class="text-blue-500 hover:text-blue-700 font-bold transition-colors" onclick="toggleDetail(event, '{{ $doc->TRX_UID }}')" title="Show/Hide Details">
                                         <span class="icon-expand">▶</span>
                                     </button>
                                 </td>
-                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap text-gray-600" onclick="openDetail('{{ $doc->DocNo }}')">{{ date('d/m/Y', strtotime($doc->TRX_Date)) }}</td>
-                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap text-gray-600 hidden lg:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DocSeriesName }}</td>
-                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap font-medium text-blue-600 cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DocNo }}</td>
-                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap text-gray-600 hidden md:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ReffNo ?? '' }}</td>
-                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap text-gray-700 hidden lg:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptFrom ?? '' }}</td>
-                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap text-gray-700 hidden lg:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptTo ?? '' }}</td>
-                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->VehicleNo ?? '' }}</td>
-                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DriverName ?? '' }}</td>
-                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ShipTo ?? '' }}</td>
-                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Location ?? 'SKI' }}</td>
-                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Remarks ?? '' }}</td>
-                                <td class="px-2 sm:px-3 py-2.5 whitespace-nowrap" onclick="openDetail('{{ $doc->DocNo }}')">
+                                <td class="px-2 py-1.5 whitespace-nowrap text-gray-600" onclick="openDetail('{{ $doc->DocNo }}')">{{ date('d/m/Y', strtotime($doc->TRX_Date)) }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-gray-600 hidden lg:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DocSeriesName }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap font-medium text-blue-500 cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DocNo }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-gray-600 hidden md:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ReffNo ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-gray-700 hidden lg:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptFrom ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-gray-700 hidden lg:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptTo ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->VehicleNo ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DriverName ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ShipTo ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Location ?? 'SKI' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Remarks ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap" onclick="openDetail('{{ $doc->DocNo }}')">>
                                     @if($doc->DataStatus == 'Open Data')
                                         <span class="inline-block px-2 py-1 bg-green-100 text-green-700 border border-green-300 rounded text-xs font-semibold whitespace-nowrap">{{ $doc->DataStatus }}</span>
                                     @elseif($doc->DataStatus == 'Draft')
@@ -251,9 +367,9 @@
                             </tr>
                             <tr class="detail-row" id="detail-{{ $doc->TRX_UID }}" style="display: none;">
                                 <td colspan="14" class="p-0 bg-gray-50">
-                                    <div class="p-4 detail-container">
-                                        <strong class="block mb-2 text-gray-700">Detail Item:</strong>
-                                        <div class="loading-detail text-center py-5 text-gray-500">Loading...</div>
+                                    <div class="px-2 py-2 detail-container">
+                                        <strong class="block mb-1.5 text-xs text-gray-700">Detail Item:</strong>
+                                        <div class="loading-detail text-center py-3 text-gray-500 text-xs">Loading...</div>
                                     </div>
                                 </td>
                             </tr>
@@ -275,47 +391,47 @@
             </section>
 
             <!-- TAMPILAN DETAIL -->
-            <section id="view-detail" class="bg-white rounded-2xl border border-gray-200 shadow-lg flex-1 flex flex-col overflow-hidden" style="display: none;">
+            <section id="view-detail" class="bg-white rounded-xl border border-gray-200 shadow-lg flex-1 flex flex-col overflow-hidden" style="display: none;">
                 <!-- Toolbar -->
-                <div class="border-b border-gray-200 p-3 sm:p-4 bg-gray-50 flex-shrink-0">
-                    <div class="flex flex-wrap gap-2">
-                        <button class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 text-sm font-medium transition-colors flex items-center gap-1" onclick="handleBack()">
+                <div class="border-b border-gray-200 px-3 sm:px-4 py-2 bg-gray-50 flex-shrink-0">
+                    <div class="flex flex-wrap gap-1.5">
+                        <button class="px-3 py-1.5 bg-gray-600 text-white rounded hover:bg-gray-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="handleBack()">
                             <span>←</span> <span>Back</span>
                         </button>
-                        <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors flex items-center gap-1" onclick="handleSave()">
+                        <button class="px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors flex items-center gap-1" onclick="handleSave()">
                             <span>💾</span> <span>Save</span>
                         </button>
-                        <button class="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-sm font-medium text-gray-700 transition-colors flex items-center gap-1" onclick="handleCancel()">
+                        <button class="px-3 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors flex items-center gap-1" onclick="handleCancel()">
                             <span>✕</span> <span>Cancel</span>
                         </button>
-                        <button class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm font-medium transition-colors flex items-center gap-1" onclick="exportExcel()">
+                        <button class="px-3 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="exportExcel()">
                             <span>📊</span> <span>To Excel</span>
                         </button>
                     </div>
                 </div>
 
                 <!-- Badge Status -->
-                <div class="px-4 py-2 bg-gray-50 border-b border-gray-200 flex-shrink-0">
-                    <span id="statusBadge" class="inline-block px-3 py-1.5 bg-green-100 text-green-700 border border-green-300 rounded-lg text-sm font-semibold">Status: Open Data</span>
+                <div class="px-3 py-1.5 bg-gray-50 border-b border-gray-200 flex-shrink-0">
+                    <span id="statusBadge" class="inline-block px-2.5 py-1 bg-emerald-100 text-emerald-700 border border-emerald-300 rounded text-xs font-semibold">Status: Open Data</span>
                 </div>
 
                 <!-- Konten Form -->
-                <div class="flex-1 overflow-y-auto scrollbar-thin p-4">
+                <div class="flex-1 overflow-y-auto scrollbar-thin px-3 py-2.5">
                     <!-- Field Form -->
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-4">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Doc No:</label>
-                            <input type="text" id="docNoInput" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" value="SJ.XII.25-0024" disabled>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">Doc No:</label>
+                            <input type="text" id="docNoInput" class="w-full px-2 py-1.5 border border-gray-300 rounded bg-gray-50 text-gray-700 text-xs" value="SJ.XII.25-0024" disabled>
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Doc Date:</label>
-                            <input type="date" id="docDateInput" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500" value="2025-12-18" disabled>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">Doc Date:</label>
+                            <input type="date" id="docDateInput" class="w-full px-2 py-1.5 border border-gray-300 rounded bg-white text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500" value="2025-12-18" disabled>
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">From Dept:</label>
-                            <select id="fromDeptSelect" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" onchange="markFormChanged()" disabled>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">From Dept:</label>
+                            <select id="fromDeptSelect" class="w-full px-2 py-1.5 border border-gray-300 rounded bg-gray-50 text-gray-700 text-xs" onchange="markFormChanged()" disabled>
                                 <option value="">- Pilih Dept -</option>
                                 <option value="OFFICE" selected>OFFICE</option>
                                 <option value="WAREHOUSE">WAREHOUSE</option>
@@ -328,54 +444,54 @@
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">To Dept:</label>
-                            <select id="toDeptSelect" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500" onchange="markFormChanged()">
+                            <label class="block text-xs font-medium text-gray-700 mb-1">To Dept:</label>
+                            <select id="toDeptSelect" class="w-full px-2 py-1.5 border border-gray-300 rounded bg-white text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500" onchange="markFormChanged()">
                                 <option value="">- Pilih Dept -</option>
                             </select>
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Ship To:</label>
-                            <div class="flex gap-2">
-                                <input type="text" id="shipToInput" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" value="" disabled>
-                                <button id="btnShipTo" class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors" onclick="openCustomerLookup()">🔍</button>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">Ship To:</label>
+                            <div class="flex gap-1.5">
+                                <input type="text" id="shipToInput" class="flex-1 px-2 py-1.5 border border-gray-300 rounded bg-gray-50 text-gray-700 text-xs" value="" disabled>
+                                <button id="btnShipTo" class="px-2.5 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors text-xs" onclick="openCustomerLookup()">🔍</button>
                             </div>
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Vehicle:</label>
-                            <div class="flex gap-2">
-                                <input type="text" id="vehicleInput" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" value="" disabled>
-                                <button id="btnVehicle" class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors" onclick="openVehicleLookup()">🔍</button>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">Vehicle:</label>
+                            <div class="flex gap-1.5">
+                                <input type="text" id="vehicleInput" class="flex-1 px-2 py-1.5 border border-gray-300 rounded bg-gray-50 text-gray-700 text-xs" value="" disabled>
+                                <button id="btnVehicle" class="px-2.5 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors text-xs" onclick="openVehicleLookup()">🔍</button>
                             </div>
                         </div>
 
                         <div class="lg:col-span-2">
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Driver:</label>
-                            <div class="flex gap-2">
-                                <input type="text" id="driverInput" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" value="" disabled>
-                                <button id="btnDriver" class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors" onclick="openDriverLookup()">🔍</button>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">Driver:</label>
+                            <div class="flex gap-1.5">
+                                <input type="text" id="driverInput" class="flex-1 px-2 py-1.5 border border-gray-300 rounded bg-gray-50 text-gray-700 text-xs" value="" disabled>
+                                <button id="btnDriver" class="px-2.5 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors text-xs" onclick="openDriverLookup()">🔍</button>
                             </div>
                         </div>
                     </div>
 
                     <!-- Items Table -->
-                    <div class="mb-6">
-                        <h4 class="text-sm font-semibold text-gray-700 mb-2">Detail Items</h4>
-                        <div class="overflow-x-auto border border-gray-200 rounded-lg">
-                            <table class="w-full text-xs sm:text-sm">
+                    <div class="mb-4">
+                        <h4 class="text-xs font-semibold text-gray-700 mb-1.5">Detail Items</h4>
+                        <div class="overflow-x-auto border border-gray-200 rounded">
+                            <table class="w-full text-xs">
                                 <thead class="bg-gray-100 border-b border-gray-200">
                                     <tr>
-                                        <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">+</th>
-                                        <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">X</th>
-                                        <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">L</th>
-                                        <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Job Order</th>
-                                        <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Code</th>
-                                        <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Name</th>
-                                        <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden sm:table-cell">Brand</th>
-                                        <th class="px-2 sm:px-3 py-2 text-right font-semibold text-gray-700 whitespace-nowrap">Qty Out</th>
-                                        <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Unit</th>
-                                        <th class="px-2 sm:px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Line Remark</th>
+                                        <th class="px-2 py-1.5 text-left font-semibold text-gray-700 whitespace-nowrap">+</th>
+                                        <th class="px-2 py-1.5 text-left font-semibold text-gray-700 whitespace-nowrap">X</th>
+                                        <th class="px-2 py-1.5 text-left font-semibold text-gray-700 whitespace-nowrap">L</th>
+                                        <th class="px-2 py-1.5 text-left font-semibold text-gray-700 whitespace-nowrap">Job Order</th>
+                                        <th class="px-2 py-1.5 text-left font-semibold text-gray-700 whitespace-nowrap">Item Code</th>
+                                        <th class="px-2 py-1.5 text-left font-semibold text-gray-700 whitespace-nowrap">Item Name</th>
+                                        <th class="px-2 py-1.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden sm:table-cell">Brand</th>
+                                        <th class="px-2 py-1.5 text-right font-semibold text-gray-700 whitespace-nowrap">Qty Out</th>
+                                        <th class="px-2 py-1.5 text-left font-semibold text-gray-700 whitespace-nowrap">Unit</th>
+                                        <th class="px-2 py-1.5 text-left font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Line Remark</th>
                                     </tr>
                                 </thead>
                                 <tbody id="itemTableBody" class="divide-y divide-gray-100">
@@ -386,50 +502,57 @@
                     </div>
 
                     <!-- Bagian Catatan -->
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-2">Remark:</label>
-                            <textarea id="remarkTextarea" placeholder="Add notes here..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none" rows="4" onkeydown="handleRemarkEnter(event)"></textarea>
-                            <div class="flex gap-2 mt-2">
-                                <button type="button" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm font-medium transition-colors flex items-center gap-1" onclick="addRemarkNote()">
+                            <label class="block text-xs font-semibold text-gray-700 mb-1.5">Remark:</label>
+                            <textarea id="remarkTextarea" placeholder="Add notes here..." class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500 resize-none" rows="4" onkeydown="handleRemarkEnter(event)"></textarea>
+                            <div class="flex gap-1.5 mt-1.5">
+                                <button type="button" class="px-3 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="addRemarkNote()">
                                     <span>✓</span> <span>Add Note</span>
                                 </button>
-                                <button type="button" class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 text-sm font-medium transition-colors flex items-center gap-1" onclick="clearRemarkTextarea()">
+                                <button type="button" class="px-3 py-1.5 bg-gray-300 text-gray-700 rounded hover:bg-gray-400 text-xs font-medium transition-colors flex items-center gap-1" onclick="clearRemarkTextarea()">
                                     <span>✕</span> <span>Clear</span>
                                 </button>
                             </div>
                         </div>
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-2">Notes History:</label>
-                            <div id="notesItems" class="border border-gray-200 rounded-lg p-3 bg-gray-50 min-h-[140px] max-h-[200px] overflow-y-auto scrollbar-thin">
-                                <p class="text-gray-400 italic text-sm">No notes yet. Press Enter to add from Remark.</p>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1.5">Notes History:</label>
+                            <div id="notesItems" class="border border-gray-200 rounded p-2 bg-gray-50 min-h-[120px] max-h-[180px] overflow-y-auto scrollbar-thin">
+                                <p class="text-gray-400 italic text-xs">No notes yet. Press Enter to add from Remark.</p>
                             </div>
                         </div>
                     </div>
                 </div>
             </section>
+            
+            </div>
+            
+            @include('components.footer')
         </main>
     </div>
 
     <!-- Modal Pencarian Kendaraan -->
     <div id="vehicleModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
-            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-2xl">
-                <h3 class="text-lg font-semibold text-gray-800">Find and choose Vehicle for expedition</h3>
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
+                <h3 class="text-sm sm:text-base font-semibold text-white">🚚 Vehicle Selection</h3>
             </div>
-            <div class="p-6 flex-1 overflow-hidden flex flex-col">
-                <div class="flex flex-wrap gap-2 mb-4">
-                    <input type="text" id="vehicleSearch" placeholder="Enter text to search..." class="flex-1 min-w-[200px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" onkeyup="filterVehicles()">
-                    <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors" onclick="filterVehicles()">Find</button>
-                    <button class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 text-sm font-medium transition-colors" onclick="clearVehicleSearch()">Clear</button>
-                    <button class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm font-medium transition-colors" onclick="closeVehicleLookup()">Close</button>
+            <div class="p-3 flex-1 overflow-hidden flex flex-col">
+                <div class="flex flex-wrap gap-1.5 mb-3 p-2 bg-gray-50 rounded-lg">
+                    <input type="text" id="vehicleSearch" placeholder="Search vehicle..." class="flex-1 min-w-[180px] px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                    <button class="px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors flex items-center gap-1" onclick="filterVehicles()">
+                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
+                        Find
+                    </button>
+                    <button class="px-3 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors" onclick="clearVehicleSearch()">Clear</button>
+                    <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors" onclick="closeVehicleLookup()">✕ Close</button>
                 </div>
-                <div class="flex-1 overflow-auto border border-gray-200 rounded-lg scrollbar-thin">
-                    <table id="vehicleTable" class="w-full text-sm">
-                        <thead class="bg-gray-100 sticky top-0">
+                <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
+                    <table id="vehicleTable" class="w-full text-xs">
+                        <thead class="bg-gray-100 sticky top-0 z-10">
                             <tr>
-                                <th onclick="sortVehicleTable(0)" class="px-4 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors">Vehicle No ▲▼</th>
-                                <th onclick="sortVehicleTable(1)" class="px-4 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors">Vehicle Description ▲▼</th>
+                                <th onclick="sortVehicleTable(0)" class="px-2 py-2 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Vehicle No ▲▼</th>
+                                <th onclick="sortVehicleTable(1)" class="px-2 py-2 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Vehicle Description ▲▼</th>
                             </tr>
                         </thead>
                         <tbody id="vehicleTableBody" class="divide-y divide-gray-100">
@@ -437,7 +560,7 @@
                             <tr>
                                 <td colspan="2" class="px-4 py-8 text-center text-gray-400">
                                     <div class="flex items-center justify-center gap-2">
-                                        <svg class="animate-spin h-5 w-5 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <svg class="animate-spin h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                         </svg>
@@ -454,23 +577,26 @@
 
     <!-- Modal Pencarian Driver -->
     <div id="driverModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
-            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-2xl">
-                <h3 class="text-lg font-semibold text-gray-800">Find and choose Driver expedition</h3>
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
+                <h3 class="text-sm sm:text-base font-semibold text-white">👤 Driver Selection</h3>
             </div>
-            <div class="p-6 flex-1 overflow-hidden flex flex-col">
-                <div class="flex flex-wrap gap-2 mb-4">
-                    <input type="text" id="driverSearch" placeholder="Enter text to search..." class="flex-1 min-w-[200px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" onkeyup="filterDrivers()">
-                    <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors" onclick="filterDrivers()">Find</button>
-                    <button class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 text-sm font-medium transition-colors" onclick="clearDriverSearch()">Clear</button>
-                    <button class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm font-medium transition-colors" onclick="closeDriverLookup()">Close</button>
+            <div class="p-3 flex-1 overflow-hidden flex flex-col">
+                <div class="flex flex-wrap gap-1.5 mb-3 p-2 bg-gray-50 rounded-lg">
+                    <input type="text" id="driverSearch" placeholder="Search driver..." class="flex-1 min-w-[180px] px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                    <button class="px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors flex items-center gap-1" onclick="filterDrivers()">
+                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
+                        Find
+                    </button>
+                    <button class="px-3 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors" onclick="clearDriverSearch()">Clear</button>
+                    <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors" onclick="closeDriverLookup()">✕ Close</button>
                 </div>
-                <div class="flex-1 overflow-auto border border-gray-200 rounded-lg scrollbar-thin">
-                    <table id="driverTable" class="w-full text-sm">
-                        <thead class="bg-gray-100 sticky top-0">
+                <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
+                    <table id="driverTable" class="w-full text-xs">
+                        <thead class="bg-gray-100 sticky top-0 z-10">
                             <tr>
-                                <th onclick="sortDriverTable(0)" class="px-4 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors">Id ▲▼</th>
-                                <th onclick="sortDriverTable(1)" class="px-4 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors">Driver Name ▲▼</th>
+                                <th onclick="sortDriverTable(0)" class="px-2 py-2 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Driver ID ▲▼</th>
+                                <th onclick="sortDriverTable(1)" class="px-2 py-2 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Driver Name ▲▼</th>
                             </tr>
                         </thead>
                         <tbody id="driverTableBody" class="divide-y divide-gray-100">
@@ -478,7 +604,7 @@
                             <tr>
                                 <td colspan="2" class="px-4 py-8 text-center text-gray-400">
                                     <div class="flex items-center justify-center gap-2">
-                                        <svg class="animate-spin h-5 w-5 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <svg class="animate-spin h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                         </svg>
@@ -495,26 +621,29 @@
 
     <!-- Modal Pemilihan Item -->
     <div id="itemModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] flex flex-col">
-            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-2xl">
-                <h3 class="text-base sm:text-lg font-semibold text-gray-800">Find and choose Raw Material Item for issued process</h3>
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-6xl max-h-[90vh] flex flex-col">
+            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
+                <h3 class="text-sm sm:text-base font-semibold text-white">📦 Raw Material Selection</h3>
             </div>
-            <div class="p-4 sm:p-6 flex-1 overflow-hidden flex flex-col">
-                <div class="flex flex-wrap gap-2 mb-4">
-                    <input type="text" id="itemSearch" placeholder="Enter text to search..." class="flex-1 min-w-[200px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" onkeyup="filterItems()">
-                    <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors whitespace-nowrap" onclick="filterItems()">Find</button>
-                    <button class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 text-sm font-medium transition-colors whitespace-nowrap" onclick="clearItemSearch()">Clear</button>
-                    <button class="px-4 py-2 bg-green-100 text-green-700 border border-green-300 rounded-lg hover:bg-green-200 text-sm font-medium transition-colors whitespace-nowrap" onclick="choiceAllItems()">✓ Choice All</button>
+            <div class="p-3 flex-1 overflow-hidden flex flex-col">
+                <div class="flex flex-wrap gap-1.5 mb-3 p-2 bg-gray-50 rounded-lg">
+                    <input type="text" id="itemSearch" placeholder="Search items..." class="flex-1 min-w-[180px] px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                    <button class="px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors flex items-center gap-1" onclick="filterItems()">
+                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
+                        Find
+                    </button>
+                    <button class="px-3 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors" onclick="clearItemSearch()">Clear</button>
+                    <button class="px-3 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors" onclick="choiceAllItems()">✓ All</button>
                 </div>
-                <div class="flex-1 overflow-auto border border-gray-200 rounded-lg scrollbar-thin">
-                    <table id="itemSelectionTable" class="w-full text-xs sm:text-sm">
-                        <thead class="bg-gray-100 sticky top-0">
+                <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
+                    <table id="itemSelectionTable" class="w-full text-xs">
+                        <thead class="bg-gray-100 sticky top-0 z-10">
                             <tr>
-                                <th class="px-3 py-3 text-center font-semibold text-gray-700 whitespace-nowrap">Choice</th>
-                                <th onclick="sortItemTable(1)" class="px-3 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap hidden md:table-cell">Doc PO ▲▼</th>
-                                <th onclick="sortItemTable(2)" class="px-3 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap hidden lg:table-cell">Line UID ▲▼</th>
-                                <th onclick="sortItemTable(3)" class="px-3 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Item Code ▲▼</th>
-                                <th onclick="sortItemTable(4)" class="px-3 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Item Name ▲▼</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Select</th>
+                                <th onclick="sortItemTable(1)" class="px-2 py-2 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap hidden md:table-cell">Doc PO ▲▼</th>
+                                <th onclick="sortItemTable(2)" class="px-2 py-2 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap hidden lg:table-cell">Line UID ▲▼</th>
+                                <th onclick="sortItemTable(3)" class="px-2 py-2 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Item Code ▲▼</th>
+                                <th onclick="sortItemTable(4)" class="px-2 py-2 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Item Name ▲▼</th>
                             </tr>
                         </thead>
                         <tbody id="itemSelectionTableBody" class="divide-y divide-gray-100">
@@ -522,7 +651,7 @@
                             <tr>
                                 <td colspan="5" class="px-4 py-12 text-center text-gray-400">
                                     <div class="flex flex-col items-center justify-center gap-3">
-                                        <svg class="animate-spin h-8 w-8 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <svg class="animate-spin h-8 w-8 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                         </svg>
@@ -534,12 +663,14 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="border-t border-gray-200 pt-4 mt-4 flex flex-col sm:flex-row justify-between items-center gap-3">
-                    <span id="selectedCount" class="text-sm font-medium text-gray-700">Selected: 0 items</span>
-                    <div class="flex flex-wrap gap-2">
-                        <button class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold text-sm transition-colors whitespace-nowrap" onclick="addSelectedItems()">✓ OK</button>
-                        <button class="px-4 py-2 bg-green-100 text-green-700 border border-green-300 rounded-lg hover:bg-green-200 text-sm font-medium transition-colors whitespace-nowrap" onclick="exportItemsExcel()">📊 To Excel</button>
-                        <button class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm font-medium transition-colors whitespace-nowrap" onclick="closeItemLookup()">Close</button>
+                <div class="border-t border-gray-200 px-3 py-2 bg-gray-50 flex flex-col sm:flex-row justify-between items-center gap-2">
+                    <span id="selectedCount" class="text-xs font-medium text-gray-700">Selected: <strong class="text-blue-600">0</strong> items</span>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button class="px-4 py-1.5 bg-green-600 text-white rounded hover:bg-green-700 font-semibold text-xs transition-colors" onclick="addSelectedItems()">✓ OK</button>
+                        <button class="px-3 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="exportItemsExcel()">
+                            <span>📊</span> Excel
+                        </button>
+                        <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors" onclick="closeItemLookup()">✕ Close</button>
                     </div>
                 </div>
             </div>
@@ -548,24 +679,27 @@
 
     <!-- Modal Pencarian Customer -->
     <div id="customerModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
-            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-2xl">
-                <h3 class="text-lg font-semibold text-gray-800">Find and choose Customer</h3>
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
+                <h3 class="text-sm sm:text-base font-semibold text-white">👥 Customer Selection</h3>
             </div>
-            <div class="p-4 sm:p-6 flex-1 overflow-hidden flex flex-col">
-                <div class="flex flex-wrap gap-2 mb-4">
-                    <input type="text" id="customerSearch" placeholder="Enter text to search..." class="flex-1 min-w-[200px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" onkeyup="filterCustomers()">
-                    <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors whitespace-nowrap" onclick="filterCustomers()">Find</button>
-                    <button class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 text-sm font-medium transition-colors whitespace-nowrap" onclick="clearSearch()">Clear</button>
-                    <button class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm font-medium transition-colors whitespace-nowrap" onclick="closeCustomerLookup()">Close</button>
+            <div class="p-3 flex-1 overflow-hidden flex flex-col">
+                <div class="flex flex-wrap gap-1.5 mb-3 p-2 bg-gray-50 rounded-lg">
+                    <input type="text" id="customerSearch" placeholder="Search customer..." class="flex-1 min-w-[180px] px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                    <button class="px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors flex items-center gap-1" onclick="filterCustomers()">
+                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
+                        Find
+                    </button>
+                    <button class="px-3 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors" onclick="clearSearch()">Clear</button>
+                    <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors" onclick="closeCustomerLookup()">✕ Close</button>
                 </div>
-                <div class="flex-1 overflow-auto border border-gray-200 rounded-lg scrollbar-thin">
-                    <table id="customerTable" class="w-full text-xs sm:text-sm">
-                        <thead class="bg-gray-100 sticky top-0">
+                <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
+                    <table id="customerTable" class="w-full text-xs">
+                        <thead class="bg-gray-100 sticky top-0 z-10">
                             <tr>
-                                <th onclick="sortTable(0)" class="px-3 sm:px-4 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Customer Name ▲▼</th>
-                                <th onclick="sortTable(1)" class="px-3 sm:px-4 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap hidden md:table-cell">Pre Name ▲▼</th>
-                                <th onclick="sortTable(2)" class="px-3 sm:px-4 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap hidden lg:table-cell">Shipment Address ▲▼</th>
+                                <th onclick="sortTable(0)" class="px-2 py-2 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Customer Name ▲▼</th>
+                                <th onclick="sortTable(1)" class="px-2 py-2 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap hidden md:table-cell">Pre Name ▲▼</th>
+                                <th onclick="sortTable(2)" class="px-2 py-2 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap hidden lg:table-cell">Shipment Address ▲▼</th>
                             </tr>
                         </thead>
                         <tbody id="customerTableBody" class="divide-y divide-gray-100">
@@ -573,7 +707,7 @@
                             <tr>
                                 <td colspan="3" class="px-4 py-12 text-center text-gray-400">
                                     <div class="flex flex-col items-center justify-center gap-3">
-                                        <svg class="animate-spin h-8 w-8 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <svg class="animate-spin h-8 w-8 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                         </svg>
@@ -591,16 +725,16 @@
 
     <!-- Modal Alert/Konfirmasi Kustom -->
     <div id="customAlert" class="fixed inset-0 bg-black bg-opacity-50 z-[9999] flex items-center justify-center p-4" style="display: none;">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
-            <div class="px-6 py-4 bg-gradient-to-r from-purple-600 to-purple-700 border-b border-purple-800">
-                <h3 id="alertTitle" class="text-lg font-semibold text-white flex items-center gap-2">⚠️ Alert</h3>
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-3 sm:px-4 py-2 bg-gradient-to-r from-gray-600 to-gray-700 border-b border-gray-800">
+                <h3 id="alertTitle" class="text-sm sm:text-base font-semibold text-white flex items-center gap-2">⚠️ Alert</h3>
             </div>
-            <div class="p-6">
-                <p id="alertMessage" class="text-gray-700 text-base leading-relaxed"></p>
+            <div class="p-4">
+                <p id="alertMessage" class="text-gray-700 text-sm leading-relaxed"></p>
             </div>
-            <div class="px-6 py-4 bg-gray-50 border-t border-gray-200 flex justify-end gap-3">
-                <button id="alertBtnCancel" class="px-5 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 font-medium transition-colors" onclick="closeCustomAlert(false)" style="display: none;">Cancel</button>
-                <button id="alertBtnOk" class="px-5 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold transition-colors" onclick="closeCustomAlert(true)">OK</button>
+            <div class="px-3 py-2 bg-gray-50 border-t border-gray-200 flex justify-end gap-2">
+                <button id="alertBtnCancel" class="px-4 py-1.5 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 font-medium text-xs transition-colors" onclick="closeCustomAlert(false)" style="display: none;">Cancel</button>
+                <button id="alertBtnOk" class="px-4 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 font-semibold text-xs transition-colors" onclick="closeCustomAlert(true)">OK</button>
             </div>
         </div>
     </div>
@@ -1640,48 +1774,49 @@
                         if (result.success && result.items.length > 0) {
                             console.log(`✅ Got ${result.items.length} items, building table...`);
                             let tableHtml = `
-                                <table class="data-table detail-items-table" id="detailTable-${trxUid}" style="width: 100%; margin-top: 10px; background: white;">
+                                <table class="data-table detail-items-table" id="detailTable-${trxUid}" style="width: 100%; margin-top: 4px; background: white; border: 1px solid #e5e7eb; border-radius: 6px; overflow: hidden;">
                                     <thead>
-                                        <tr style="background: #e9ecef;">
-                                            <th onclick="sortDetailTable('${trxUid}', 0)" style="padding: 8px; text-align: left; cursor: pointer;">TRX_UID ▲▼</th>
-                                            <th onclick="sortDetailTable('${trxUid}', 1)" style="padding: 8px; text-align: left; cursor: pointer;">TRX_Date ▲▼</th>
-                                            <th onclick="sortDetailTable('${trxUid}', 2)" style="padding: 8px; text-align: left; cursor: pointer;">Item Code ▲▼</th>
-                                            <th onclick="sortDetailTable('${trxUid}', 3)" style="padding: 8px; text-align: left; cursor: pointer;">Item Name ▲▼</th>
-                                            <th onclick="sortDetailTable('${trxUid}', 4)" style="padding: 8px; text-align: left; cursor: pointer;">Brand ▲▼</th>
-                                            <th onclick="sortDetailTable('${trxUid}', 5)" style="padding: 8px; text-align: right; cursor: pointer;">Qty Out ▲▼</th>
-                                            <th onclick="sortDetailTable('${trxUid}', 6)" style="padding: 8px; text-align: left; cursor: pointer;">Unit Out ▲▼</th>
-                                            <th onclick="sortDetailTable('${trxUid}', 7)" style="padding: 8px; text-align: left; cursor: pointer;">Line Remark ▲▼</th>
-                                            <th onclick="sortDetailTable('${trxUid}', 8)" style="padding: 8px; text-align: center; cursor: pointer;">Last Doc Status ▲▼</th>
-                                            <th onclick="sortDetailTable('${trxUid}', 9)" style="padding: 8px; text-align: center; cursor: pointer;">Period ▲▼</th>
-                                            <th onclick="sortDetailTable('${trxUid}', 10)" style="padding: 8px; text-align: center; cursor: pointer;">Dept Id From ▲▼</th>
+                                        <tr style="background: #f3f4f6;">
+                                            <th onclick="sortDetailTable('${trxUid}', 0)" style="padding: 6px 8px; text-align: left; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #374151;">TRX_UID ▲▼</th>
+                                            <th onclick="sortDetailTable('${trxUid}', 1)" style="padding: 6px 8px; text-align: left; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #374151;">TRX_Date ▲▼</th>
+                                            <th onclick="sortDetailTable('${trxUid}', 2)" style="padding: 6px 8px; text-align: left; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #374151;">Item Code ▲▼</th>
+                                            <th onclick="sortDetailTable('${trxUid}', 3)" style="padding: 6px 8px; text-align: left; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #374151;">Item Name ▲▼</th>
+                                            <th onclick="sortDetailTable('${trxUid}', 4)" style="padding: 6px 8px; text-align: left; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #374151;">Brand ▲▼</th>
+                                            <th onclick="sortDetailTable('${trxUid}', 5)" style="padding: 6px 8px; text-align: right; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #374151;">Qty Out ▲▼</th>
+                                            <th onclick="sortDetailTable('${trxUid}', 6)" style="padding: 6px 8px; text-align: left; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #374151;">Unit Out ▲▼</th>
+                                            <th onclick="sortDetailTable('${trxUid}', 7)" style="padding: 6px 8px; text-align: left; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #374151;">Line Remark ▲▼</th>
+                                            <th onclick="sortDetailTable('${trxUid}', 8)" style="padding: 6px 8px; text-align: center; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #374151;">Last Doc Status ▲▼</th>
+                                            <th onclick="sortDetailTable('${trxUid}', 9)" style="padding: 6px 8px; text-align: center; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #374151;">Period ▲▼</th>
+                                            <th onclick="sortDetailTable('${trxUid}', 10)" style="padding: 6px 8px; text-align: center; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #374151;">Dept Id From ▲▼</th>
                                         </tr>
                                     </thead>
                                     <tbody>`;
                             
                             result.items.forEach((item, index) => {
+                                const rowBg = index % 2 === 0 ? '#ffffff' : '#f9fafb';
                                 tableHtml += `
-                                    <tr>
-                                        <td style="padding: 8px; font-size: 0.85rem;">${item.TRX_UID || ''}</td>
-                                        <td style="padding: 8px;">${item.TRX_Date ? new Date(item.TRX_Date).toLocaleDateString('id-ID') : ''}</td>
-                                        <td style="padding: 8px;"><strong>${item.ItemCode || ''}</strong></td>
-                                        <td style="padding: 8px;">${item.ItemName || ''}</td>
-                                        <td style="padding: 8px;">${item.Brand || '--'}</td>
-                                        <td style="padding: 8px; text-align: right;"><strong>${parseFloat(item.QtyOut || 0).toFixed(2)}</strong></td>
-                                        <td style="padding: 8px;">${item.UnitContent || 'Pcs'}</td>
-                                        <td style="padding: 8px;">${item.LineRemark || ''}</td>
-                                        <td style="padding: 4px; text-align: center;">
+                                    <tr style="background: ${rowBg}; border-top: 1px solid #f3f4f6;">
+                                        <td style="padding: 6px 8px; font-size: 0.75rem; color: #6b7280;">${item.TRX_UID || ''}</td>
+                                        <td style="padding: 6px 8px; font-size: 0.75rem; color: #6b7280;">${item.TRX_Date ? new Date(item.TRX_Date).toLocaleDateString('id-ID') : ''}</td>
+                                        <td style="padding: 6px 8px; font-size: 0.75rem; color: #1f2937; font-weight: 600;">${item.ItemCode || ''}</td>
+                                        <td style="padding: 6px 8px; font-size: 0.75rem; color: #374151;">${item.ItemName || ''}</td>
+                                        <td style="padding: 6px 8px; font-size: 0.75rem; color: #6b7280;">${item.Brand || '--'}</td>
+                                        <td style="padding: 6px 8px; text-align: right; font-size: 0.75rem; color: #1f2937; font-weight: 600;">${parseFloat(item.QtyOut || 0).toFixed(2)}</td>
+                                        <td style="padding: 6px 8px; font-size: 0.75rem; color: #6b7280;">${item.UnitContent || 'Pcs'}</td>
+                                        <td style="padding: 6px 8px; font-size: 0.75rem; color: #6b7280;">${item.LineRemark || ''}</td>
+                                        <td style="padding: 4px 6px; text-align: center;">
                                             <input type="number" value="${item.LastDocStatus || ''}" 
-                                                   style="width: 80px; padding: 4px; border: 1px solid #ddd; border-radius: 4px; text-align: center;"
+                                                   style="width: 70px; padding: 3px 6px; font-size: 0.75rem; border: 1px solid #d1d5db; border-radius: 4px; text-align: center;"
                                                    onchange="markDetailChanged('${trxUid}', ${index}, 'LastDocStatus', this.value)">
                                         </td>
-                                        <td style="padding: 4px; text-align: center;">
+                                        <td style="padding: 4px 6px; text-align: center;">
                                             <input type="text" value="${item.Period || ''}" 
-                                                   style="width: 90px; padding: 4px; border: 1px solid #ddd; border-radius: 4px; text-align: center;"
+                                                   style="width: 80px; padding: 3px 6px; font-size: 0.75rem; border: 1px solid #d1d5db; border-radius: 4px; text-align: center;"
                                                    onchange="markDetailChanged('${trxUid}', ${index}, 'Period', this.value)">
                                         </td>
-                                        <td style="padding: 4px; text-align: center;">
+                                        <td style="padding: 4px 6px; text-align: center;">
                                             <input type="number" value="${item.DeptIdFrom || ''}" 
-                                                   style="width: 80px; padding: 4px; border: 1px solid #ddd; border-radius: 4px; text-align: center;"
+                                                   style="width: 70px; padding: 3px 6px; font-size: 0.75rem; border: 1px solid #d1d5db; border-radius: 4px; text-align: center;"
                                                    onchange="markDetailChanged('${trxUid}', ${index}, 'DeptIdFrom', this.value)">
                                         </td>
                                     </tr>`;
@@ -1692,17 +1827,17 @@
                                 </table>`;
                             
                             console.log('🎨 Updating container with table HTML...');
-                            container.innerHTML = '<strong style="display: block; margin-bottom: 10px; color: #333;">Detail Item :</strong>' + tableHtml;
+                            container.innerHTML = '<strong style="display: block; margin-bottom: 6px; color: #374151; font-size: 0.75rem;">Detail Item :</strong>' + tableHtml;
                             console.log('✅ Detail table rendered successfully!');
                         } else {
                             console.log('⚠️ No items found or empty result');
-                            container.innerHTML = '<strong style="display: block; margin-bottom: 10px; color: #333;">Detail Item :</strong><p style="text-align: center; padding: 20px; color: #888;">No detail items found</p>';
+                            container.innerHTML = '<strong style="display: block; margin-bottom: 6px; color: #374151; font-size: 0.75rem;">Detail Item :</strong><p style="text-align: center; padding: 12px; color: #9ca3af; font-size: 0.75rem;">No detail items found</p>';
                         }
                     } catch (error) {
                         console.error('❌ Error loading detail items:', error);
                         console.error('Error details:', error.message);
                         console.error('Stack:', error.stack);
-                        container.innerHTML = '<strong style="display: block; margin-bottom: 10px; color: #333;">Detail Item :</strong><p style="text-align: center; padding: 20px; color: #ff6b6b;">Failed to load details: ' + error.message + '</p>';
+                        container.innerHTML = '<strong style="display: block; margin-bottom: 6px; color: #374151; font-size: 0.75rem;">Detail Item :</strong><p style="text-align: center; padding: 12px; color: #ef4444; font-size: 0.75rem;">Failed to load details: ' + error.message + '</p>';
                     }
                 } else {
                     console.log('ℹ️ Detail already loaded (no loading-detail div)');

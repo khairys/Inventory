@@ -7,8 +7,16 @@
     
     <!-- CSS untuk mencegah tampilan tanpa style -->
     <style>
+        /* Full Height Viewport - No Page Scroll */
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            overflow: hidden;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+        
         /* Cegah tampilan tanpa style */
-        body { margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
         .sidebar { min-width: 260px; }
         [class*="bg-gradient"] { background: #f5f7fa; }
     </style>
@@ -30,11 +38,30 @@
            RESPONSIVE DESIGN SYSTEM
            ======================================== */
         
-        /* Desktop Sidebar Fix - Full Height */
+        /* Fixed Sidebar di Desktop - No Scroll */
         @media (min-width: 1024px) {
             #desktopSidebar {
+                position: sticky;
+                top: 1rem;
+                height: calc(100vh - 2rem);
                 min-height: calc(100vh - 2rem);
                 max-height: calc(100vh - 2rem);
+                overflow-y: auto;
+                overflow-x: hidden;
+            }
+            
+            /* Main content sama tinggi dengan sidebar */
+            main {
+                height: calc(100vh - 2rem);
+                max-height: calc(100vh - 2rem);
+                overflow: hidden;
+            }
+        }
+        
+        /* Mobile: Allow scroll */
+        @media (max-width: 1023px) {
+            html, body {
+                overflow: auto;
             }
         }
         
@@ -642,15 +669,45 @@
         
         .table-wrapper::-webkit-scrollbar-thumb,
         .stock-card-body-wrapper::-webkit-scrollbar-thumb,
-        .price-history-body-wrapper::-webkit-scrollbar-thumb {
+        .price-history-body-wrapper::-webkit-scrollbar-thumb,
+        .table-wrapper-scroll::-webkit-scrollbar-thumb {
             background: #94a3b8;
             border-radius: 4px;
         }
         
         .table-wrapper::-webkit-scrollbar-thumb:hover,
         .stock-card-body-wrapper::-webkit-scrollbar-thumb:hover,
-        .price-history-body-wrapper::-webkit-scrollbar-thumb:hover {
+        .price-history-body-wrapper::-webkit-scrollbar-thumb:hover,
+        .table-wrapper-scroll::-webkit-scrollbar-thumb:hover {
             background: #64748b;
+        }
+        
+        /* Table Wrapper Scroll - Custom Scrollbar */
+        .table-wrapper-scroll::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        .table-wrapper-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        
+        /* Content Section Scrollable - For Table Container */
+        @media (min-width: 1024px) {
+            .content-section-scrollable {
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                min-height: 0;
+            }
+            
+            .table-wrapper-scroll {
+                flex: 1;
+                overflow-y: auto;
+                overflow-x: auto;
+                min-height: 0;
+            }
         }
         
         /* Mobile Horizontal Scroll Indicator */
@@ -683,179 +740,185 @@
 <body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
 
     <!-- Wrapper dengan padding top untuk navbar mobile -->
-    <div class="lg:p-4 p-0 min-h-screen flex flex-col lg:flex-row gap-0 lg:gap-4">
+    <div class="lg:p-4 p-0 h-screen flex flex-col lg:flex-row gap-0 lg:gap-4 overflow-hidden">
         
         @include('components.sidebar')
 
         <!-- Main content dengan padding top di mobile untuk navbar -->
-        <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-4 overflow-hidden pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0">
+        <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-4 pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0 overflow-y-auto lg:overflow-hidden">
             
             <!-- Header -->
-            <header class="bg-white rounded-2xl border border-gray-200 px-4 sm:px-6 py-3.5 shadow-lg flex-shrink-0">
-                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+            <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2 shadow-md flex-shrink-0">
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1.5">
                     <div>
-                        <h3 class="text-base sm:text-lg font-semibold text-gray-800">Material Monitoring Stock</h3>
-                        <p class="text-xs text-gray-500 mt-0.5">Position Stock - Monitoring Stok Bahan Baku</p>
+                        <h3 class="text-sm sm:text-base font-semibold text-gray-800">Material Monitoring Stock</h3>
+                        <p class="text-xs text-gray-500">Position Stock - Monitoring Stok Bahan Baku</p>
                     </div>
                     <div class="flex items-center gap-2">
-                        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-sm font-semibold shadow-md">
+                        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs font-semibold shadow-md">
                             {{ strtoupper(substr($user->UserLogon ?? 'AX', 0, 2)) }}
                         </div>
                     </div>
                 </div>
             </header>
 
-            <section id="view-list" class="glass-panel full-height-card" style="position: relative;">
+            <div class="flex flex-col gap-2 flex-1 overflow-hidden" style="min-height: 0;">
+
+            <!-- Filter & Search Card -->
+            <section class="bg-white rounded-xl border border-gray-200 shadow-md flex-shrink-0">
+                <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between">
+                    <h4 class="text-sm font-semibold text-gray-800">Filter & Search</h4>
+                </div>
+                <div class="p-2.5 sm:p-3">
+                    <div class="flex flex-col gap-2">
+                        <!-- Baris 1: Date Range & Department -->
+                        <div class="flex flex-col lg:flex-row gap-2">
+                            <div class="flex-1">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Date From</label>
+                                <input 
+                                    type="date" 
+                                    id="dateFrom" 
+                                    value="{{ $dateFrom }}" 
+                                    class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                >
+                            </div>
+                            <div class="flex-1">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Date To</label>
+                                <input 
+                                    type="date" 
+                                    id="dateTo" 
+                                    value="{{ $dateTo }}" 
+                                    class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                >
+                            </div>
+                            <div class="flex-1">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Department</label>
+                                <select 
+                                    id="department" 
+                                    class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                >
+                                    <option value="ALL">ALL DEPARTMENT</option>
+                                    @if(count($departments ?? []) > 0)
+                                        @foreach($departments as $dept)
+                                            <option value="{{ $dept->Id }}" {{ $department == $dept->Id ? 'selected' : '' }}>
+                                                {{ $dept->Department }} ({{ $dept->Initial }})
+                                            </option>
+                                        @endforeach
+                                    @else
+                                        <option value="" disabled>No departments found</option>
+                                    @endif
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <!-- Baris 2: Search & Buttons -->
+                        <div class="flex flex-col lg:flex-row gap-2">
+                            <div class="flex-1">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Search Item</label>
+                                <input 
+                                    type="text" 
+                                    id="searchInput" 
+                                    placeholder="Search by Item Code, Name, Category..." 
+                                    class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                >
+                            </div>
+                        </div>
+                        
+                        <!-- Baris 3: Action Buttons -->
+                        <div class="flex flex-wrap gap-1.5 items-center">
+                            <button onclick="doSearch()" class="px-2 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1">
+                                <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
+                                </svg>
+                                Find
+                            </button>
+                            
+                            <button onclick="clearSearch()" class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors flex items-center gap-1">
+                                <span>↻</span> Clear
+                            </button>
+                            
+                            <div class="border-l border-gray-300 h-6"></div>
+                            
+                            <button onclick="exportToExcel()" class="px-2 py-1 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1">
+                                <span>📊</span> To Excel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
                 <!-- Error Message -->
-                <div class="error-message" id="errorMessage" style="display: none;">
+                <div class="error-message" id="errorMessage" style="display: none; margin: 0 12px 12px 12px;">
                     <strong>Error:</strong> <span id="errorText"></span>
                 </div>
                 
                 <!-- Filter Info Message -->
-                <div id="filterInfoMessage" style="display: none; padding: 15px; margin: 15px; background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%); border-left: 4px solid #3b82f6; border-radius: 8px; color: #1e40af;">
+                <div id="filterInfoMessage" style="display: none; padding: 12px; margin: 0 12px 12px 12px; background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%); border-left: 4px solid #3b82f6; border-radius: 8px; color: #1e40af;">
                     <strong>ℹ️ Info Filter:</strong> <span id="filterInfoText"></span>
-                </div>
-
-                <!-- Filter Toolbar with Tailwind CSS -->
-                <div class="p-3 sm:p-4 border-b" style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%) !important; border-color: rgba(59, 130, 246, 0.2) !important; position: relative; z-index: 999;">
-                    <div class="flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-4 items-stretch sm:items-center">
-                        <!-- Date Range -->
-                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-                            <label class="text-gray-800 font-semibold text-xs sm:text-sm whitespace-nowrap">Position Stock → From Date</label>
-                            <input 
-                                type="date" 
-                                id="dateFrom" 
-                                value="{{ $dateFrom }}" 
-                                class="px-2 sm:px-3 py-2 bg-white text-gray-900 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent cursor-pointer text-sm"
-                                style="min-width: 120px;"
-                            >
-                            <label class="text-gray-800 font-semibold text-xs sm:text-sm responsive-hide-mobile">to</label>
-                            <input 
-                                type="date" 
-                                id="dateTo" 
-                                value="{{ $dateTo }}" 
-                                class="px-2 sm:px-3 py-2 bg-white text-gray-900 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent cursor-pointer text-sm"
-                                style="min-width: 120px;"
-                            >
-                        </div>
-                        
-                        <!-- Department Dropdown -->
-                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-                            <label class="text-gray-800 font-semibold text-xs sm:text-sm">Department</label>
-                            <select 
-                                id="department" 
-                                class="px-2 sm:px-3 py-2 bg-white text-gray-900 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent cursor-pointer text-sm"
-                                style="min-width: 150px;"
-                            >
-                                <option value="ALL" style="color: #111827;">ALL DEPARTMENT</option>
-                                @if(count($departments ?? []) > 0)
-                                    @foreach($departments as $dept)
-                                        <option value="{{ $dept->Id }}" {{ $department == $dept->Id ? 'selected' : '' }} style="color: #111827;">
-                                            {{ $dept->Department }} ({{ $dept->Initial }})
-                                        </option>
-                                    @endforeach
-                                @else
-                                    <option value="" disabled style="color: #6b7280;">No departments found</option>
-                                @endif
-                            </select>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Search Box with Tailwind -->
-                <div class="px-3 sm:px-4 py-2 sm:py-3" style="background: rgba(255, 255, 255, 0.5); border-bottom: 1px solid rgba(59, 130, 246, 0.2);">
-                    <div class="flex flex-col sm:flex-row gap-2 sm:gap-3 items-stretch sm:items-center">
-                        <input 
-                            type="text" 
-                            id="searchInput" 
-                            placeholder="Search by Item Code, Name, Category..." 
-                            class="flex-1 px-3 sm:px-4 py-2 bg-white text-gray-900 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-500 text-sm"
-                            style="max-width: 100%; sm:max-width: 400px;"
-                        >
-                        <div class="flex gap-2 sm:gap-3">
-                            <button 
-                                onclick="doSearch()" 
-                                class="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-colors duration-200 cursor-pointer text-sm"
-                            >
-                                Find
-                            </button>
-                            <button 
-                                onclick="clearSearch()" 
-                                class="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white font-semibold rounded-lg transition-colors duration-200 cursor-pointer text-sm"
-                            >
-                                Clear
-                            </button>
-                            <button 
-                                onclick="exportToExcel()" 
-                                class="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1 sm:gap-2 text-sm"
-                            >
-                                <span class="responsive-hide-mobile">📊</span> <span class="hidden sm:inline">To</span> Excel
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                @if(isset($error))
-                    <div style="padding: 20px; color: #ff6b6b; background: rgba(255,107,107,0.1); border-radius: 8px; margin: 20px;">
-                        <strong>Error:</strong> {{ $error }}
-                    </div>
-                @endif
-
-                <div class="table-wrapper" style="position: relative;">
-                    <!-- Modern Loading Overlay -->
-                    <div class="loading-overlay hidden" id="loadingOverlay">
-                        <svg class="animate-spin h-12 w-12 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        <p class="mt-4 text-sm text-gray-700 font-medium">Loading stock data...</p>
-                    </div>
-                    
-                    <div class="table-responsive table-wrapper" style="max-height: calc(100vh - 350px); overflow: auto;">
-                    <table class="data-table hover-table main-table" style="font-size: 12px;">
-                        <thead style="position: sticky; top: 0; background: #1a1f3a; z-index: 10;">
-                            <tr>
-                                <th style="width: 40px;">List</th>
-                                <th style="min-width: 120px;">Item Code</th>
-                                <th style="min-width: 250px;">Item Name</th>
-                                <th style="width: 60px;">Unit</th>
-                                <th style="min-width: 100px;">Category</th>
-                                <th style="width: 100px; text-align: right;">Item Price</th>
-                                <th style="width: 100px; text-align: right;">Last PO</th>
-                                <th style="width: 100px; text-align: right;" id="headerEndUntil">End Until: {{ date('d-M-y', strtotime($dateFrom)) }}</th>
-                                <th style="width: 100px; text-align: right;" id="headerEndFor">End For: {{ date('d-M-y', strtotime($dateTo)) }}</th>
-                                <th style="width: 120px; text-align: right;">Subtotal</th>
-                                <th style="width: 100px; text-align: right;">PPN (11%)</th>
-                                <th style="width: 120px; text-align: right;">Total</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tableBody">
-                            <tr>
-                                <td colspan="12" style="text-align: center; padding: 30px; color: #888;">
-                                    Loading data...
-                                </td>
-                            </tr>
-                        </tbody>
-                        <tfoot style="background: linear-gradient(135deg, #1e3a8a 0%, #6366f1 100%); font-weight: bold; position: sticky; bottom: 0; color: #ffffff;">
-                            <tr>
-                                <td colspan="9" style="text-align: right; padding: 10px; color: #ffffff; font-weight: 700;">Grand Total:</td>
-                                <td style="text-align: right; color: #fbbf24; font-weight: 700;" id="footerSubtotal">0.00</td>
-                                <td style="text-align: right; color: #fbbf24; font-weight: 700;" id="footerPPN">0.00</td>
-                                <td style="text-align: right; color: #10b981; font-weight: 700; font-size: 1.1rem;" id="footerTotal">0.00</td>
-                            </tr>
-                        </tfoot>
-                    </table>
-                    </div>
-                    
-                    <div class="panel-footer">
-                        <span id="entryCount" class="text-xs sm:text-sm">Showing 0 entries</span>
-                    </div>
                 </div>
             </section>
 
-            <footer class="footer glass-panel">
-                <p>&copy; {{ date('Y') }} Inventory System. On-Site V.1.0</p>
-            </footer>
+            <!-- Table Card -->
+            <section id="view-list" class="bg-white rounded-xl border border-gray-200 shadow-md flex-1 content-section-scrollable" style="position: relative;">
+                <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between flex-shrink-0">
+                    <h4 class="text-sm font-semibold text-gray-800">Stock Monitoring List</h4>
+                    <span class="text-xs text-gray-600">Total: <strong class="text-blue-600" id="entryCount">0</strong></span>
+                </div>
+
+                @if(isset($error))
+                    <div class="mx-3 my-2 px-3 py-2 bg-red-50 border border-red-200 rounded">
+                        <p class="text-xs text-red-700"><strong>Error:</strong> {{ $error }}</p>
+                    </div>
+                @endif
+
+                <!-- Modern Loading Overlay -->
+                <div class="loading-overlay hidden" id="loadingOverlay" style="position: absolute; inset: 0; z-index: 1000;">
+                    <svg class="animate-spin h-12 w-12 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <p class="mt-4 text-sm text-gray-700 font-medium">Loading stock data...</p>
+                </div>
+                
+                <div class="table-wrapper-scroll">
+                    <table class="w-full text-xs">
+                        <thead class="bg-gray-100 sticky top-0 z-10">
+                            <tr>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap" style="width: 40px;">List</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap" style="min-width: 120px;">Item Code</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap" style="min-width: 250px;">Item Name</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap" style="width: 60px;">Unit</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap" style="min-width: 100px;">Category</th>
+                                <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;">Item Price</th>
+                                <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;">Last PO</th>
+                                <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;" id="headerEndUntil">End Until: {{ date('d-M-y', strtotime($dateFrom)) }}</th>
+                                <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;" id="headerEndFor">End For: {{ date('d-M-y', strtotime($dateTo)) }}</th>
+                                <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap" style="width: 120px;">Subtotal</th>
+                                <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;">PPN (11%)</th>
+                                <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap" style="width: 120px;">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody" class="divide-y divide-gray-100">
+                            <tr>
+                                <td colspan="12" class="px-2 py-12 text-center text-gray-400">
+                                    <div class="text-sm">Loading data...</div>
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tfoot class="bg-gradient-to-r from-blue-900 to-blue-700 sticky bottom-0 z-10">
+                            <tr>
+                                <td colspan="9" class="px-2 py-2 text-right text-white font-bold text-xs">Grand Total:</td>
+                                <td class="px-2 py-2 text-right text-yellow-300 font-bold text-xs" id="footerSubtotal">0.00</td>
+                                <td class="px-2 py-2 text-right text-yellow-300 font-bold text-xs" id="footerPPN">0.00</td>
+                                <td class="px-2 py-2 text-right text-green-300 font-bold text-sm" id="footerTotal">0.00</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </section>
+
+            </div>
+
+            @include('components.footer')
 
         </main>
     </div>
