@@ -18,15 +18,15 @@
             </header>
 
             @if (session('success'))
-                <div class="alert alert-success" style="background: #d4edda; color: #155724; padding: 12px; border-radius: 8px; margin-bottom: 16px;">
+                <div class="alert alert-success">
                     {{ session('success') }}
                 </div>
             @endif
 
             @if ($errors->any())
-                <div class="alert alert-danger" style="background: #f8d7da; color: #721c24; padding: 12px; border-radius: 8px; margin-bottom: 16px;">
+                <div class="alert alert-danger">
                     @foreach ($errors->all() as $error)
-                        <p style="margin: 0;">{{ $error }}</p>
+                        <p>{{ $error }}</p>
                     @endforeach
                 </div>
             @endif

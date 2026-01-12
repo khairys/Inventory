@@ -1,8 +1,8 @@
 {{-- Komponen Sidebar/Navbar Responsif --}}
 
 <!-- Desktop Sidebar (>= 1024px) -->
-<nav id="desktopSidebar" class="hidden lg:flex w-64 flex-shrink-0 flex-col px-6 py-7 rounded-2xl shadow-xl h-full" style="background: linear-gradient(180deg, #2d3748 0%, #1a202c 100%);">
-    <div class="mb-9 pb-5" style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+<nav id="desktopSidebar" class="hidden lg:flex w-64 flex-shrink-0 flex-col px-6 py-7 rounded-2xl shadow-xl h-full">
+    <div class="mb-9 pb-5">
         <h2 class="text-[1.75rem] font-bold text-white m-0">
             IM<span class="text-blue-400 font-bold">MEI</span>
         </h2>
@@ -35,15 +35,14 @@
     </ul>
     <div class="mt-auto pt-4">
         <button onclick="showLogoutModal()" 
-           class="w-full block px-4 py-3.5 rounded-lg text-center text-[0.95rem] font-medium transition-all duration-300 no-underline text-red-300 hover:bg-red-500/35 hover:text-red-200 hover:border-red-500/50 cursor-pointer border" 
-           style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.3);">
+           class="logout-btn w-full block px-4 py-3.5 rounded-lg text-center text-[0.95rem] font-medium transition-all duration-300 no-underline text-red-300 hover:bg-red-500/35 hover:text-red-200 hover:border-red-500/50 cursor-pointer border">
             Logout
         </button>
     </div>
 </nav>
 
 <!-- Mobile/Tablet Navbar (< 1024px) - Progressive Collapse -->
-<nav class="lg:hidden fixed top-0 left-0 right-0 z-50 shadow-lg" style="background: linear-gradient(90deg, #2d3748 0%, #1a202c 100%);">
+<nav class="mobile-navbar lg:hidden fixed top-0 left-0 right-0 z-50 shadow-lg">
     <div class="flex items-center justify-between px-3 sm:px-4 py-2.5 sm:py-3">
         <!-- Logo/Brand -->
         <div class="flex items-center gap-2 flex-shrink-0">
@@ -62,22 +61,19 @@
             </li>
             <li>
                 <a href="{{ route('material.received.index') }}" 
-                   class="block px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg text-xs lg:text-sm font-medium transition-all duration-200 no-underline text-center leading-tight {{ Request::routeIs('material.received.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}"
-                   style="max-width: 90px; line-height: 1.2;">
+                   class="mobile-menu-item-text block px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg text-xs lg:text-sm font-medium transition-all duration-200 no-underline text-center leading-tight {{ Request::routeIs('material.received.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
                     Material<br class="md:inline lg:hidden">Received
                 </a>
             </li>
             <li>
                 <a href="{{ route('material.issued.index') }}" 
-                   class="block px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg text-xs lg:text-sm font-medium transition-all duration-200 no-underline text-center leading-tight {{ Request::routeIs('material.issued.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}"
-                   style="max-width: 90px; line-height: 1.2;">
+                   class="mobile-menu-item-text block px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg text-xs lg:text-sm font-medium transition-all duration-200 no-underline text-center leading-tight {{ Request::routeIs('material.issued.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
                     Material<br class="md:inline lg:hidden">Issued
                 </a>
             </li>
             <li>
                 <a href="{{ route('material.stock.index') }}" 
-                   class="block px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg text-xs lg:text-sm font-medium transition-all duration-200 no-underline text-center leading-tight {{ Request::routeIs('material.stock.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}"
-                   style="max-width: 90px; line-height: 1.2;">
+                   class="mobile-menu-item-text block px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg text-xs lg:text-sm font-medium transition-all duration-200 no-underline text-center leading-tight {{ Request::routeIs('material.stock.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
                     Material<br class="md:inline lg:hidden">Stock
                 </a>
             </li>

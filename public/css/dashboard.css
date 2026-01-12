@@ -649,3 +649,95 @@
         padding: 16px; 
     }
 }
+
+/* =======================================================
+   DASHBOARD GRID RESPONSIVE LAYOUT
+   ======================================================= */
+
+/* Dashboard Grid Responsive - Override External CSS */
+/* IMPORTANT: Override dashboard.css yang set grid-template-columns: repeat(2, 1fr) */
+.dashboard-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: wrap !important;
+    grid-template-columns: none !important;
+    grid-template-rows: none !important;
+    gap: 1rem !important;
+}
+
+/* Mobile & Tablet (<1024px): 1 kolom - 3 baris stacked */
+@media (max-width: 1023px) {
+    .dashboard-grid {
+        display: flex !important;
+        flex-direction: column !important;
+    }
+    
+    /* Semua card 100% width */
+    .dashboard-grid > * {
+        width: 100% !important;
+        flex: 0 0 100% !important;
+        min-width: 100% !important;
+        max-width: 100% !important;
+    }
+    
+    .dashboard-section,
+    .dashboard-grid > section {
+        min-height: 350px;
+    }
+    
+    .section-header h4 {
+        font-size: 14px !important;
+    }
+    
+    .badge-count {
+        font-size: 11px !important;
+    }
+}
+
+/* Desktop 2 baris layout  */
+@media (min-width: 1024px) {
+    .dashboard-grid {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        height: 100%;
+        overflow: hidden;
+    }
+    
+    .dashboard-grid > section:nth-child(1),
+    .dashboard-grid > section:nth-child(2) {
+        flex: 0 0 calc(50% - 0.5rem) !important;
+        width: calc(50% - 0.5rem) !important;
+        min-width: calc(50% - 0.5rem) !important;
+        max-width: calc(50% - 0.5rem) !important;
+        height: calc(50% - 0.5rem) !important;
+        max-height: calc(50% - 0.5rem) !important;
+    }
+    
+    /* Card ketiga */
+    .dashboard-grid > section:nth-child(3) {
+        flex: 0 0 100% !important;
+        width: 100% !important;
+        min-width: 100% !important;
+        max-width: 100% !important;
+        height: calc(50% - 0.5rem) !important;
+        max-height: calc(50% - 0.5rem) !important;
+    }
+}
+
+/* Section Card Base Styles */
+.dashboard-section,
+.dashboard-grid > section {
+    display: flex;
+    flex-direction: column;
+    min-height: 350px;
+    overflow: hidden;
+}
+
+/* Card Content Internal Scroll */
+.dashboard-section .table-container,
+.dashboard-grid > section > div:last-child {
+    overflow-y: auto;
+    overflow-x: auto;
+    flex: 1;
+}

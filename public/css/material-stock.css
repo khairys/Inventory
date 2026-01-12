@@ -1,0 +1,657 @@
+/* =======================================================
+   MATERIAL STOCK PAGE SPECIFIC STYLES
+   ======================================================= */
+
+/* Navbar Spacing - Progressive */
+@media (max-width: 1023px) {
+    body {
+        padding-top: 0;
+    }
+}
+
+/* Tablet horizontal navbar - all items visible */
+@media (min-width: 768px) and (max-width: 1023px) {
+    /* Navbar items already visible, no dropdown needed */
+}
+
+/* Mobile collapsed menu */
+@media (max-width: 767px) {
+    /* Hamburger menu active */
+}
+
+/* Mobile First Breakpoints */
+@media (max-width: 639px) {
+    .responsive-hide-mobile { display: none !important; }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+    .responsive-hide-tablet { display: none !important; }
+}
+
+@media (min-width: 1024px) {
+    .responsive-hide-desktop { display: none !important; }
+}
+
+/* Overlay Loading Modern dengan Tailwind */
+.loading-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.95);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    border-radius: 15px;
+    pointer-events: auto;
+}
+
+.loading-overlay.hidden {
+    display: none;
+    pointer-events: none;
+}
+
+.error-message {
+    padding: 20px;
+    color: #ff6b6b;
+    background: rgba(255,107,107,0.1);
+    border-radius: 8px;
+    margin: 20px;
+    display: none;
+}
+
+.error-message.show {
+    display: block;
+}
+
+/* Style Kotak Pencarian */
+.search-box {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.search-box input {
+    padding: 8px 12px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.05);
+    color: #fff;
+    border-radius: 6px;
+    min-width: 300px;
+}
+
+.search-box input:focus {
+    outline: none;
+    border-color: #00d4ff;
+    background: rgba(255,255,255,0.1);
+}
+
+.btn-sm {
+    padding: 8px 16px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.btn-sm:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+}
+
+/* Ensure dropdowns and inputs are clickable */
+.toolbar-container {
+    position: relative;
+    z-index: 100;
+}
+
+.table-wrapper {
+    position: relative;
+}
+
+select.input-white {
+    cursor: pointer;
+    position: relative;
+    z-index: 10;
+}
+
+select.input-white:focus {
+    outline: 2px solid #00d4ff;
+    outline-offset: 2px;
+}
+
+/* Stock Card Clickable Columns */
+.clickable-column {
+    position: relative;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    padding: 12px !important;
+}
+
+.clickable-column:hover {
+    background-color: rgba(59, 130, 246, 0.08) !important;
+    padding-right: 35px !important; /* Beri ruang untuk icon */
+}
+
+.clickable-column:active {
+    background-color: rgba(59, 130, 246, 0.15) !important;
+}
+
+/* Icon (i) yang muncul saat hover */
+.clickable-column .info-icon {
+    display: none;
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+    color: white;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: bold;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    z-index: 10;
+    pointer-events: auto; /* Icon bisa diklik */
+}
+
+.clickable-column:hover .info-icon {
+    display: inline-flex;
+    animation: iconFadeIn 0.2s ease;
+}
+
+@keyframes iconFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-50%) scale(0.8);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(-50%) scale(1);
+    }
+}
+
+.info-icon:hover {
+    transform: translateY(-50%) scale(1.15);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+}
+
+/* ========================================
+   RESPONSIVE TABLE WRAPPER
+   ======================================== */
+.table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Sticky first column on mobile */
+@media (max-width: 768px) {
+    .main-table thead th:first-child,
+    .main-table tbody td:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 10;
+        background: white;
+        box-shadow: 2px 0 5px rgba(0,0,0,0.05);
+    }
+    
+    .main-table thead th:first-child {
+        z-index: 11;
+    }
+}
+
+/* Table minimum width untuk horizontal scroll */
+.main-table {
+    min-width: 1200px;
+}
+
+@media (max-width: 640px) {
+    .main-table {
+        font-size: 11px;
+    }
+    
+    .main-table th,
+    .main-table td {
+        padding: 8px 6px !important;
+    }
+}
+
+/* Stock Card Modal */
+.stock-card-modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 9999;
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(4px);
+}
+
+.stock-card-modal.show {
+    display: flex;
+}
+
+.stock-card-content {
+    background: white;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 1000px;
+    max-height: 85vh;
+    margin: 20px auto;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    display: flex;
+    flex-direction: column;
+}
+
+/* Responsive Modal Adjustments */
+@media (max-width: 768px) {
+    .stock-card-content,
+    .price-history-content {
+        width: 95%;
+        max-width: 100%;
+        margin: 10px auto;
+        max-height: 95vh;
+        border-radius: 12px;
+    }
+    
+    .stock-card-header,
+    .price-history-header {
+        padding: 15px !important;
+    }
+    
+    .stock-card-header h2,
+    .stock-card-header h3,
+    .price-history-header h2 {
+        font-size: 14px !important;
+    }
+    
+    .stock-card-filters,
+    .price-history-filters {
+        flex-direction: column !important;
+        gap: 10px !important;
+    }
+    
+    .stock-card-filters > div,
+    .price-history-filters > div {
+        width: 100% !important;
+    }
+    
+    .stock-card-filters input,
+    .stock-card-filters select,
+    .price-history-filters input,
+    .price-history-filters select {
+        width: 100% !important;
+        min-width: auto !important;
+    }
+    
+    .btn-card {
+        padding: 8px 12px !important;
+        font-size: 12px !important;
+    }
+}
+
+@media (max-width: 640px) {
+    .stock-card-content,
+    .price-history-content {
+        width: 100%;
+        height: 100%;
+        max-height: 100vh;
+        margin: 0;
+        border-radius: 0;
+    }
+    
+    .stock-card-table,
+    .price-history-table {
+        font-size: 10px;
+    }
+    
+    .stock-card-table th,
+    .stock-card-table td,
+    .price-history-table th,
+    .price-history-table td {
+        padding: 6px 4px !important;
+    }
+}
+
+.stock-card-header {
+    background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+    color: white;
+    padding: 16px 20px;
+    border-bottom: 3px solid #60a5fa;
+}
+
+.stock-card-header h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.stock-card-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+}
+
+.stock-card-search {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+    padding: 12px;
+    background: #f8fafc;
+    border-radius: 8px;
+}
+
+.stock-card-search input {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.stock-card-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.stock-card-body-wrapper {
+    max-height: 400px;
+    min-height: 350px;
+    overflow-y: auto;
+    display: block;
+}
+
+.stock-card-table thead {
+    background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+    color: white;
+}
+
+.stock-card-table thead th {
+    padding: 10px 8px;
+    text-align: left;
+    font-weight: 600;
+    border: 1px solid #475569;
+}
+
+.stock-card-table tbody tr:nth-child(even) {
+    background: #f8fafc;
+}
+
+.stock-card-table tbody tr:hover {
+    background: #e0f2fe;
+}
+
+.stock-card-table tbody td {
+    padding: 8px;
+    border: 1px solid #e2e8f0;
+}
+
+.stock-card-table tbody td input[type="checkbox"] {
+    cursor: pointer;
+}
+
+.stock-card-footer {
+    border-top: 2px solid #e2e8f0;
+    padding: 15px 20px;
+    background: #f8fafc;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.stock-card-totals {
+    display: flex;
+    gap: 20px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.stock-card-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+.btn-card {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-card.btn-ok {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+}
+
+.btn-card.btn-excel {
+    background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%);
+    color: white;
+}
+
+.btn-card.btn-close {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    color: white;
+}
+
+.btn-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+/* Price History Modal - sama seperti Stock Card */
+.price-history-modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 9999;
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(4px);
+}
+
+.price-history-modal.show {
+    display: flex;
+}
+
+.price-history-content {
+    background: white;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 1200px;
+    max-height: 85vh;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    display: flex;
+    flex-direction: column;
+}
+
+.price-history-header {
+    background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+    color: white;
+    padding: 16px 20px;
+    border-bottom: 3px solid #60a5fa;
+}
+
+.price-history-header h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.price-history-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+}
+
+.price-history-search {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+    padding: 12px;
+    background: #f8fafc;
+    border-radius: 8px;
+    align-items: center;
+}
+
+.price-history-search select {
+    padding: 8px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+    min-width: 150px;
+}
+
+.price-history-search input {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.price-history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.price-history-body-wrapper {
+    max-height: 400px;
+    min-height: 350px;
+    overflow-y: auto;
+    display: block;
+}
+
+.price-history-table thead {
+    background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+    color: white;
+}
+
+.price-history-table thead th {
+    padding: 10px 8px;
+    text-align: left;
+    font-weight: 600;
+    border: 1px solid #475569;
+}
+
+.price-history-table tbody tr:nth-child(even) {
+    background: #f8fafc;
+}
+
+.price-history-table tbody tr:hover {
+    background: #e0f2fe;
+}
+
+.price-history-table tbody td {
+    padding: 8px;
+    border: 1px solid #e2e8f0;
+}
+
+.price-history-footer {
+    border-top: 2px solid #e2e8f0;
+    padding: 15px 20px;
+    background: #f8fafc;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.price-history-totals {
+    display: flex;
+    gap: 20px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* ========================================
+   SCROLLBAR STYLING FOR MOBILE
+   ======================================== */
+.table-wrapper::-webkit-scrollbar,
+.stock-card-body-wrapper::-webkit-scrollbar,
+.price-history-body-wrapper::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.table-wrapper::-webkit-scrollbar-track,
+.stock-card-body-wrapper::-webkit-scrollbar-track,
+.price-history-body-wrapper::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 4px;
+}
+
+.table-wrapper::-webkit-scrollbar-thumb,
+.stock-card-body-wrapper::-webkit-scrollbar-thumb,
+.price-history-body-wrapper::-webkit-scrollbar-thumb,
+.table-wrapper-scroll::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 4px;
+}
+
+.table-wrapper::-webkit-scrollbar-thumb:hover,
+.stock-card-body-wrapper::-webkit-scrollbar-thumb:hover,
+.price-history-body-wrapper::-webkit-scrollbar-thumb:hover,
+.table-wrapper-scroll::-webkit-scrollbar-thumb:hover {
+    background: #64748b;
+}
+
+/* Table Wrapper Scroll - Custom Scrollbar */
+.table-wrapper-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.table-wrapper-scroll::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 4px;
+}
+
+/* Mobile Horizontal Scroll Indicator */
+@media (max-width: 768px) {
+    .table-wrapper::after {
+        content: '← Swipe to see more →';
+        position: absolute;
+        bottom: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(59, 130, 246, 0.9);
+        color: white;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 600;
+        pointer-events: none;
+        opacity: 0;
+        animation: swipeHint 3s ease-in-out 1s;
+        z-index: 20;
+    }
+}
+
+@keyframes swipeHint {
+    0%, 100% { opacity: 0; }
+    10%, 90% { opacity: 1; }
+}

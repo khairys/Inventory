@@ -5,178 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - WMS Pro</title>
     
-    <!-- CSS untuk mencegah tampilan tanpa style -->
-    <style>
-        /* Full Height Viewport - No Page Scroll */
-        html, body {
-            margin: 0;
-            padding: 0;
-            height: 100vh;
-            overflow: hidden;
-            font-family: system-ui, -apple-system, sans-serif;
-        }
-        
-        /* Cegah tampilan tanpa style */
-        .sidebar { min-width: 260px; }
-        [class*="bg-gradient"] { background: #f5f7fa; }
-        
-        /* Fixed Sidebar di Desktop - No Scroll */
-        @media (min-width: 1024px) {
-            #desktopSidebar {
-                position: sticky;
-                top: 1rem;
-                height: calc(100vh - 2rem);
-                min-height: calc(100vh - 2rem);
-                max-height: calc(100vh - 2rem);
-                overflow-y: auto;
-                overflow-x: hidden;
-            }
-            
-            /* Main content sama tinggi dengan sidebar */
-            main {
-                height: calc(100vh - 2rem);
-                max-height: calc(100vh - 2rem);
-                overflow: hidden;
-            }
-        }
-        
-        /* Mobile: Allow scroll */
-        @media (max-width: 1023px) {
-            html, body {
-                overflow: auto;
-            }
-        }
-        
-        /* Responsive Tables */
-        .table-container {
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-        }
-        
-        .data-table {
-            min-width: 800px;
-        }
-        
-        @media (max-width: 640px) {
-            .data-table {
-                font-size: 11px;
-            }
-            
-            .data-table th,
-            .data-table td {
-                padding: 8px 6px !important;
-            }
-        }
-        
-        /* Dashboard Grid Responsive - Override External CSS */
-        /* IMPORTANT: Override dashboard.css yang set grid-template-columns: repeat(2, 1fr) */
-        .dashboard-grid {
-            display: flex !important;
-            flex-direction: column !important;
-            flex-wrap: wrap !important;
-            grid-template-columns: none !important;
-            grid-template-rows: none !important;
-            gap: 1rem !important;
-        }
-        
-        /* Mobile & Tablet (<1024px): 1 kolom - 3 baris stacked */
-        @media (max-width: 1023px) {
-            .dashboard-grid {
-                display: flex !important;
-                flex-direction: column !important;
-            }
-            
-            /* Semua card 100% width */
-            .dashboard-grid > * {
-                width: 100% !important;
-                flex: 0 0 100% !important;
-                min-width: 100% !important;
-                max-width: 100% !important;
-            }
-            
-            .dashboard-section,
-            .dashboard-grid > section {
-                min-height: 350px;
-            }
-            
-            .section-header h4 {
-                font-size: 14px !important;
-            }
-            
-            .badge-count {
-                font-size: 11px !important;
-            }
-        }
-        
-        /* Desktop (≥1024px): 2 baris dengan layout khusus */
-        @media (min-width: 1024px) {
-            .dashboard-grid {
-                display: flex !important;
-                flex-direction: row !important;
-                flex-wrap: wrap !important;
-                height: 100%;
-                overflow: hidden;
-            }
-            
-            /* Card pertama dan kedua: 50% width, 50% height (baris 1) */
-            .dashboard-grid > section:nth-child(1),
-            .dashboard-grid > section:nth-child(2) {
-                flex: 0 0 calc(50% - 0.5rem) !important;
-                width: calc(50% - 0.5rem) !important;
-                min-width: calc(50% - 0.5rem) !important;
-                max-width: calc(50% - 0.5rem) !important;
-                height: calc(50% - 0.5rem) !important;
-                max-height: calc(50% - 0.5rem) !important;
-            }
-            
-            /* Card ketiga: 100% width, 50% height (baris 2) */
-            .dashboard-grid > section:nth-child(3) {
-                flex: 0 0 100% !important;
-                width: 100% !important;
-                min-width: 100% !important;
-                max-width: 100% !important;
-                height: calc(50% - 0.5rem) !important;
-                max-height: calc(50% - 0.5rem) !important;
-            }
-        }
-        
-        /* Section Card Base Styles */
-        .dashboard-section,
-        .dashboard-grid > section {
-            display: flex;
-            flex-direction: column;
-            min-height: 350px;
-            overflow: hidden;
-        }
-        
-        /* Card Content Internal Scroll */
-        .dashboard-section .table-container,
-        .dashboard-grid > section > div:last-child {
-            overflow-y: auto;
-            overflow-x: auto;
-            flex: 1;
-        }
-    </style>
-    
-    <!-- Pra-koneksi ke CDN untuk loading lebih cepat -->
+    <!-- Optimalisasi -->
     <link rel="preconnect" href="https://cdn.tailwindcss.com">
     <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     
-    <!-- CSS Lokal -->
+    <!-- CSS  -->
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
 </head>
 <body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
 
-    <!-- Wrapper dengan padding top untuk navbar mobile -->
+    <!-- Wrapper navbar mobile -->
     <div class="lg:p-4 p-0 h-screen flex flex-col lg:flex-row gap-0 lg:gap-4 overflow-hidden">
         
         @include('components.sidebar')
 
-        <!-- Main content dengan padding top di mobile untuk navbar -->
+        <!-- Main content -->
         <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-4 pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0 overflow-y-auto lg:overflow-hidden">
             
             <!-- Bagian Header -->
@@ -194,7 +41,6 @@
                 </div>
             </header>
 
-            <!-- Grid Layout Konten - Calculated Height -->
             <div class="dashboard-grid flex-1" style="min-height: 0;">
                 
                 <!-- Daftar Dokumen IN yang Menunggu Approval -->
