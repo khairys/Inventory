@@ -61,8 +61,29 @@
                 </div>
                 <div class="p-2.5 sm:p-3">
                     <div class="flex flex-col gap-2">
-                        <!-- Baris 1: Search & Date Range -->
-                        <div class="flex flex-col lg:flex-row gap-2">
+                        <!-- MOBILE (<768px): Layout vertikal terpisah -->
+                        <div class="md:hidden flex flex-col gap-2">
+                            <div class="w-full">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Search Doc No</label>
+                                <input type="text" id="searchInput" placeholder="Enter Doc No..." value="{{ $search ?? '' }}" 
+                                       class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            <div class="flex gap-2">
+                                <div class="flex-1">
+                                    <label class="block text-xs font-medium text-gray-700 mb-1">Date From</label>
+                                    <input type="date" id="dateFrom" value="{{ $dateFrom }}" 
+                                           class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                                <div class="flex-1">
+                                    <label class="block text-xs font-medium text-gray-700 mb-1">Date To</label>
+                                    <input type="date" id="dateTo" value="{{ $dateTo }}" 
+                                           class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- TABLET & DESKTOP (≥768px): Search + Date From + Date To dalam 1 BARIS -->
+                        <div class="hidden md:flex gap-2">
                             <div class="flex-1">
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Search Doc No</label>
                                 <input type="text" id="searchInput" placeholder="Enter Doc No..." value="{{ $search ?? '' }}" 
@@ -80,10 +101,49 @@
                             </div>
                         </div>
                         
-                        <!-- Baris 2: Buttons -->
-                        <div class="flex flex-wrap gap-1.5 items-center">
-<button class="px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="doSearch()">
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg> Find
+                        <!-- MOBILE ONLY (< 768px): Button layout terpisah per baris -->
+                        <div class="md:hidden flex flex-col gap-1.5">
+                            <!-- Find & Refresh -->
+                            <div class="flex gap-1.5">
+                                <button class="flex-1 px-2 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors shadow-sm flex items-center justify-center gap-1" onclick="doSearch()">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg> Find
+                                </button>
+                                <button class="flex-1 px-2 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors flex items-center justify-center gap-1" onclick="location.reload()">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> Refresh
+                                </button>
+                            </div>
+                            
+                            <!-- New (Full Width) -->
+                            <button class="w-full px-2 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 text-xs font-medium transition-colors shadow-sm flex items-center justify-center gap-1" onclick="openDetail()">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> New
+                            </button>
+                            
+                            <!-- Edit & Save -->
+                            <div class="flex gap-1.5">
+                                <button class="flex-1 px-2 py-1.5 bg-white border border-gray-300 rounded text-xs font-medium text-gray-400 cursor-not-allowed flex items-center justify-center gap-1" disabled>
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg> Edit
+                                </button>
+                                <button class="flex-1 px-2 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors shadow-sm flex items-center justify-center gap-1" disabled>
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg> Save
+                                </button>
+                            </div>
+                            
+                            <!-- Cancel & Excel -->
+                            <div class="flex gap-1.5">
+                                <button class="flex-1 px-2 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors flex items-center justify-center gap-1" disabled>
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Cancel
+                                </button>
+                                <a href="{{ route('material.issued.export', ['search' => $search ?? '', 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" 
+                                   class="flex-1 px-2 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors shadow-sm flex items-center justify-center gap-1">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> To Excel
+                                </a>
+                            </div>
+                        </div>
+                        
+                        <!-- TABLET & DESKTOP (≥768px): Button layout inline -->
+                        <div class="hidden md:flex flex-wrap gap-1.5 items-center">
+                            <button class="px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="doSearch()">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg> Find
                             </button>
                             
                             <button class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors flex items-center gap-1" onclick="location.reload()">
@@ -104,7 +164,7 @@
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg> Save
                             </button>
                             
-                            <button class="px-2 py-1 bg-gray-600 text-white rounded hover:bg-gray-700 text-xs font-medium transition-colors flex items-center gap-1" disabled>
+                            <button class="px-2 py-1 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors flex items-center gap-1" disabled>
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Cancel
                             </button>
                             

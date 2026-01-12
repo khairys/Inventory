@@ -49,32 +49,23 @@
                 </div>
                 <div class="p-2.5 sm:p-3">
                     <div class="flex flex-col gap-2">
-                        <!-- Baris 1: Date Range & Department -->
-                        <div class="flex flex-col lg:flex-row gap-2">
-                            <div class="flex-1">
-                                <label class="block text-xs font-medium text-gray-700 mb-1">Date From</label>
-                                <input 
-                                    type="date" 
-                                    id="dateFrom" 
-                                    value="{{ $dateFrom }}" 
-                                    class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                                >
+                        <!-- MOBILE (<768px): Layout vertikal terpisah -->
+                        <div class="md:hidden flex flex-col gap-2">
+                            <div class="flex gap-2">
+                                <div class="flex-1">
+                                    <label class="block text-xs font-medium text-gray-700 mb-1">Date From</label>
+                                    <input type="date" id="dateFrom" value="{{ $dateFrom }}" 
+                                        class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                                <div class="flex-1">
+                                    <label class="block text-xs font-medium text-gray-700 mb-1">Date To</label>
+                                    <input type="date" id="dateTo" value="{{ $dateTo }}" 
+                                        class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                </div>
                             </div>
-                            <div class="flex-1">
-                                <label class="block text-xs font-medium text-gray-700 mb-1">Date To</label>
-                                <input 
-                                    type="date" 
-                                    id="dateTo" 
-                                    value="{{ $dateTo }}" 
-                                    class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                                >
-                            </div>
-                            <div class="flex-1">
+                            <div class="w-full">
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Department</label>
-                                <select 
-                                    id="department" 
-                                    class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                                >
+                                <select id="department" class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                     <option value="ALL">ALL DEPARTMENT</option>
                                     @if(count($departments ?? []) > 0)
                                         @foreach($departments as $dept)
@@ -89,21 +80,70 @@
                             </div>
                         </div>
                         
-                        <!-- Baris 2: Search & Buttons -->
-                        <div class="flex flex-col lg:flex-row gap-2">
+                        <!-- TABLET & DESKTOP (≥768px): Date From + Date To + Department dalam 1 BARIS -->
+                        <div class="hidden md:flex gap-2">
                             <div class="flex-1">
-                                <label class="block text-xs font-medium text-gray-700 mb-1">Search Item</label>
-                                <input 
-                                    type="text" 
-                                    id="searchInput" 
-                                    placeholder="Search by Item Code, Name, Category..." 
-                                    class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                                >
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Date From</label>
+                                <input type="date" id="dateFrom" value="{{ $dateFrom }}" 
+                                    class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            <div class="flex-1">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Date To</label>
+                                <input type="date" id="dateTo" value="{{ $dateTo }}" 
+                                    class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            <div class="flex-1">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Department</label>
+                                <select id="department" class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                    <option value="ALL">ALL DEPARTMENT</option>
+                                    @if(count($departments ?? []) > 0)
+                                        @foreach($departments as $dept)
+                                            <option value="{{ $dept->Id }}" {{ $department == $dept->Id ? 'selected' : '' }}>
+                                                {{ $dept->Department }} ({{ $dept->Initial }})
+                                            </option>
+                                        @endforeach
+                                    @else
+                                        <option value="" disabled>No departments found</option>
+                                    @endif
+                                </select>
                             </div>
                         </div>
                         
-                        <!-- Baris 3: Action Buttons -->
-                        <div class="flex flex-wrap gap-1.5 items-center">
+                        <!-- MOBILE (<768px): Layout baris terpisah -->
+                        <div class="md:hidden flex flex-col gap-1.5">
+                            <!-- Search Item -->
+                            <div class="w-full">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Search Item</label>
+                                <input type="text" id="searchInput" placeholder="Search by Item Code, Name, Category..." 
+                                    class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            
+                            <!-- Find & Clear -->
+                            <div class="flex gap-1.5">
+                                <button onclick="doSearch()" class="flex-1 px-2 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors shadow-sm flex items-center justify-center gap-1">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg> Find
+                                </button>
+                                <button onclick="clearSearch()" class="flex-1 px-2 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors flex items-center justify-center gap-1">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> Clear
+                                </button>
+                            </div>
+                            
+                            <!-- To Excel (Full Width) -->
+                            <button onclick="exportToExcel()" class="w-full px-2 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors shadow-sm flex items-center justify-center gap-1">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> To Excel
+                            </button>
+                        </div>
+                        
+                        <!-- TABLET & DESKTOP (≥768px): Search + Button inline -->
+                        <div class="hidden md:flex gap-2">
+                            <div class="flex-1">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Search Item</label>
+                                <input type="text" id="searchInput" placeholder="Search by Item Code, Name, Category..." 
+                                    class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                        </div>
+                        
+                        <div class="hidden md:flex flex-wrap gap-1.5 items-center">
                             <button onclick="doSearch()" class="px-2 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1">
                                 <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
                                     <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
