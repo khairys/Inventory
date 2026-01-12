@@ -119,6 +119,19 @@ button.expanded .icon-expand {
     }
 }
 
+/* Mobile: Allow natural scrolling */
+@media (max-width: 1023px) {
+    .content-section-scrollable {
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .table-wrapper-scroll {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
 /* Responsive Navbar Spacing */
 @media (min-width: 1024px) {
     #desktopSidebar {

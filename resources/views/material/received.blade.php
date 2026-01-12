@@ -8,13 +8,28 @@
     
     <!-- CSS untuk mencegah tampilan tanpa style -->
     <style>
-        /* Full Height Viewport - No Page Scroll */
+        /* Full Height Viewport */
         html, body {
             margin: 0;
             padding: 0;
-            height: 100vh;
-            overflow: hidden;
             font-family: system-ui, -apple-system, sans-serif;
+        }
+        
+        /* Desktop: No Page Scroll - Fixed Height */
+        @media (min-width: 1024px) {
+            html, body {
+                height: 100vh;
+                overflow: hidden;
+            }
+        }
+        
+        /* Mobile: Allow scroll */
+        @media (max-width: 1023px) {
+            html, body {
+                min-height: 100vh;
+                overflow-x: hidden;
+                overflow-y: auto;
+            }
         }
         
         /* Cegah tampilan tanpa style */
@@ -38,13 +53,6 @@
                 height: calc(100vh - 2rem);
                 max-height: calc(100vh - 2rem);
                 overflow: hidden;
-            }
-        }
-        
-        /* Mobile: Allow scroll */
-        @media (max-width: 1023px) {
-            html, body {
-                overflow: auto;
             }
         }
         
@@ -74,6 +82,19 @@
                 overflow-y: auto;
                 overflow-x: auto;
                 min-height: 0;
+            }
+        }
+        
+        /* Mobile: Allow natural scrolling */
+        @media (max-width: 1023px) {
+            .content-section-scrollable {
+                display: flex;
+                flex-direction: column;
+            }
+            
+            .table-wrapper-scroll {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
             }
         }
         
@@ -131,12 +152,12 @@
 <body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
 
     <!-- Wrapper dengan padding top untuk navbar mobile -->
-    <div class="lg:p-4 p-0 h-screen flex flex-col lg:flex-row gap-0 lg:gap-4 overflow-hidden">
+    <div class="lg:p-4 p-0 min-h-screen flex flex-col lg:flex-row gap-0 lg:gap-4 lg:h-screen lg:overflow-hidden">
         
         @include('components.sidebar')
 
         <!-- Main content dengan padding top di mobile untuk navbar -->
-        <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-4 pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0 overflow-y-auto lg:overflow-hidden">
+        <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-4 pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0 lg:overflow-y-auto lg:overflow-hidden">
             
             <!-- Bagian Header -->
             <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2 shadow-md flex-shrink-0">
@@ -153,7 +174,7 @@
                 </div>
             </header>
 
-            <div class="flex flex-col gap-2 flex-1 overflow-hidden" style="min-height: 0;">
+            <div class="flex flex-col gap-2 flex-1 lg:overflow-hidden" style="min-height: 0;">
                 
                 <!-- Bagian Filter & Pencarian -->
                 <section class="bg-white rounded-xl border border-gray-200 shadow-md flex-shrink-0">
