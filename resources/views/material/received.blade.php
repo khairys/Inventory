@@ -52,160 +52,126 @@
                     </div>
                     <div class="p-2.5 sm:p-3">
                         <form method="GET" action="{{ route('material.received.index') }}" class="flex flex-col gap-2">
-                            <!-- Search Field - Full Width -->
-                            <div>
-                                <label class="block text-xs font-medium text-gray-700 mb-1">Search Doc No / Ref</label>
-                                <input type="text" name="search" value="{{ $search }}" placeholder="Enter Doc No or Ref Number" 
-                                       class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                            <!-- MOBILE (<768px): Layout vertikal terpisah -->
+                            <div class="md:hidden flex flex-col gap-2">
+                                <div class="w-full">
+                                    <label class="block text-xs font-medium text-gray-700 mb-1">Search Doc No / Ref</label>
+                                    <input type="text" name="search" value="{{ $search }}" placeholder="Enter Doc No or Ref Number" 
+                                           class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                                <div class="flex gap-2">
+                                    <div class="flex-1">
+                                        <label class="block text-xs font-medium text-gray-700 mb-1">Date From</label>
+                                        <input type="date" name="date_from" value="{{ $dateFrom }}" 
+                                               class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                    </div>
+                                    <div class="flex-1">
+                                        <label class="block text-xs font-medium text-gray-700 mb-1">Date To</label>
+                                        <input type="date" name="date_to" value="{{ $dateTo }}" 
+                                               class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                    </div>
+                                </div>
                             </div>
                             
-                            <!-- Date Range - Always Side by Side -->
-                            <div class="grid grid-cols-2 gap-2">
-                                <div>
+                            <!-- TABLET & DESKTOP (≥768px): Search + Date From + Date To dalam 1 BARIS -->
+                            <div class="hidden md:flex gap-2">
+                                <div class="flex-1">
+                                    <label class="block text-xs font-medium text-gray-700 mb-1">Search Doc No / Ref</label>
+                                    <input type="text" name="search" value="{{ $search }}" placeholder="Enter Doc No or Ref Number" 
+                                           class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                                <div class="flex-1">
                                     <label class="block text-xs font-medium text-gray-700 mb-1">Date From</label>
                                     <input type="date" name="date_from" value="{{ $dateFrom }}" 
                                            class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                 </div>
-                                <div>
+                                <div class="flex-1">
                                     <label class="block text-xs font-medium text-gray-700 mb-1">Date To</label>
                                     <input type="date" name="date_to" value="{{ $dateTo }}" 
                                            class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                 </div>
                             </div>
-                            <!-- Action Buttons - Desktop: Horizontal, Mobile: Grid -->
-                            <!-- Desktop Layout (lg and up) -->
-                            <div class="hidden lg:flex flex-wrap gap-1.5 items-center">
-                                <!-- Find Button -->
-                                <button type="submit" class="px-2 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1">
-                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                        <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
-                                    </svg>
+                            
+                            <!-- MOBILE ONLY (< 768px): Button layout terpisah per baris -->
+                            <div class="md:hidden flex flex-col gap-1.5">
+                                <!-- Find & Period -->
+                                <div class="flex gap-1.5">
+                                    <button type="submit" class="flex-1 px-3 py-2 bg-blue-600 text-white rounded-lg border border-blue-600 hover:bg-blue-700 hover:border-blue-700 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg> Find
+                                    </button>
+                                    <button type="button" id="btnPeriod" class="flex-1 px-3 py-2 bg-gray-100 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-200 hover:border-gray-400 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Period
+                                    </button>
+                                </div>
+                                
+                                <!-- New (Full Width) -->
+                                <button type="button" id="btnNew" class="w-full px-3 py-2 bg-blue-600 text-white rounded-lg border border-blue-600 hover:bg-blue-700 hover:border-blue-700 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> New
+                                </button>
+                                
+                                <!-- Edit & To Excel -->
+                                <div class="flex gap-1.5">
+                                    <button type="button" id="btnEdit" class="flex-1 px-3 py-2 bg-gray-100 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-200 hover:border-gray-400 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg> Edit
+                                    </button>
+                                    <a href="{{ route('material.received.export', ['search' => $search, 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" 
+                                       class="flex-1 px-3 py-2 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg hover:bg-emerald-100 hover:border-emerald-300 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> To Excel
+                                    </a>
+                                </div>
+                                
+                                <!-- Cancel & Save -->
+                                <div class="flex gap-1.5">
+                                    <button type="button" id="btnCancel" class="flex-1 px-3 py-2 bg-red-50 border border-red-300 text-red-600 rounded-lg hover:bg-red-100 hover:text-red-700 hover:border-red-400 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Cancel
+                                    </button>
+                                    <button type="button" id="btnSave" class="flex-1 px-3 py-2 bg-emerald-600 text-white rounded-lg border border-emerald-600 hover:bg-emerald-700 hover:border-emerald-700 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg> Save
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- TABLET & DESKTOP (≥768px): Button layout inline -->
+                            <div class="hidden md:flex flex-wrap gap-1.5 items-center">
+                                <button type="submit" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg border border-blue-600 hover:bg-blue-700 hover:border-blue-700 text-xs font-medium transition-all duration-300 flex items-center gap-1">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                                     Find
                                 </button>
                                 
-                                <div class="border-l border-gray-300 h-6"></div>
-                                
-                                <!-- Period Button -->
-                                <button type="button" id="btnPeriod" class="px-2 py-1 bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 text-xs font-medium transition-colors flex items-center gap-1">
-                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                        <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71V3.5z"/>
-                                        <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/>
-                                    </svg>
+                                <button type="button" id="btnPeriod" class="px-3 py-1.5 bg-gray-100 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-200 hover:border-gray-400 text-xs font-medium transition-all duration-300 flex items-center gap-1">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                     Period
                                 </button>
                                 
                                 <div class="border-l border-gray-300 h-6"></div>
                                 
-                                <!-- New Button -->
-                                <button type="button" id="btnNew" class="px-2 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-xs font-medium transition-colors flex items-center gap-1 shadow-sm">
-                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                        <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
-                                    </svg>
+                                <button type="button" id="btnNew" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg border border-blue-600 hover:bg-blue-700 hover:border-blue-700 text-xs font-medium transition-all duration-300 flex items-center gap-1">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                                     New
                                 </button>
                                 
-                                <!-- Edit Button -->
-                                <button type="button" id="btnEdit" class="px-2 py-1 bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 text-xs font-medium transition-colors flex items-center gap-1">
-                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                        <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/>
-                                    </svg>
+                                <button type="button" id="btnEdit" class="px-3 py-1.5 bg-gray-100 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-200 hover:border-gray-400 text-xs font-medium transition-all duration-300 flex items-center gap-1">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                     Edit
                                 </button>
                                 
+                                <a href="{{ route('material.received.export', ['search' => $search, 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" 
+                                   class="px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg hover:bg-emerald-100 hover:border-emerald-300 text-xs font-medium transition-all duration-300 flex items-center gap-1">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                    To Excel
+                                </a>
+                                
                                 <div class="border-l border-gray-300 h-6"></div>
                                 
-                                <!-- Save Button -->
-                                <button type="button" id="btnSave" class="px-2 py-1 bg-green-600 text-white rounded hover:bg-green-700 text-xs font-medium transition-colors flex items-center gap-1 shadow-sm">
-                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                        <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
-                                    </svg>
-                                    Save
-                                </button>
-                                
-                                <!-- Cancel Button -->
-                                <button type="button" id="btnCancel" class="px-2 py-1 bg-gray-600 text-white rounded hover:bg-gray-700 text-xs font-medium transition-colors flex items-center gap-1">
-                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                        <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
-                                    </svg>
+                                <button type="button" id="btnCancel" class="px-3 py-1.5 bg-red-50 border border-red-300 text-red-600 rounded-lg hover:bg-red-100 hover:text-red-700 hover:border-red-400 text-xs font-medium transition-all duration-300 flex items-center gap-1">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                                     Cancel
                                 </button>
                                 
-                                <div class="border-l border-gray-300 h-6"></div>
-                                
-                                <!-- To Excel Button -->
-                                <a href="{{ route('material.received.export', ['search' => $search, 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" 
-                                   class="px-2 py-1 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors shadow-sm flex items-center gap-1">
-                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                        <path d="M5.884 6.68a.5.5 0 1 0-.768.64L7.349 10l-2.233 2.68a.5.5 0 0 0 .768.64L8 10.781l2.116 2.54a.5.5 0 0 0 .768-.641L8.651 10l2.233-2.68a.5.5 0 0 0-.768-.64L8 9.219l-2.116-2.54z"/>
-                                        <path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2zM9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5v2z"/>
-                                    </svg>
-                                    To Excel
-                                </a>
-                            </div>
-                            
-                            <!-- Mobile Layout (below lg) -->
-                            <div class="lg:hidden space-y-1.5">
-                                <!-- Row 1: Find & Period -->
-                                <div class="grid grid-cols-2 gap-1.5">
-                                    <button type="submit" class="px-2 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 text-xs font-medium transition-colors shadow-sm flex items-center justify-center gap-1">
-                                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                            <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
-                                        </svg>
-                                        Find
-                                    </button>
-                                    
-                                    <button type="button" id="btnPeriodMobile" class="px-2 py-1.5 bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 text-xs font-medium transition-colors flex items-center justify-center gap-1">
-                                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                            <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71V3.5z"/>
-                                            <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/>
-                                        </svg>
-                                        Period
-                                    </button>
-                                </div>
-                                
-                                <!-- Row 2: New & Edit -->
-                                <div class="grid grid-cols-2 gap-1.5">
-                                    <button type="button" id="btnNewMobile" class="px-2 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 text-xs font-medium transition-colors flex items-center justify-center gap-1 shadow-sm">
-                                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                            <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
-                                        </svg>
-                                        New
-                                    </button>
-                                    
-                                    <button type="button" id="btnEditMobile" class="px-2 py-1.5 bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 text-xs font-medium transition-colors flex items-center justify-center gap-1">
-                                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                            <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/>
-                                        </svg>
-                                        Edit
-                                    </button>
-                                </div>
-                                
-                                <!-- Row 3: Save & Cancel -->
-                                <div class="grid grid-cols-2 gap-1.5">
-                                    <button type="button" id="btnSaveMobile" class="px-2 py-1.5 bg-green-600 text-white rounded hover:bg-green-700 text-xs font-medium transition-colors flex items-center justify-center gap-1 shadow-sm">
-                                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                            <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
-                                        </svg>
-                                        Save
-                                    </button>
-                                    
-                                    <button type="button" id="btnCancelMobile" class="px-2 py-1.5 bg-gray-600 text-white rounded hover:bg-gray-700 text-xs font-medium transition-colors flex items-center justify-center gap-1">
-                                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                            <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
-                                        </svg>
-                                        Cancel
-                                    </button>
-                                </div>
-                                
-                                <!-- Row 4: To Excel - Full Width -->
-                                <a href="{{ route('material.received.export', ['search' => $search, 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" 
-                                   class="w-full px-2 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors shadow-sm flex items-center justify-center gap-1">
-                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                        <path d="M5.884 6.68a.5.5 0 1 0-.768.64L7.349 10l-2.233 2.68a.5.5 0 0 0 .768.64L8 10.781l2.116 2.54a.5.5 0 0 0 .768-.641L8.651 10l2.233-2.68a.5.5 0 0 0-.768-.64L8 9.219l-2.116-2.54z"/>
-                                        <path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2zM9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5v2z"/>
-                                    </svg>
-                                    To Excel
-                                </a>
+                                <button type="button" id="btnSave" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg border border-emerald-600 hover:bg-emerald-700 hover:border-emerald-700 text-xs font-medium transition-all duration-300 flex items-center gap-1">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+                                    Save
+                                </button>
                             </div>
                         </form>
                     </div>
@@ -837,88 +803,59 @@
 
         // Event listeners
         document.addEventListener('DOMContentLoaded', function() {
-            // Tombol Period (Desktop & Mobile)
+            // Tombol Period
             const btnPeriod = document.getElementById('btnPeriod');
-            const btnPeriodMobile = document.getElementById('btnPeriodMobile');
             if (btnPeriod) {
                 btnPeriod.addEventListener('click', function() {
                     openPeriodModal();
                 });
             }
-            if (btnPeriodMobile) {
-                btnPeriodMobile.addEventListener('click', function() {
-                    openPeriodModal();
-                });
-            }
 
-            // Tombol New (Desktop & Mobile)
+            // Tombol New
             const btnNew = document.getElementById('btnNew');
-            const btnNewMobile = document.getElementById('btnNewMobile');
             if (btnNew) {
                 btnNew.addEventListener('click', function() {
                     openDetail(); // Open for new document
                 });
             }
-            if (btnNewMobile) {
-                btnNewMobile.addEventListener('click', function() {
-                    openDetail(); // Open for new document
-                });
-            }
 
-            // Tombol Edit (Desktop & Mobile)
+            // Tombol Edit
             const btnEdit = document.getElementById('btnEdit');
-            const btnEditMobile = document.getElementById('btnEditMobile');
             if (btnEdit) {
                 btnEdit.addEventListener('click', function() {
                     alert('Feature "Edit Document" - under development');
                     // TODO: Implementasi edit document
                 });
             }
-            if (btnEditMobile) {
-                btnEditMobile.addEventListener('click', function() {
-                    alert('Feature "Edit Document" - under development');
-                    // TODO: Implementasi edit document
+
+            // Tombol Save
+            const btnSave = document.getElementById('btnSave');
+            if (btnSave) {
+                btnSave.addEventListener('click', function() {
+                    // Get all expanded detail rows
+                    const expandedRows = document.querySelectorAll('.detail-row[style*="display: table-row"]');
+                    
+                    if (expandedRows.length === 0) {
+                        showNotification('Please expand and edit item details first', 'warning');
+                        return;
+                    }
+                    
+                    // Get TRX_UID from first expanded row
+                    const trxUid = expandedRows[0].id.replace('detail-', '');
+                    
+                    // Trigger save for the expanded detail
+                    saveDetailChanges(trxUid);
                 });
             }
 
-            // Tombol Save (Desktop & Mobile)
-            const btnSave = document.getElementById('btnSave');
-            const btnSaveMobile = document.getElementById('btnSaveMobile');
-            const handleSave = function() {
-                // Get all expanded detail rows
-                const expandedRows = document.querySelectorAll('.detail-row[style*="display: table-row"]');
-                
-                if (expandedRows.length === 0) {
-                    showNotification('Please expand and edit item details first', 'warning');
-                    return;
-                }
-                
-                // Get TRX_UID from first expanded row
-                const trxUid = expandedRows[0].id.replace('detail-', '');
-                
-                // Trigger save for the expanded detail
-                saveDetailChanges(trxUid);
-            };
-            if (btnSave) {
-                btnSave.addEventListener('click', handleSave);
-            }
-            if (btnSaveMobile) {
-                btnSaveMobile.addEventListener('click', handleSave);
-            }
-
-            // Tombol Cancel (Desktop & Mobile)
+            // Tombol Cancel
             const btnCancel = document.getElementById('btnCancel');
-            const btnCancelMobile = document.getElementById('btnCancelMobile');
-            const handleCancel = function() {
-                if (confirm('Are you sure you want to cancel? Any unsaved changes will be lost.')) {
-                    window.location.reload();
-                }
-            };
             if (btnCancel) {
-                btnCancel.addEventListener('click', handleCancel);
-            }
-            if (btnCancelMobile) {
-                btnCancelMobile.addEventListener('click', handleCancel);
+                btnCancel.addEventListener('click', function() {
+                    if (confirm('Are you sure you want to cancel? Any unsaved changes will be lost.')) {
+                        window.location.reload();
+                    }
+                });
             }
         });
 
