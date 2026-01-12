@@ -6,7 +6,6 @@
     <title>Material Issued - IM MEI</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     
-    <!-- Pra-koneksi ke CDN untuk loading lebih cepat -->
     <link rel="preconnect" href="https://cdn.tailwindcss.com">
     <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
     
@@ -17,7 +16,7 @@
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
     <link rel="stylesheet" href="{{ asset('css/material-issued.css') }}">
     
-    <!-- Set Laravel Routes untuk JavaScript -->
+    <!-- Routes -->
     <script>
         window.APP_ROUTES = {
             materialIssuedIndex: '{{ route("material.issued.index") }}',
@@ -31,15 +30,13 @@
     </script>
 </head>
 <body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
-    <!-- Wrapper dengan padding top untuk navbar mobile -->
     <div class="lg:p-4 p-0 min-h-screen flex flex-col lg:flex-row gap-0 lg:gap-4 lg:h-screen lg:overflow-hidden">
         
         @include('components.sidebar')
 
-        <!-- Main content dengan padding top di mobile untuk navbar -->
         <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-4 pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0 lg:overflow-y-auto lg:overflow-hidden">
             
-            <!-- Bagian Header -->
+            <!-- Header -->
             <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2 shadow-md flex-shrink-0">
                 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1.5">
                     <div>
@@ -213,7 +210,7 @@
                     </table>
                 </div>
 
-                <!-- Bagian Footer -->
+                <!-- Footer -->
                 <div class="border-t border-gray-200 px-4 py-3 bg-gray-50 flex-shrink-0">
                     <span class="text-sm text-gray-600">Showing {{ count($documents ?? []) }} entries</span>
                 </div>
@@ -364,7 +361,7 @@
         </main>
     </div>
 
-    <!-- Modal Pencarian Kendaraan -->
+    <!-- Modal Kendaraan -->
     <div id="vehicleModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
             <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
@@ -407,7 +404,7 @@
         </div>
     </div>
 
-    <!-- Modal Pencarian Driver -->
+    <!-- Modal Driver -->
     <div id="driverModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
             <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
@@ -450,7 +447,7 @@
         </div>
     </div>
 
-    <!-- Modal Pemilihan Item -->
+    <!-- Modal Item -->
     <div id="itemModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-6xl max-h-[90vh] flex flex-col">
             <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
@@ -507,7 +504,7 @@
         </div>
     </div>
 
-    <!-- Modal Pencarian Customer -->
+    <!-- Modal Customer -->
     <div id="customerModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
             <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
@@ -552,7 +549,7 @@
         </div>
     </div>
 
-    <!-- Modal Alert/Konfirmasi Kustom -->
+    <!-- Modal Alert -->
     <div id="customAlert" class="fixed inset-0 bg-black bg-opacity-50 z-[9999] flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
             <div class="px-3 sm:px-4 py-2 bg-gradient-to-r from-gray-600 to-gray-700 border-b border-gray-800">

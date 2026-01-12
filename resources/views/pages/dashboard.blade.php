@@ -26,7 +26,7 @@
         <!-- Main content -->
         <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-4 pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0 overflow-y-auto lg:overflow-hidden">
             
-            <!-- Bagian Header -->
+            <!-- Header -->
             <header class="bg-white rounded-2xl border border-gray-200 px-4 sm:px-6 py-3.5 shadow-lg flex-shrink-0">
                 <div class="flex flex-wrap justify-between items-center gap-x-4 gap-y-2">
                     <div class="flex-shrink-1 min-w-0">
@@ -43,7 +43,7 @@
 
             <div class="dashboard-grid flex-1" style="min-height: 0;">
                 
-                <!-- Daftar Dokumen IN yang Menunggu Approval -->
+                <!-- Daftar Dokumen Pending Approval -->
                 <section class="glass-panel dashboard-section">
                     <div class="section-header">
                         <h4>Approval List Dokumen IN</h4>
@@ -113,7 +113,7 @@
                     </div>
                 </section>
 
-                <!-- Daftar Barang Stok Rendah -->
+                <!-- Stok Rendah -->
                 <section class="bg-white rounded-2xl border border-gray-200 shadow-lg flex-1 flex flex-col overflow-hidden">
                     <div class="border-b border-gray-200 px-4 sm:px-6 py-3 bg-gray-50 flex items-center justify-between">
                         <h4 class="text-base font-semibold text-gray-800">Low Stock Item List</h4>
@@ -167,7 +167,7 @@
                     </div>
                 </section>
 
-                <!-- Barang Paling Banyak Keluar Bulan Ini -->
+                <!-- Item Keluar Terbanyak -->
                 <section class="bg-white rounded-2xl border border-gray-200 shadow-lg lg:col-span-2">
                     <div class="border-b border-gray-200 px-4 sm:px-6 py-3 bg-gray-50 flex items-center justify-between">
                         <h4 class="text-base font-semibold text-gray-800">Most Outgoing Item ({{ date('F Y') }})</h4>

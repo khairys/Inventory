@@ -54,7 +54,7 @@
     </main>
 
     <script>
-        // Fitur tampilkan/sembunyikan password
+        // Toggle password
         const togglePassword = document.querySelector('#togglePassword');
         const password = document.querySelector('#password');
 

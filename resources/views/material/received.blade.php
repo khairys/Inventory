@@ -6,7 +6,7 @@
     <title>Material Received - IM MEI</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     
-    <!-- Pra-koneksi ke CDN untuk loading lebih cepat -->
+    <!-- Pra-koneksi ke CDN -->
     <link rel="preconnect" href="https://cdn.tailwindcss.com">
     <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
     
@@ -19,15 +19,15 @@
 </head>
 <body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
 
-    <!-- Wrapper dengan padding top untuk navbar mobile -->
+    <!-- Wrapper -->
     <div class="lg:p-4 p-0 min-h-screen flex flex-col lg:flex-row gap-0 lg:gap-4 lg:h-screen lg:overflow-hidden">
         
         @include('components.sidebar')
 
-        <!-- Main content dengan padding top di mobile untuk navbar -->
+        <!-- Main content -->
         <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-4 pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0 lg:overflow-y-auto lg:overflow-hidden">
             
-            <!-- Bagian Header -->
+            <!-- Header -->
             <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2 shadow-md flex-shrink-0">
                 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1.5">
                     <div>
@@ -231,7 +231,7 @@
                     </div>
                 </section>
 
-                <!-- FORM EDIT SECTION (Hidden by default) -->
+                <!-- Form Edit -->
                 <section id="view-detail" class="bg-white rounded-2xl border border-gray-200 shadow-lg flex-1 flex flex-col overflow-hidden" style="display: none;">
                     <!-- Toolbar -->
                     <div class="border-b border-gray-200 p-3 sm:p-4 bg-gray-50 flex-shrink-0">
@@ -336,7 +336,7 @@
         </main>
     </div>
 
-    <!-- Modal for Item Selection -->
+    <!-- Modal Item -->
     <div id="itemModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
             <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
@@ -372,7 +372,7 @@
         </div>
     </div>
 
-    <!-- Modal for Supplier Selection -->
+    <!-- Modal Supplier -->
     <div id="supplierModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
             <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
@@ -423,7 +423,7 @@
         </div>
     </div>
 
-    <!-- Modal for Period Selection -->
+    <!-- Modal Period -->
     <div id="periodModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-gray-100 rounded-lg shadow-2xl w-full max-w-4xl" style="max-height: 600px; display: flex; flex-direction: column;">
             <!-- Header -->
@@ -501,7 +501,7 @@
         const loadedDetails = new Set();
         let confirmModalCallback = null;
 
-        // Helper: Show confirmation modal
+        // Show confirmation modal
         function showConfirmModal(title, message, onConfirm) {
             confirmModalCallback = onConfirm;
             document.getElementById('confirmModalTitle').textContent = title;
@@ -509,13 +509,13 @@
             document.getElementById('confirmModal').style.display = 'flex';
         }
 
-        // Helper: Close confirmation modal
+        // Close confirmation modal
         function closeConfirmModal() {
             document.getElementById('confirmModal').style.display = 'none';
             confirmModalCallback = null;
         }
 
-        // Helper: Confirm modal action
+        // Confirm modal action
         function confirmModalAction() {
             const callback = confirmModalCallback;
             closeConfirmModal();
@@ -524,7 +524,7 @@
             }
         }
 
-        // Helper: Show loading overlay
+        // Show loading overlay
         function showLoadingOverlay(message = 'Processing...') {
             const overlay = document.createElement('div');
             overlay.id = 'loading-overlay';
@@ -545,7 +545,7 @@
             return overlay;
         }
 
-        // Helper: Show notification toast
+        // Show notification
         function showNotification(message, type = 'info') {
             const colors = {
                 success: 'bg-green-500',
@@ -765,9 +765,9 @@
         }
 
 
-        // Event listeners untuk toolbar buttons
+        // Event listeners
         document.addEventListener('DOMContentLoaded', function() {
-            // Tombol Period - untuk memilih periode
+            // Tombol Period
             const btnPeriod = document.getElementById('btnPeriod');
             if (btnPeriod) {
                 btnPeriod.addEventListener('click', function() {
@@ -775,7 +775,7 @@
                 });
             }
 
-            // Tombol New - untuk membuat dokumen baru
+            // Tombol New
             const btnNew = document.getElementById('btnNew');
             if (btnNew) {
                 btnNew.addEventListener('click', function() {
@@ -783,7 +783,7 @@
                 });
             }
 
-            // Tombol Edit - untuk edit dokumen
+            // Tombol Edit
             const btnEdit = document.getElementById('btnEdit');
             if (btnEdit) {
                 btnEdit.addEventListener('click', function() {
@@ -792,7 +792,7 @@
                 });
             }
 
-            // Tombol Save - untuk menyimpan perubahan
+            // Tombol Save
             const btnSave = document.getElementById('btnSave');
             if (btnSave) {
                 btnSave.addEventListener('click', function() {
@@ -812,7 +812,7 @@
                 });
             }
 
-            // Tombol Cancel - untuk membatalkan perubahan
+            // Tombol Cancel
             const btnCancel = document.getElementById('btnCancel');
             if (btnCancel) {
                 btnCancel.addEventListener('click', function() {
@@ -823,15 +823,13 @@
             }
         });
 
-        // ========================
-        // EDIT FORM FUNCTIONS
-        // ========================
+        // Edit Form Functions
         
         let currentDocument = null;
         let currentItems = [];
         let isEditMode = false;
 
-        // Open detail view for edit (double-click handler)
+        // Open detail view
         async function openDetail(docNo = null) {
             isEditMode = docNo !== null;
             
@@ -1146,9 +1144,7 @@
             document.getElementById('supplierModal').style.display = 'none';
         }
 
-        // ========================
-        // PERIOD MODAL FUNCTIONS
-        // ========================
+        // Period Modal Functions
         
         let allPeriods = [];
         let selectedPeriod = null;

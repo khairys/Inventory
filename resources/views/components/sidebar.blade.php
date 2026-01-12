@@ -1,6 +1,5 @@
 {{-- Komponen Sidebar/Navbar Responsif --}}
 
-<!-- Desktop Sidebar (>= 1024px) -->
 <nav id="desktopSidebar" class="hidden lg:flex w-64 flex-shrink-0 flex-col px-6 py-7 rounded-2xl shadow-xl h-full">
     <div class="mb-9 pb-5">
         <h2 class="text-[1.75rem] font-bold text-white m-0">
@@ -41,17 +40,15 @@
     </div>
 </nav>
 
-<!-- Mobile/Tablet Navbar (< 1024px) - Progressive Collapse -->
 <nav class="mobile-navbar lg:hidden fixed top-0 left-0 right-0 z-50 shadow-lg">
     <div class="flex items-center justify-between px-3 sm:px-4 py-2.5 sm:py-3">
-        <!-- Logo/Brand -->
         <div class="flex items-center gap-2 flex-shrink-0">
             <h2 class="text-lg sm:text-xl md:text-2xl font-bold text-white m-0 whitespace-nowrap">
                 WMS<span class="text-blue-400 font-normal">Pro</span>
             </h2>
         </div>
         
-        <!-- Horizontal Menu Items (visible on md screens 768px+) -->
+        <!-- Menu Horizontal -->
         <ul class="hidden md:flex items-center gap-1 lg:gap-2 p-0 m-0 list-none flex-wrap justify-end ml-auto">
             <li>
                 <a href="{{ route('dashboard') }}" 
@@ -79,13 +76,13 @@
             </li>
         </ul>
         
-        <!-- Logout Button (visible on md screens 768px+) -->
+        <!-- Tombol Logout -->
         <button onclick="showLogoutModal()" 
                 class="hidden md:block px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg text-xs lg:text-sm font-medium transition-all duration-200 text-red-300 hover:bg-red-500/20 hover:text-red-200 cursor-pointer border-0 bg-transparent flex-shrink-0">
             Logout
         </button>
         
-        <!-- Hamburger Button (visible only on small screens < 768px) -->
+        <!-- Hamburger Button -->
         <button id="mobileMenuToggle" class="md:hidden w-10 h-10 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all flex-shrink-0">
             <svg id="menuIcon" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
@@ -96,7 +93,7 @@
         </button>
     </div>
     
-    <!-- Mobile Menu Dropdown (only for screens < 768px) -->
+    <!-- Mobile Menu -->
     <div id="mobileMenuDropdown" class="md:hidden hidden border-t border-white/10">
         <ul class="flex flex-col p-0 m-0 list-none">
             <li>
@@ -136,7 +133,6 @@
 <!-- Modal Konfirmasi Logout -->
 <div id="logoutModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
     <div class="bg-white rounded-xl shadow-2xl max-w-md w-full" onclick="event.stopPropagation()">
-        <!-- Header dengan style abu-abu seperti modal lain -->
         <div class="px-4 py-3 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
             <h3 class="text-base font-semibold text-white flex items-center gap-2">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -146,7 +142,6 @@
             </h3>
         </div>
         
-        <!-- Body -->
         <div class="p-4">
             <p class="text-gray-700 text-sm mb-4">
                 Are you sure you want to logout from the system?
@@ -179,7 +174,7 @@ function showLogoutModal() {
         }
     };
     
-    // Tutup dengan tombol ESC
+    // Tutup dengan ESC
     document.addEventListener('keydown', handleEscKey);
 }
 

@@ -6,7 +6,6 @@
     <title>Material Monitoring Stock - IM MEI</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     
-    <!-- Pra-koneksi ke CDN untuk loading lebih cepat -->
     <link rel="preconnect" href="https://cdn.tailwindcss.com">
     <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
     
@@ -20,12 +19,10 @@
 </head>
 <body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
 
-    <!-- Wrapper dengan padding top untuk navbar mobile -->
     <div class="lg:p-4 p-0 h-screen flex flex-col lg:flex-row gap-0 lg:gap-4 overflow-hidden">
         
         @include('components.sidebar')
 
-        <!-- Main content dengan padding top di mobile untuk navbar -->
         <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-4 pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0 overflow-y-auto lg:overflow-hidden">
             
             <!-- Header -->
@@ -369,7 +366,7 @@
             loadStockData();
         }
         
-        // Fungsi untuk muat data stok via AJAX
+        // Muat data stok
         function loadStockData() {
             const dateFrom = document.getElementById('dateFrom').value;
             const dateTo = document.getElementById('dateTo').value;
@@ -423,7 +420,7 @@
                 });
         }
         
-        // Fungsi untuk render baris tabel
+        // Render tabel
         function renderTable(stocks) {
             const tbody = document.getElementById('tableBody');
             
@@ -476,14 +473,14 @@
             tbody.innerHTML = html;
         }
         
-        // Fungsi untuk update total di footer
+        // Update total
         function updateTotals(totals) {
             document.getElementById('footerSubtotal').textContent = formatNumber(totals.subtotal);
             document.getElementById('footerPPN').textContent = formatNumber(totals.ppn);
             document.getElementById('footerTotal').textContent = formatNumber(totals.total);
         }
         
-        // Fungsi untuk update header tabel dengan tanggal dinamis
+        // Update header
         function updateHeaders(dateFrom, dateTo) {
             const formattedDateFrom = formatDate(dateFrom);
             const formattedDateTo = formatDate(dateTo);
@@ -491,7 +488,7 @@
             document.getElementById('headerEndFor').textContent = `End For: ${formattedDateTo}`;
         }
         
-        // Format angka dengan 2 desimal
+        // Format angka
         function formatNumber(num) {
             return parseFloat(num || 0).toLocaleString('en-US', {
                 minimumFractionDigits: 2,
@@ -522,7 +519,7 @@
             `;
         }
         
-        // Terapkan filter - muat ulang data dengan parameter baru
+        // Terapkan filter
         function applyFilter() {
             const dateFrom = document.getElementById('dateFrom').value;
             const dateTo = document.getElementById('dateTo').value;
@@ -584,9 +581,7 @@
             });
         });
 
-        // ========================================
-        // STOCK CARD FUNCTIONS
-        // ========================================
+        // Stock Card Functions
         let stockCardData = [];
         let currentStockCardItem = '';
 
@@ -749,9 +744,7 @@
             }
         });
 
-        // ========================================
-        // PRICE HISTORY FUNCTIONS
-        // ========================================
+        // Price History Functions
         let priceHistoryData = [];
         let currentPriceHistoryItem = '';
 
