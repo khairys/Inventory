@@ -208,7 +208,7 @@
                             <tr class="hover:bg-gray-50 transition-colors" data-docno="{{ $doc->DocNo }}" data-trxuid="{{ $doc->TRX_UID }}">
                                 <td class="px-2 py-1.5 text-center"><input type="checkbox" onclick="event.stopPropagation()" class="rounded border-gray-300"></td>
                                 <td class="px-2 py-1.5 text-center">
-                                    <button class="text-blue-500 hover:text-blue-700 font-bold transition-colors" onclick="toggleDetail(event, '{{ $doc->TRX_UID }}')" title="Show/Hide Details">
+                                    <button class="w-5 h-5 flex items-center justify-center text-gray-600 hover:text-blue-600 transition-colors mx-auto" onclick="event.stopPropagation(); toggleDetail(event, '{{ $doc->TRX_UID }}')" title="Show/Hide Details">
                                         <span class="icon-expand">▶</span>
                                     </button>
                                 </td>
@@ -223,7 +223,7 @@
                                 <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ShipTo ?? '' }}</td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Location ?? 'SKI' }}</td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Remarks ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center" onclick="openDetail('{{ $doc->DocNo }}')">>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center" onclick="openDetail('{{ $doc->DocNo }}')">
                                     @if($doc->DataStatus == 'Open Data')
                                         <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border bg-green-100 text-green-800 border-green-200">{{ $doc->DataStatus }}</span>
                                     @elseif($doc->DataStatus == 'Draft')

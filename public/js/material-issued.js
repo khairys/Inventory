@@ -50,7 +50,7 @@
             if (dateTo) params.append('date_to', dateTo);
             if (search) params.append('search', search);
             
-            window.location.href = '{{ route("material.issued.index") }}?' + params.toString();
+            window.location.href = window.APP_ROUTES.materialIssuedIndex + '?' + params.toString();
         }
 
         // Lakukan pencarian

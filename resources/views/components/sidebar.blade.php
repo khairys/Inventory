@@ -148,23 +148,23 @@
                     </svg>
                 </div>
                 <div>
-                    <h3 class="text-lg font-semibold text-gray-900">Konfirmasi Logout</h3>
-                    <p class="text-sm text-gray-500 mt-0.5">Anda yakin ingin keluar?</p>
+                    <h3 class="text-lg font-semibold text-gray-900">Logout Confirmation</h3>
+                    <p class="text-sm text-gray-500 mt-0.5">Are you sure you want to logout?</p>
                 </div>
             </div>
         </div>
         <div class="p-6">
             <p class="text-gray-600 text-sm mb-6">
-                Anda akan keluar dari sistem dan harus login kembali untuk mengakses halaman ini.
+                You will be logged out from the system and need to login again to access this page.
             </p>
             <div class="flex gap-3">
                 <button onclick="hideLogoutModal()" 
                         class="flex-1 px-4 py-2.5 rounded-lg border border-gray-300 text-gray-700 font-medium hover:bg-gray-50 transition-colors">
-                    Batal
+                    Cancel
                 </button>
                 <a href="{{ route('logout') }}" 
                    class="flex-1 px-4 py-2.5 rounded-lg bg-red-600 text-white font-medium hover:bg-red-700 transition-colors text-center no-underline">
-                    Ya, Logout
+                    Yes, Logout
                 </a>
             </div>
         </div>
