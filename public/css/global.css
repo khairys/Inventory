@@ -362,16 +362,27 @@ html, body {
 }
 
 /* Section Content Fixed Height & Scrollable */
+/* Mobile: Biarkan konten scroll secara natural */
+.content-section-scrollable {
+    display: flex;
+    flex-direction: column;
+}
+
+.table-wrapper-scroll {
+    overflow-x: auto;
+    overflow-y: visible;
+}
+
+/* Desktop: Gunakan scroll internal di table wrapper */
 @media (min-width: 1024px) {
-    /* Main section dengan flex-1 harus punya overflow */
     .content-section-scrollable {
         display: flex;
         flex-direction: column;
+        flex: 1;
+        min-height: 0;
         overflow: hidden;
-        min-height: 0; /* Important untuk flex-1 */
     }
     
-    /* Table wrapper yang scrollable */
     .table-wrapper-scroll {
         flex: 1;
         overflow-y: auto;

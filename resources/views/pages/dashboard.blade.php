@@ -19,29 +19,29 @@
 <body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
 
     <!-- Wrapper navbar mobile -->
-    <div class="lg:p-4 p-0 h-screen flex flex-col lg:flex-row gap-0 lg:gap-4 overflow-hidden">
+    <div class="lg:p-4 p-0 min-h-screen flex flex-col lg:flex-row gap-0 lg:gap-4 lg:h-screen">
         
         @include('components.sidebar')
 
         <!-- Main content -->
-        <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-4 pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0 overflow-y-auto lg:overflow-hidden">
+        <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-1 pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0 overflow-y-auto lg:overflow-hidden lg:min-h-0">
             
             <!-- Header -->
             <header class="bg-white rounded-2xl border border-gray-200 px-4 sm:px-6 py-3.5 shadow-lg flex-shrink-0">
-                <div class="flex flex-wrap justify-between items-center gap-x-4 gap-y-2">
-                    <div class="flex-shrink-1 min-w-0">
+                <div class="flex justify-between items-start gap-3">
+                    <div class="flex-1 min-w-0">
                         <h3 class="text-base sm:text-lg font-semibold text-gray-800">Dashboard IM MEI</h3>
-                        <p class="text-xs text-gray-500 mt-0.5 truncate">Inventory Management Material Equipment Industry • {{ date('d M Y, H:i') }}</p>
+                        <p class="text-xs text-gray-500 mt-0.5">Inventory Management Material Equipment Industry • {{ date('d M Y, H:i') }}</p>
                     </div>
-                    <div class="flex items-center gap-2 flex-shrink-0">
-                        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-sm font-semibold shadow-md">
+                    <div class="flex-shrink-0">
+                        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs sm:text-sm font-semibold shadow-md">
                             {{ strtoupper(substr($user['NamaUser'] ?? 'US', 0, 2)) }}
                         </div>
                     </div>
                 </div>
             </header>
 
-            <div class="dashboard-grid flex-1" style="min-height: 0;">
+            <div class="dashboard-grid flex-1 lg:overflow-hidden" style="min-height: 0;">
                 
                 <!-- Daftar Dokumen Pending Approval -->
                 <section class="glass-panel dashboard-section">
