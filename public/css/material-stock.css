@@ -130,7 +130,6 @@ select.input-white:focus {
 .clickable-column {
     position: relative;
     cursor: pointer;
-    transition: all 0.2s ease;
     padding: 12px !important;
 }
 
@@ -160,7 +159,6 @@ select.input-white:focus {
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all 0.3s ease;
     z-index: 10;
     pointer-events: auto; /* Icon bisa diklik */
 }

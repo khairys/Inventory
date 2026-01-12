@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Material Issued - WMS Pro</title>
+    <title>Material Issued - IM MEI</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     
     <!-- Pra-koneksi ke CDN untuk loading lebih cepat -->
@@ -43,8 +43,8 @@
             <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2 shadow-md flex-shrink-0">
                 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1.5">
                     <div>
-                        <h3 class="text-sm sm:text-base font-semibold text-gray-800">Material Issued</h3>
-                        <p class="text-xs text-gray-500">Pengeluaran Bahan Baku</p>
+                        <h3 class="text-sm sm:text-base font-semibold text-gray-800">Material Issued - IM MEI</h3>
+                        <p class="text-xs text-gray-500">Pengeluaran Material Keluar - Inventory Management</p>
                     </div>
                     <div class="flex items-center gap-2">
                         <div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs font-semibold shadow-md">
@@ -161,25 +161,25 @@
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             @forelse($documents as $doc)
-                            <tr class="hover:bg-gray-50 transition-colors" data-docno="{{ $doc->DocNo }}" data-trxuid="{{ $doc->TRX_UID }}">
+                            <tr class="hover:bg-gray-50 transition-colors cursor-pointer" data-docno="{{ $doc->DocNo }}" data-trxuid="{{ $doc->TRX_UID }}">
                                 <td class="px-2 py-1.5 text-center"><input type="checkbox" onclick="event.stopPropagation()" class="rounded border-gray-300"></td>
                                 <td class="px-2 py-1.5 text-center">
                                     <button class="w-5 h-5 flex items-center justify-center text-gray-600 hover:text-blue-600 transition-colors mx-auto" onclick="event.stopPropagation(); toggleDetail(event, '{{ $doc->TRX_UID }}')" title="Show/Hide Details">
                                         <span class="icon-expand">▶</span>
                                     </button>
                                 </td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600" onclick="openDetail('{{ $doc->DocNo }}')">{{ date('d/m/Y', strtotime($doc->TRX_Date)) }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden lg:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DocSeriesName }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center font-medium text-blue-500 cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DocNo }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden md:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ReffNo ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-700 hidden lg:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptFrom ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-700 hidden lg:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptTo ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->VehicleNo ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DriverName ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ShipTo ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Location ?? 'SKI' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Remarks ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center" onclick="openDetail('{{ $doc->DocNo }}')">
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ date('d/m/Y', strtotime($doc->TRX_Date)) }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden lg:table-cell cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DocSeriesName }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center font-medium text-blue-600 cursor-pointer hover:text-blue-800 hover:underline" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DocNo }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden md:table-cell cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ReffNo ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-700 hidden lg:table-cell cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptFrom ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-700 hidden lg:table-cell cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptTo ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->VehicleNo ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DriverName ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ShipTo ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Location ?? 'SKI' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Remarks ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">
                                     @if($doc->DataStatus == 'Open Data')
                                         <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border bg-green-100 text-green-800 border-green-200">{{ $doc->DataStatus }}</span>
                                     @elseif($doc->DataStatus == 'Draft')

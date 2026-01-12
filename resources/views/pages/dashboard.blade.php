@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - WMS Pro</title>
+    <title>Dashboard - IM MEI</title>
     
     <!-- Optimalisasi -->
     <link rel="preconnect" href="https://cdn.tailwindcss.com">
@@ -30,8 +30,8 @@
             <header class="bg-white rounded-2xl border border-gray-200 px-4 sm:px-6 py-3.5 shadow-lg flex-shrink-0">
                 <div class="flex flex-wrap justify-between items-center gap-x-4 gap-y-2">
                     <div class="flex-shrink-1 min-w-0">
-                        <h3 class="text-base sm:text-lg font-semibold text-gray-800">Dashboard Overview</h3>
-                        <p class="text-xs text-gray-500 mt-0.5 truncate">{{ $user['NamaUser'] ?? 'User' }} • {{ $user['DeptName'] ?? 'Department' }} • {{ date('d M Y, H:i') }}</p>
+                        <h3 class="text-base sm:text-lg font-semibold text-gray-800">Dashboard IM MEI</h3>
+                        <p class="text-xs text-gray-500 mt-0.5 truncate">Inventory Management Material Equipment Industry • {{ date('d M Y, H:i') }}</p>
                     </div>
                     <div class="flex items-center gap-2 flex-shrink-0">
                         <div class="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-sm font-semibold shadow-md">

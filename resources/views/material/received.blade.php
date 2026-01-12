@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Material Received - WMS Pro</title>
+    <title>Material Received - IM MEI</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     
     <!-- Pra-koneksi ke CDN untuk loading lebih cepat -->
@@ -31,8 +31,8 @@
             <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2 shadow-md flex-shrink-0">
                 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1.5">
                     <div>
-                        <h3 class="text-sm sm:text-base font-semibold text-gray-800">Material Received</h3>
-                        <p class="text-xs text-gray-500">Raw Material Receiving Documents</p>
+                        <h3 class="text-sm sm:text-base font-semibold text-gray-800">Material Received - IM MEI</h3>
+                        <p class="text-xs text-gray-500">Penerimaan Material Masuk - Inventory Management</p>
                     </div>
                     <div class="flex items-center gap-2">
                         <div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs font-semibold shadow-md">

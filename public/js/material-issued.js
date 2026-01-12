@@ -1,8 +1,8 @@
-    
-        // Sistem Alert & Konfirmasi Kustom
-        let alertCallback = null;
+// Material Issued JavaScript
+// Sistem Alert & Konfirmasi Kustom
+let alertCallback = null;
 
-        function customAlert(message, title = '⚠️ Alert') {
+function customAlert(message, title = 'Alert') {
             return new Promise((resolve) => {
                 document.getElementById('alertTitle').innerHTML = title;
                 document.getElementById('alertMessage').innerHTML = message;
@@ -16,7 +16,7 @@
             });
         }
 
-        function customConfirm(message, title = '❓ Confirmation') {
+        function customConfirm(message, title = 'Confirmation') {
             return new Promise((resolve) => {
                 document.getElementById('alertTitle').innerHTML = title;
                 document.getElementById('alertMessage').innerHTML = message;
@@ -60,37 +60,27 @@
 
         // Muat data departemen untuk dropdown
         async function loadDepartments() {
-            console.log('🔄 loadDepartments() started');
             try {
-                console.log('📡 Fetching from /material/issued/departments...');
                 const response = await fetch('/material/issued/departments');
-                console.log('📡 Response status:', response.status, response.statusText);
                 
                 if (!response.ok) {
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
                 
                 const result = await response.json();
-                console.log('📦 Response data:', result);
                 
                 if (result.success && result.departments) {
                     const toDeptSelect = document.getElementById('toDeptSelect');
                     const fromDeptSelect = document.getElementById('fromDeptSelect');
                     
-                    console.log('🔍 Elements found:', {
-                        toDeptSelect: !!toDeptSelect,
-                        fromDeptSelect: !!fromDeptSelect
-                    });
-                    
                     if (!toDeptSelect || !fromDeptSelect) {
-                        console.error('❌ Department select elements not found');
+                        console.error('Department select elements not found');
                         return;
                     }
                     
                     // Hapus opsi yang ada kecuali yang pertama
                     toDeptSelect.innerHTML = '<option value="">- Pilih Dept -</option>';
                     fromDeptSelect.innerHTML = '<option value="">- Pilih Dept -</option>';
-                    console.log('🧹 Cleared existing options');
                     
                     // Tambahkan semua departemen
                     let count = 0;
@@ -107,16 +97,12 @@
                         fromDeptSelect.appendChild(optionFrom);
                         count++;
                     });
-                    
-                    console.log(`✅ Departments loaded successfully: ${count} items`);
-                    console.log('📊 toDeptSelect options count:', toDeptSelect.options.length);
-                    console.log('📊 fromDeptSelect options count:', fromDeptSelect.options.length);
                 } else {
-                    console.error('❌ Invalid response format:', result);
+                    console.error('Invalid response format:', result);
                 }
             } catch (error) {
-                console.error('❌ Error loading departments:', error);
-                await customAlert('Failed to load departments. Please refresh the page.', '⚠️ Error');
+                console.error('Error loading departments:', error);
+                await customAlert('Failed to load departments. Please refresh the page.', 'Error');
             }
         }
 
@@ -182,8 +168,8 @@
             if (confirmed) {
                 // Simulasi proses simpan
                 await customAlert(
-                    'Data saved <strong>successfully</strong>! ✅',
-                    '✅ Success'
+                    'Data saved <strong>successfully</strong>!',
+                    'Success'
                 );
                 formChanged = false;
                 captureFormData();
@@ -215,33 +201,46 @@
         let currentDocNo = null;
 
         async function openDetail(docNo) {
-            document.getElementById('view-list').style.display = 'none';
-            document.getElementById('view-detail').style.display = 'flex';
-            document.getElementById('filter-search-section').style.display = 'none';
-            
-            // Muat departemen SETELAH detail view terlihat
-            console.log('Loading departments...');
-            await loadDepartments();
-            console.log('Departments loaded, proceeding...');
-            
-            // Jika tidak ada docNo, mode NEW
-            if (!docNo) {
-                currentMode = 'new';
-                currentDocNo = null;
-                clearFormData();
-                setNewMode();
-            } else {
-                // Mode VIEW - muat data yang ada
-                currentMode = 'view';
-                currentDocNo = docNo;
-                setViewMode();
+            try {
+                const viewList = document.getElementById('view-list');
+                const viewDetail = document.getElementById('view-detail');
+                const filterSection = document.getElementById('filter-search-section');
                 
-                // Muat data dari server
-                await loadDocumentData(docNo);
+                if (!viewList || !viewDetail || !filterSection) {
+                    console.error('Required DOM elements not found!', { viewList: !!viewList, viewDetail: !!viewDetail, filterSection: !!filterSection });
+                    await customAlert('Error: Page elements not found. Please refresh the page.', 'Error');
+                    return;
+                }
+                
+                viewList.style.display = 'none';
+                viewDetail.style.display = 'flex';
+                filterSection.style.display = 'none';
+                
+                // Muat departemen SETELAH detail view terlihat
+                await loadDepartments();
+                
+                // Jika tidak ada docNo, mode NEW
+                if (!docNo) {
+                    currentMode = 'new';
+                    currentDocNo = null;
+                    clearFormData();
+                    setNewMode();
+                } else {
+                    // Mode VIEW - muat data yang ada
+                    currentMode = 'view';
+                    currentDocNo = docNo;
+                    setViewMode();
+                    
+                    // Muat data dari server
+                    await loadDocumentData(docNo);
+                }
+                
+                // Simpan status form awal
+                setTimeout(() => captureFormData(), 100);
+            } catch (error) {
+                console.error('Error in openDetail():', error);
+                await customAlert('Error opening detail view: ' + error.message, 'Error');
             }
-            
-            // Simpan status form awal
-            setTimeout(() => captureFormData(), 100);
         }
 
         async function loadDocumentData(docNo) {
@@ -935,7 +934,7 @@
         async function addSelectedItems() {
             const checkboxes = document.querySelectorAll('.item-checkbox:checked');
             if (checkboxes.length === 0) {
-                await customAlert('Please select at least <strong>one item</strong>!', '⚠️ No Item Selected');
+                await customAlert('Please select at least <strong>one item</strong>!', 'No Item Selected');
                 return;
             }
 
@@ -965,8 +964,8 @@
             closeItemLookup();
             markFormChanged();
             await customAlert(
-                `<strong>${checkboxes.length} item(s)</strong> added successfully! ✅`,
-                '✅ Items Added'
+                `<strong>${checkboxes.length} item(s)</strong> added successfully!`,
+                'Items Added'
             );
         }
 
@@ -988,52 +987,43 @@
 
         // Toggle Detail Row Function
         async function toggleDetail(event, trxUid) {
-            event.stopPropagation();
-            
-            console.log('🔽 toggleDetail called for TRX_UID:', trxUid);
-            
-            const detailRow = document.getElementById('detail-' + trxUid);
-            const expandBtn = event.currentTarget;
-            const icon = expandBtn.querySelector('.icon-expand');
-            
-            console.log('📍 Elements found:', {
-                detailRow: !!detailRow,
-                expandBtn: !!expandBtn,
-                icon: !!icon
-            });
-            
-            if (detailRow.style.display === 'none') {
-                // Show detail
-                console.log('👁️ Showing detail row...');
-                detailRow.style.display = 'table-row';
-                expandBtn.classList.add('expanded');
+            try {
+                if (event) {
+                    event.stopPropagation();
+                    event.preventDefault();
+                }
                 
-                // Load detail items if not already loaded
-                const container = detailRow.querySelector('.detail-container');
-                console.log('📦 Container found:', !!container);
+                const detailRow = document.getElementById('detail-' + trxUid);
+                const expandBtn = event ? event.currentTarget : null;
+                const icon = expandBtn ? expandBtn.querySelector('.icon-expand') : null;
                 
-                if (!container) {
-                    console.error('❌ .detail-container not found!');
+                if (!detailRow) {
+                    console.error('Detail row not found for TRX_UID:', trxUid);
                     return;
                 }
                 
-                const loadingDiv = container.querySelector('.loading-detail');
-                console.log('⏳ Loading div found:', !!loadingDiv);
+                if (detailRow.style.display === 'none' || detailRow.style.display === '') {
+                    // Show detail
+                    detailRow.style.display = 'table-row';
+                    if (expandBtn) expandBtn.classList.add('expanded');
+                    
+                    // Load detail items if not already loaded
+                    const container = detailRow.querySelector('.detail-container');
+                    
+                    if (!container) {
+                        console.error('.detail-container not found!');
+                        return;
+                    }
+                    
+                    const loadingDiv = container.querySelector('.loading-detail');
                 
-                if (loadingDiv) {
-                    console.log('📡 Fetching detail items from API...');
-                    try {
-                        const url = `/material/issued/detail-items/${trxUid}`;
-                        console.log('🌐 URL:', url);
-                        
-                        const response = await fetch(url);
-                        console.log('📡 Response status:', response.status, response.statusText);
-                        
-                        const result = await response.json();
-                        console.log('📦 Response data:', result);
-                        
-                        if (result.success && result.items.length > 0) {
-                            console.log(`✅ Got ${result.items.length} items, building table...`);
+                    if (loadingDiv) {
+                        try {
+                            const url = `/material/issued/detail-items/${trxUid}`;
+                            const response = await fetch(url);
+                            const result = await response.json();
+                            
+                            if (result.success && result.items.length > 0) {
                             let tableHtml = `
                                 <div class="overflow-x-auto rounded-lg border border-gray-300">
                                 <table class="w-full text-xs" id="detailTable-${trxUid}">
@@ -1108,11 +1098,8 @@
                                 </table>
                                 </div>`;
                             
-                            console.log('🎨 Updating container with table HTML...');
                             container.innerHTML = tableHtml;
-                            console.log('✅ Detail table rendered successfully!');
                         } else {
-                            console.log('⚠️ No items found or empty result');
                             container.innerHTML = `
                                 <div class="flex flex-col items-center justify-center py-8">
                                     <svg class="w-16 h-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1122,9 +1109,7 @@
                                 </div>`;
                         }
                     } catch (error) {
-                        console.error('❌ Error loading detail items:', error);
-                        console.error('Error details:', error.message);
-                        console.error('Stack:', error.stack);
+                        console.error('Error loading detail items:', error);
                         container.innerHTML = `
                             <div class="flex flex-col items-center justify-center py-8">
                                 <svg class="w-16 h-16 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1133,16 +1118,16 @@
                                 <p class="mt-3 text-red-600 font-medium">Failed to load details. Please try again.</p>
                             </div>`;
                     }
-                } else {
-                    console.log('ℹ️ Detail already loaded (no loading-detail div)');
                 }
             } else {
                 // Hide detail
-                console.log('🔼 Hiding detail row...');
                 detailRow.style.display = 'none';
-                expandBtn.classList.remove('expanded');
+                if (expandBtn) expandBtn.classList.remove('expanded');
             }
+        } catch (error) {
+            console.error('Error in toggleDetail:', error);
         }
+    }
 
         // Track detail changes
         const detailChanges = {};
@@ -1155,7 +1140,6 @@
                 detailChanges[trxUid][index] = {};
             }
             detailChanges[trxUid][index][field] = value;
-            console.log('Detail changed:', trxUid, index, field, value);
         }
 
         // Sort detail table
@@ -1218,4 +1202,15 @@
             rows.forEach(row => tbody.appendChild(row));
         }
     
-</body>
+// Ensure functions are in global scope
+window.openDetail = openDetail;
+window.toggleDetail = toggleDetail;
+window.doSearch = doSearch;
+window.filterByDate = filterByDate;
+window.handleBack = handleBack;
+window.handleSave = handleSave;
+window.handleCancel = handleCancel;
+window.openCustomerLookup = openCustomerLookup;
+window.openVehicleLookup = openVehicleLookup;
+window.openDriverLookup = openDriverLookup;
+window.closeCustomAlert = closeCustomAlert;
