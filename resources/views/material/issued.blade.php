@@ -182,7 +182,6 @@
                 <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between flex-shrink-0">
                     <h4 class="text-sm font-semibold text-gray-800">Material Issued List</h4>
                     <div class="flex items-center gap-2">
-                        <span class="text-xs text-gray-600">Total: <strong class="text-blue-600">{{ count($documents) }}</strong></span>
                         <span class="px-2 py-0.5 bg-blue-100 text-blue-800 rounded-full text-xs font-semibold">{{ count($documents) }} Records</span>
                     </div>
                 </div>

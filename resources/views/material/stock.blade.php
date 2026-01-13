@@ -23,7 +23,7 @@
         
         @include('components.sidebar')
 
-        <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-1 pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0 overflow-y-auto">
+        <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-1 pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0 lg:overflow-y-auto">
             
             <!-- Header -->
             <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2 shadow-md flex-shrink-0">
@@ -174,7 +174,7 @@
             <section id="view-list" class="bg-white rounded-xl border border-gray-200 shadow-md flex-1 content-section-scrollable" style="position: relative;">
                 <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between flex-shrink-0">
                     <h4 class="text-sm font-semibold text-gray-800">Stock Monitoring List</h4>
-                    <span class="text-xs text-gray-600">Total: <strong class="text-blue-600" id="entryCount">0</strong></span>
+                    <span class="text-xs text-gray-600 font-medium" id="entryCount">Loading...</span>
                 </div>
 
                 @if(isset($error))

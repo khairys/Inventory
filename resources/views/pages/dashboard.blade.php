@@ -47,9 +47,8 @@
                 <section class="glass-panel dashboard-section">
                     <div class="section-header">
                         <h4>Approval List Dokumen IN</h4>
-                        <div class="badge-count badge-blue">
-                            <span class="count">{{ count($pendingApprovals) }}</span>
-                            <span class="label">Pending</span>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-semibold">{{ count($pendingApprovals) }} Pending</span>
                         </div>
                     </div>
                     <div class="table-container">
@@ -118,11 +117,10 @@
                     <div class="border-b border-gray-200 px-4 sm:px-6 py-3 bg-gray-50 flex items-center justify-between">
                         <h4 class="text-base font-semibold text-gray-800">Low Stock Item List</h4>
                         <div class="flex items-center gap-2">
-                            <span class="px-3 py-1 bg-red-100 text-red-800 rounded-full text-xs font-semibold">{{ count($lowStockItems) }}</span>
-                            <span class="text-xs text-gray-600 font-medium">Critical</span>
+                            <span class="px-2.5 py-1 bg-red-100 text-red-800 rounded-full text-xs font-semibold">{{ count($lowStockItems) }} Critical</span>
                         </div>
                     </div>
-                    <div class="flex-1 overflow-auto p-4 sm:p-6">
+                    <div class="flex-1 overflow-auto">
                         <table class="w-full text-xs sm:text-sm">
                             <thead class="bg-gray-100 sticky top-0 z-10">
                                 <tr>
@@ -172,8 +170,7 @@
                     <div class="border-b border-gray-200 px-4 sm:px-6 py-3 bg-gray-50 flex items-center justify-between">
                         <h4 class="text-base font-semibold text-gray-800">Most Outgoing Item ({{ date('F Y') }})</h4>
                         <div class="flex items-center gap-2">
-                            <span class="px-3 py-1 bg-green-100 text-green-800 rounded-full text-xs font-semibold">{{ count($mostIssuedItems) }}</span>
-                            <span class="text-xs text-gray-600 font-medium">Items</span>
+                            <span class="px-2.5 py-1 bg-green-100 text-green-800 rounded-full text-xs font-semibold">{{ count($mostIssuedItems) }} Items</span>
                         </div>
                     </div>
                     <div class="flex-1 overflow-auto p-4 sm:p-6">

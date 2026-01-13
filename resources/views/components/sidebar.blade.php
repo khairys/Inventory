@@ -78,7 +78,7 @@
         
         <!-- Tombol Logout -->
         <button onclick="showLogoutModal()" 
-                class="hidden md:block px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg text-xs lg:text-sm font-medium transition-all duration-200 text-red-300 hover:bg-red-500/20 hover:text-red-200 cursor-pointer border-0 bg-transparent flex-shrink-0">
+                class="hidden md:block ml-4 px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg text-xs lg:text-sm font-medium transition-all duration-200 text-red-300 hover:bg-red-500/35 hover:text-red-200 cursor-pointer border border-red-500/30 hover:border-red-500/50 bg-red-500/10 flex-shrink-0">
             Logout
         </button>
         

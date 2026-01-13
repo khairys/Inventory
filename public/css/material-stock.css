@@ -1,5 +1,36 @@
 /* Material Stock Styles */
 
+/* Content Section Scrollable - Make table scroll inside container on mobile/tablet */
+.content-section-scrollable {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden; /* Prevent section from scrolling */
+}
+
+/* Table wrapper scroll configuration */
+.table-wrapper-scroll {
+    overflow-x: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Mobile & Tablet: Fixed height for table to prevent page scroll */
+@media (max-width: 1023px) {
+    .table-wrapper-scroll {
+        max-height: calc(100vh - 320px); /* Viewport height - (header + filter + footer + padding) */
+        min-height: 300px;
+    }
+}
+
+/* Desktop: Allow flexible height */
+@media (min-width: 1024px) {
+    .table-wrapper-scroll {
+        flex: 1;
+        overflow-y: auto;
+        min-height: 0;
+    }
+}
+
 /* Navbar spacing */
 @media (max-width: 1023px) {
     body {
