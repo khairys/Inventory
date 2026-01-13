@@ -17,9 +17,6 @@ class ReceivedController extends Controller
     public function index(Request $request)
     {
         $user = Session::get('user');
-        $dateFrom = $request->input('date_from', date('Y-m-01'));
-        $dateTo = $request->input('date_to', date('Y-m-d'));
-        $search = $request->input('search', '');
         
         $periode = Session::get('selected_period');
         if (!$periode) {
@@ -29,11 +26,37 @@ class ReceivedController extends Controller
         $periode = (int) $periode;
         $periodeName = Session::get('selected_period_name', date('M Y'));
         
+        // Cek apakah user menggunakan filter date (harus ada nilai, bukan string kosong)
+        $dateFromInput = $request->input('date_from');
+        $dateToInput = $request->input('date_to');
+        $usingDateFilter = (!empty($dateFromInput) || !empty($dateToInput));
+        
+        if ($usingDateFilter) {
+            // Gunakan nilai dari request untuk filter
+            $dateFrom = $dateFromInput ?: date('Y-m-01');
+            $dateTo = $dateToInput ?: date('Y-m-d');
+            $periodeParam = 0; // Nonaktifkan periode, gunakan date range
+        } else {
+            // Hitung date_from dan date_to berdasarkan periode
+            // Format periode: YYYYMM (contoh: 202511 = November 2025)
+            $year = (int) substr($periode, 0, 4);
+            $month = (int) substr($periode, 4, 2);
+            
+            // Date From = awal bulan
+            $dateFrom = sprintf('%04d-%02d-01', $year, $month);
+            
+            // Date To = akhir bulan
+            $dateTo = date('Y-m-t', strtotime($dateFrom)); // 't' = jumlah hari dalam bulan
+            
+            $periodeParam = $periode; // Gunakan periode
+        }
+        
+        $search = $request->input('search', '');
         $deptId = $user['DeptId'] ?? 0;
         
         $receivedItems = collect(DB::select(
             'EXEC SP_Gridutama_RMIN @nGrid=?, @nModuleId=?, @cLocation=?, @nPeriode=?, @nDeptId=?, @nDateFrom=?, @nDateTo=?',
-            [1, 83, 'SKI', $periode, $deptId, $dateFrom, $dateTo]
+            [1, 83, 'SKI', $periodeParam, $deptId, $dateFrom, $dateTo]
         ));
 
         if (!empty($search)) {
@@ -66,9 +89,6 @@ class ReceivedController extends Controller
     public function export(Request $request)
     {
         $user = Session::get('user');
-        $dateFrom = $request->input('date_from', date('Y-m-01'));
-        $dateTo = $request->input('date_to', date('Y-m-d'));
-        $search = $request->input('search', '');
         
         $periode = Session::get('selected_period');
         if (!$periode) {
@@ -76,11 +96,36 @@ class ReceivedController extends Controller
         }
         $periode = (int) $periode;
         
+        // Cek apakah user menggunakan filter date (harus ada nilai, bukan string kosong)
+        $dateFromInput = $request->input('date_from');
+        $dateToInput = $request->input('date_to');
+        $usingDateFilter = (!empty($dateFromInput) || !empty($dateToInput));
+        
+        if ($usingDateFilter) {
+            // Gunakan nilai dari request untuk filter
+            $dateFrom = $dateFromInput ?: date('Y-m-01');
+            $dateTo = $dateToInput ?: date('Y-m-d');
+            $periodeParam = 0; // Nonaktifkan periode, gunakan date range
+        } else {
+            // Hitung date_from dan date_to berdasarkan periode
+            $year = (int) substr($periode, 0, 4);
+            $month = (int) substr($periode, 4, 2);
+            
+            // Date From = awal bulan
+            $dateFrom = sprintf('%04d-%02d-01', $year, $month);
+            
+            // Date To = akhir bulan
+            $dateTo = date('Y-m-t', strtotime($dateFrom));
+            
+            $periodeParam = $periode; // Gunakan periode
+        }
+        
+        $search = $request->input('search', '');
         $deptId = $user['DeptId'] ?? 0;
         
         $receivedItems = collect(DB::select(
             'EXEC SP_Gridutama_RMIN @nGrid=?, @nModuleId=?, @cLocation=?, @nPeriode=?, @nDeptId=?, @nDateFrom=?, @nDateTo=?',
-            [1, 83, 'SKI', $periode, $deptId, $dateFrom, $dateTo]
+            [1, 83, 'SKI', $periodeParam, $deptId, $dateFrom, $dateTo]
         ));
 
         if (!empty($search)) {
