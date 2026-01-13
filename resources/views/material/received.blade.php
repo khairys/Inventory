@@ -456,71 +456,112 @@
     </div>
 
     <!-- Modal Period -->
-    <div id="periodModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
-        <div class="bg-gray-100 rounded-lg shadow-2xl w-full max-w-4xl" style="max-height: 600px; display: flex; flex-direction: column;">
-            <!-- Header -->
-            <div class="px-4 py-3 bg-gray-200 border-b border-gray-400">
-                <h3 class="text-sm font-semibold text-gray-800">
-                    Data List Period Active: <span id="currentPeriodDisplay" class="text-blue-600">{{ $periode ?? date('Ym') }}</span>, Look dan choice another Period
-                </h3>
-            </div>
-            
-            <!-- Search Bar -->
-            <div class="px-4 py-3 bg-gray-100 border-b border-gray-300">
-                <div class="flex gap-2">
-                    <div class="relative flex-1">
-                        <input 
-                            type="text" 
-                            id="periodSearch" 
-                            placeholder="Enter text to search..." 
-                            class="w-full px-3 py-1.5 border border-gray-400 rounded text-sm focus:outline-none focus:border-blue-500 bg-white"
-                            onkeypress="if(event.key === 'Enter') searchPeriods()">
-                        <div class="absolute right-2 top-1/2 -translate-y-1/2">
-                            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+    <div id="periodModal" class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm z-50 flex items-center justify-center p-4" style="display: none;">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden border border-gray-200 animate-fade-in" style="max-height: 90vh; display: flex; flex-direction: column;">
+            <!-- Header  -->
+            <div class="px-5 py-3 bg-gradient-to-r from-gray-100 to-gray-50 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 bg-gray-200 rounded-lg flex items-center justify-center">
+                            <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                             </svg>
                         </div>
+                        <div>
+                            <h3 class="text-sm font-semibold text-gray-700">Select Period</h3>
+                            <p class="text-xs text-gray-500">Current Period: <span id="currentPeriodDisplay" class="font-medium text-gray-700">{{ $periode ?? date('Ym') }}</span></p>
+                        </div>
                     </div>
-                    <button class="px-4 py-1.5 bg-blue-600 text-white rounded text-sm font-medium hover:bg-blue-700 transition-colors" onclick="searchPeriods()">Find</button>
-                    <button class="px-4 py-1.5 bg-gray-400 text-white rounded text-sm font-medium hover:bg-gray-500 transition-colors" onclick="clearPeriodSearch()">Clear</button>
-                    <button class="px-4 py-1.5 bg-white border border-gray-400 rounded text-sm font-medium hover:bg-gray-50 transition-colors flex items-center gap-1" onclick="closePeriodModal()">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <button onclick="closePeriodModal()" class="w-7 h-7 rounded-lg bg-gray-200 hover:bg-gray-300 transition-all duration-200 flex items-center justify-center group">
+                        <svg class="w-4 h-4 text-gray-600 group-hover:rotate-90 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                         </svg>
-                        Close
                     </button>
                 </div>
             </div>
             
-            <!-- Table -->
-            <div class="flex-1 overflow-hidden px-4 pb-4" style="min-height: 400px;">
-                <div class="h-full overflow-y-auto border border-gray-400 bg-white" style="max-height: 420px;">
+            <!-- Search Bar  -->
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+                <div class="flex gap-2">
+                    <div class="relative flex-1">
+                        <div class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                        </div>
+                        <input 
+                            type="text" 
+                            id="periodSearch" 
+                            placeholder="Search period..." 
+                            class="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                            onkeypress="if(event.key === 'Enter') searchPeriods()">
+                    </div>
+                    <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 active:scale-95 transition-all duration-200 flex items-center gap-2" onclick="searchPeriods()">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                        Find
+                    </button>
+                    <button class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-300 active:scale-95 transition-all duration-200 flex items-center gap-2" onclick="clearPeriodSearch()">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                        Clear
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Table dengan design modern -->
+            <div class="flex-1 overflow-hidden px-6 pb-6 pt-4" style="min-height: 400px;">
+                <div class="h-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-sm" style="max-height: calc(90vh - 240px);">
                     <table class="w-full text-sm">
-                        <thead class="bg-gray-100 sticky top-0 border-b border-gray-400">
-                            <tr>
-                                <th class="px-3 py-2 text-left font-medium text-gray-700 cursor-pointer hover:bg-gray-200 border-r border-gray-300" onclick="sortPeriods('JournalPeriod')">
-                                    <div class="flex items-center justify-between">
-                                        <span>Journal Period</span>
-                                        <span class="sort-indicator text-xs" data-column="JournalPeriod">↕</span>
+                        <thead class="bg-gradient-to-r from-gray-50 to-gray-100 sticky top-0 shadow-sm">
+                            <tr class="border-b border-gray-200">
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors border-r border-gray-200" onclick="sortPeriods('JournalPeriod')">
+                                    <div class="flex items-center justify-between group">
+                                        <span class="flex items-center gap-2">
+                                            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                            </svg>
+                                            Journal Period
+                                        </span>
+                                        <span class="sort-indicator text-gray-400 group-hover:text-blue-600 transition-colors" data-column="JournalPeriod">↕</span>
                                     </div>
                                 </th>
-                                <th class="px-3 py-2 text-left font-medium text-gray-700 cursor-pointer hover:bg-gray-200 border-r border-gray-300" onclick="sortPeriods('PeriodCode')">
-                                    <div class="flex items-center justify-between">
-                                        <span>Period Code</span>
-                                        <span class="sort-indicator text-xs" data-column="PeriodCode">↓</span>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors border-r border-gray-200" onclick="sortPeriods('PeriodCode')">
+                                    <div class="flex items-center justify-between group">
+                                        <span class="flex items-center gap-2">
+                                            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"></path>
+                                            </svg>
+                                            Period Code
+                                        </span>
+                                        <span class="sort-indicator text-blue-600 font-bold group-hover:text-blue-700 transition-colors" data-column="PeriodCode">↓</span>
                                     </div>
                                 </th>
-                                <th class="px-3 py-2 text-left font-medium text-gray-700 cursor-pointer hover:bg-gray-200" onclick="sortPeriods('Posted')">
-                                    <div class="flex items-center justify-between">
-                                        <span>Posted</span>
-                                        <span class="sort-indicator text-xs" data-column="Posted">↕</span>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors" onclick="sortPeriods('Posted')">
+                                    <div class="flex items-center justify-between group">
+                                        <span class="flex items-center gap-2">
+                                            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                            </svg>
+                                            Posted
+                                        </span>
+                                        <span class="sort-indicator text-gray-400 group-hover:text-blue-600 transition-colors" data-column="Posted">↕</span>
                                     </div>
                                 </th>
                             </tr>
                         </thead>
-                        <tbody id="periodTableBody" class="divide-y divide-gray-200">
+                        <tbody id="periodTableBody" class="divide-y divide-gray-100">
                             <tr>
-                                <td colspan="3" class="px-4 py-8 text-center text-gray-400">Loading periods...</td>
+                                <td colspan="3" class="px-4 py-12 text-center">
+                                    <div class="flex flex-col items-center gap-3">
+                                        <svg class="w-12 h-12 text-gray-300 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                        </svg>
+                                        <span class="text-gray-400 text-sm">Loading periods...</span>
+                                    </div>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
@@ -528,6 +569,37 @@
             </div>
         </div>
     </div>
+    
+    <style>
+        @keyframes fade-in {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        
+        .animate-fade-in {
+            animation: fade-in 0.2s ease-out;
+        }
+        
+        #periodTableBody tr {
+            transition: all 0.15s ease;
+        }
+        
+        #periodTableBody tr:hover {
+            background-color: #f0f9ff;
+            transform: scale(1.001);
+        }
+        
+        #periodTableBody tr.selected-period {
+            background-color: #dbeafe;
+            border-left: 3px solid #2563eb;
+        }
+    </style>
 
     <script>
         const loadedDetails = new Set();
@@ -1257,26 +1329,51 @@
         // Display periods in table
         function displayPeriods(periods) {
             const tbody = document.getElementById('periodTableBody');
+            const currentPeriod = '{{ $periode ?? date("Ym") }}';
             tbody.innerHTML = '';
             
             if (!periods || periods.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="3" class="px-4 py-8 text-center text-gray-400">No periods found</td></tr>';
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="px-4 py-12 text-center">
+                            <div class="flex flex-col items-center gap-3">
+                                <svg class="w-12 h-12 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+                                </svg>
+                                <span class="text-gray-400 text-sm">No periods found</span>
+                            </div>
+                        </td>
+                    </tr>
+                `;
                 return;
             }
             
             periods.forEach((period, index) => {
                 const row = document.createElement('tr');
-                row.className = 'hover:bg-blue-100 cursor-pointer transition-colors border-b border-gray-200';
+                const isCurrentPeriod = period.PeriodCode == currentPeriod;
+                
+                row.className = isCurrentPeriod 
+                    ? 'selected-period cursor-pointer transition-all' 
+                    : 'cursor-pointer transition-all hover:shadow-sm';
                 row.onclick = () => selectPeriod(period);
                 
                 // Check if Posted is 1, '1', true, or 'Yes'
                 const isPosted = period.Posted === 1 || period.Posted === '1' || period.Posted === true || period.Posted === 'Yes';
                 
                 row.innerHTML = `
-                    <td class="px-3 py-1.5 text-sm border-r border-gray-200">${period.JournalPeriod || ''}</td>
-                    <td class="px-3 py-1.5 text-sm border-r border-gray-200">${period.PeriodCode || ''}</td>
-                    <td class="px-3 py-1.5 text-sm text-center">
-                        <input type="checkbox" ${isPosted ? 'checked' : ''} disabled class="w-4 h-4 cursor-not-allowed">
+                    <td class="px-4 py-3 text-sm border-r border-gray-100">
+                        <div class="flex items-center gap-2">
+                            ${isCurrentPeriod ? '<span class="w-1.5 h-1.5 bg-blue-600 rounded-full animate-pulse"></span>' : ''}
+                            <span class="${isCurrentPeriod ? 'font-semibold text-blue-700' : 'text-gray-700'}">${period.JournalPeriod || ''}</span>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3 text-sm border-r border-gray-100">
+                        <span class="${isCurrentPeriod ? 'font-semibold text-blue-700' : 'text-gray-700'}">${period.PeriodCode || ''}</span>
+                    </td>
+                    <td class="px-4 py-3 text-sm text-center">
+                        ${isPosted 
+                            ? '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700"><svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>Posted</span>' 
+                            : '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-500">-</span>'}
                     </td>
                 `;
                 tbody.appendChild(row);
