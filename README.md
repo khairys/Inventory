@@ -11,36 +11,11 @@ Web-based inventory system untuk mengelola raw material dan finished goods.
 
 ## Tech Stack
 
-- Laravel 12.44
+- Laravel 11.x
 - PHP 8.3.26
-- SQL Server
-- Bootstrap & Custom CSS
-
-## Login Credentials
-
-Default user untuk testing:
-- Username: `internship`
-- Password: `123`
-
-Lihat file sistem untuk user credentials lainnya.
-
-## Setup
-
-1. Clone repository
-2. Copy `.env.example` ke `.env` dan konfigurasi database
-3. Run `composer install`
-4. Run `php artisan serve`
-5. Akses aplikasi di `http://127.0.0.1:8000`
-
-## Database
-
-Sistem menggunakan SQL Server dengan stored procedures untuk business logic:
-- `SP_ZLoginAuthUser` - Autentikasi user
-- `SP_Gridutama_RMIN` - Material Received
-- `SP_Gridutama_RMOUT` - Material Issued
-- `SP_Gridutama_INV_sSUM` - Stock Monitoring
-
-Database backup: `fungsidb.txt`
+- SQL Server 
+- Tailwind CSS 
+- PhpSpreadsheet 
 
 ## Code of Conduct
 
