@@ -40,7 +40,7 @@ class AuthController extends Controller
         $password = $request->input('password');
 
         try {
-            $result = DB::select("EXEC SP_ZLoginAuthUser ?, ?", [$username, $password]);
+            $result = DB::select("EXEC SP_ZLoginAuthUserWeb ?, ?, ?", [$username, $password, 1]);
 
             if (!empty($result)) {
                 $user = $result[0];
@@ -81,7 +81,8 @@ class AuthController extends Controller
             return back()->withErrors(['email' => 'Username atau password salah.'])->onlyInput('email');
 
         } catch (\Exception $e) {
-            return back()->withErrors(['email' => 'Terjadi kesalahan sistem. Silakan coba lagi.'])
+            //return back()->withErrors(['email' => 'Terjadi kesalahan sistem. Silakan coba lagi.'])
+            return back()->withErrors(['email' => ($e->getMessage())])
                 ->onlyInput('email');
         }
     }
