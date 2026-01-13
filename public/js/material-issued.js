@@ -225,11 +225,13 @@ function customAlert(message, title = 'Alert') {
                     currentDocNo = null;
                     clearFormData();
                     setNewMode();
+                    updateExcelButton(); // Update tombol Excel
                 } else {
                     // Mode VIEW - muat data yang ada
                     currentMode = 'view';
                     currentDocNo = docNo;
                     setViewMode();
+                    updateExcelButton(docNo); // Update tombol Excel dengan docNo
                     
                     // Muat data dari server
                     await loadDocumentData(docNo);
@@ -398,6 +400,8 @@ function customAlert(message, title = 'Alert') {
             document.getElementById('view-list').style.display = 'flex';
             document.getElementById('filter-search-section').style.display = 'block';
             formChanged = false;
+            currentDocNo = null;
+            updateExcelButton(); // Reset tombol Excel ke mode list
         }
 
         // Mode Baru: Buka kunci input agar bisa dipilih
@@ -978,6 +982,29 @@ function customAlert(message, title = 'Alert') {
                 const row = button.closest('tr');
                 row.remove();
                 markFormChanged();
+            }
+        }
+
+        // Update link tombol Excel berdasarkan mode (list atau detail)
+        function updateExcelButton(docNo = null) {
+            const btnExcel = document.getElementById('btnExcelDetail');
+            if (!btnExcel) return;
+            
+            if (docNo) {
+                // Mode detail - export detail items dari dokumen tertentu
+                btnExcel.href = `/material/issued/export-detail/${docNo}`;
+            } else {
+                // Mode list - export semua dokumen
+                const dateFrom = document.getElementById('dateFrom')?.value || '';
+                const dateTo = document.getElementById('dateTo')?.value || '';
+                const search = document.getElementById('searchInput')?.value || '';
+                
+                const params = new URLSearchParams();
+                if (search) params.append('search', search);
+                if (dateFrom) params.append('date_from', dateFrom);
+                if (dateTo) params.append('date_to', dateTo);
+                
+                btnExcel.href = `/material/issued/export?${params.toString()}`;
             }
         }
 
