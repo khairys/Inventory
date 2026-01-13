@@ -11,21 +11,10 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\{Border, Fill, Alignment, NumberFormat};
 
-/**
- * Material Stock Controller
- * Halaman monitoring dan laporan stok barang
- * 
- * Stored Procedures:
- * - List/Summary: SP_Gridutama_INV_MR_sSUMxx
- * - Dept List: V_HR_mOrganization
- * - Stock Card: SP_Gridutama_INV_MR_KARTUSTOCK (TODO)
- */
+// Material Stock Controller
 class StockController extends Controller
 {
-    /**
-     * Menampilkan halaman utama Monitoring Stock
-     * Load daftar departemen dari V_HR_mOrganization
-     */
+    // Index page
     public function index(Request $request)
     {
         $user = session('user');
@@ -47,11 +36,7 @@ class StockController extends Controller
         ]);
     }
 
-    /**
-     * Mengambil data stock summary via AJAX
-     * Menggunakan SP: SP_Gridutama_INV_MR_sSUMxx
-     * Parameters: @nGrid=1, @cLocation, @dateFrom, @dateUntil, @nDeptId, @DeptIdUser, @Cek=1
-     */
+    // Get stock data via AJAX
     public function getData(Request $request)
     {
         try {
@@ -70,10 +55,8 @@ class StockController extends Controller
                 1
             ]);
             
-            // Ambil ItemCode untuk query BasePrice dari FA_ItemMasterData
             $itemCodes = collect($stocks)->pluck('ItemCode')->filter()->unique()->toArray();
             
-            // Query BasePrice dari FA_ItemMasterData (Category sudah ada di stored procedure)
             $itemPrices = [];
             if (!empty($itemCodes)) {
                 $placeholders = implode(',', array_fill(0, count($itemCodes), '?'));
@@ -91,7 +74,7 @@ class StockController extends Controller
             $formattedStocks = collect($stocks)->map(function($stock) use ($itemPrices) {
                 $itemCode = $stock->ItemCode ?? '';
                 $basePrice = $itemPrices[$itemCode] ?? 0;
-                $category = $stock->SubCategory ?? 'NoSpec'; // Category dari stored procedure
+                $category = $stock->SubCategory ?? 'NoSpec';
                 
                 return (object) [
                     'ItemCode' => $itemCode,
@@ -143,10 +126,7 @@ class StockController extends Controller
         }
     }
 
-    /**
-     * Export data stock ke Excel
-     * Menggunakan SP: SP_Gridutama_INV_MR_sSUMxx dengan parameter yang sama
-     */
+    // Export to Excel
     public function export(Request $request)
     {
         try {
@@ -159,7 +139,6 @@ class StockController extends Controller
                 1, 'SKI', $dateFrom, $dateTo, $nDeptId, 0, 1
             ]);
             
-            // Ambil ItemCode dan query BasePrice saja (Category dari SP)
             $itemCodes = collect($rawStocks)->pluck('ItemCode')->filter()->unique()->toArray();
             $itemPrices = [];
             
@@ -179,7 +158,6 @@ class StockController extends Controller
             $spreadsheet = new Spreadsheet();
             $sheet = $spreadsheet->getActiveSheet();
             
-            // Title section
             $sheet->mergeCells('A1:N1');
             $sheet->setCellValue('A1', 'Material Stock Report');
             $sheet->getStyle('A1')->applyFromArray([
@@ -197,7 +175,6 @@ class StockController extends Controller
 
             $sheet->mergeCells('A3:N3');
             
-            // Headers
             $headers = ['Item Code', 'Item Name', 'Category', 'Sub Category', 'Brand', 'Unit', 
                        'Begin Stock', 'Received', 'Issued', 'End Stock', 
                        'Base Price', 'Last PO', 'Subtotal', 'Total'];
@@ -216,7 +193,7 @@ class StockController extends Controller
             foreach ($rawStocks as $stock) {
                 $itemCode = $stock->ItemCode ?? '';
                 $basePrice = $itemPrices[$itemCode] ?? 0;
-                $category = $stock->SubCategory ?? 'NoSpec'; // Category dari SP
+                $category = $stock->SubCategory ?? 'NoSpec';
                 $endStock = $stock->EndStockContent ?? 0;
                 
                 $sheet->setCellValue('A' . $row, $itemCode);
@@ -323,7 +300,7 @@ class StockController extends Controller
                 ], 400);
             }
             
-            // Gunakan stored procedure yang tersedia untuk price history
+            // Menggunakan stored procedure untuk price history
             $priceHistory = DB::select(
                 "EXEC SP_Gridutama_INV_MR_PRICE ?, ?, ?, ?",
                 [$itemCode, $dateFrom, $dateTo, $deptId]

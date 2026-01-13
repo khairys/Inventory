@@ -1,25 +1,21 @@
-/* =======================================================
-   MATERIAL STOCK PAGE SPECIFIC STYLES
-   ======================================================= */
+/* Material Stock Styles */
 
-/* Navbar Spacing - Progressive */
+/* Navbar spacing */
 @media (max-width: 1023px) {
     body {
         padding-top: 0;
     }
 }
 
-/* Tablet horizontal navbar - all items visible */
+/* Tablet horizontal navbar */
 @media (min-width: 768px) and (max-width: 1023px) {
-    /* Navbar items already visible, no dropdown needed */
 }
 
 /* Mobile collapsed menu */
 @media (max-width: 767px) {
-    /* Hamburger menu active */
 }
 
-/* Mobile First Breakpoints */
+/* Mobile breakpoints */
 @media (max-width: 639px) {
     .responsive-hide-mobile { display: none !important; }
 }
@@ -32,7 +28,7 @@
     .responsive-hide-desktop { display: none !important; }
 }
 
-/* Overlay Loading Modern dengan Tailwind */
+/* Loading overlay */
 .loading-overlay {
     position: absolute;
     top: 0;
@@ -67,7 +63,7 @@
     display: block;
 }
 
-/* Style Kotak Pencarian */
+/* Search box */
 .search-box {
     display: flex;
     gap: 10px;

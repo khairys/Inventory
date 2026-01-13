@@ -14,7 +14,7 @@ Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::middleware(['user.session'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Halaman Material Issued (RMOUT)
+    // Halaman Material Issued 
     Route::prefix('material/issued')->name('material.issued.')->group(function () {
         Route::get('/', [IssuedController::class, 'index'])->name('index');
         Route::get('/export', [IssuedController::class, 'export'])->name('export');
@@ -28,7 +28,7 @@ Route::middleware(['user.session'])->group(function () {
         Route::get('/{docNo}', [IssuedController::class, 'show'])->name('show');
     });
     
-    // Halaman Material Received (RMIN)
+    // Halaman Material Received 
     Route::prefix('material/received')->name('material.received.')->group(function () {
         Route::get('/', [ReceivedController::class, 'index'])->name('index');
         Route::get('/show/{docNo}', [ReceivedController::class, 'show'])->name('show');

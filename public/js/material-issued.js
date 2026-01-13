@@ -1,5 +1,4 @@
-// Material Issued JavaScript
-// Sistem Alert & Konfirmasi Kustom
+// Material Issued
 let alertCallback = null;
 
 function customAlert(message, title = 'Alert') {
@@ -39,7 +38,7 @@ function customAlert(message, title = 'Alert') {
             }
         }
 
-        // Filter berdasarkan tanggal
+        // Date filter
         function filterByDate() {
             const dateFrom = document.getElementById('dateFrom').value;
             const dateTo = document.getElementById('dateTo').value;
@@ -53,12 +52,12 @@ function customAlert(message, title = 'Alert') {
             window.location.href = window.APP_ROUTES.materialIssuedIndex + '?' + params.toString();
         }
 
-        // Lakukan pencarian
+        // Search
         function doSearch() {
             filterByDate();
         }
 
-        // Muat data departemen untuk dropdown
+        // Load departments
         async function loadDepartments() {
             try {
                 const response = await fetch('/material/issued/departments');
@@ -78,14 +77,11 @@ function customAlert(message, title = 'Alert') {
                         return;
                     }
                     
-                    // Hapus opsi yang ada kecuali yang pertama
                     toDeptSelect.innerHTML = '<option value="">- Pilih Dept -</option>';
                     fromDeptSelect.innerHTML = '<option value="">- Pilih Dept -</option>';
                     
-                    // Tambahkan semua departemen
                     let count = 0;
                     result.departments.forEach(dept => {
-                        // Backend mengembalikan: { Id, Department, Initial } dari V_HR_mOrganization
                         const optionTo = document.createElement('option');
                         optionTo.value = dept.Id;
                         optionTo.textContent = `${dept.Department}${dept.Initial ? ' (' + dept.Initial + ')' : ''}`;
@@ -106,14 +102,7 @@ function customAlert(message, title = 'Alert') {
             }
         }
 
-        // Load departments on page load - REMOVED, now called in openDetail()
-        // Reason: Detail view is hidden (display:none) on page load,
-        // so dropdown elements don't exist in DOM yet
-        // window.addEventListener('DOMContentLoaded', function() {
-        //     loadDepartments();
-        // });  
-
-        // Lacak perubahan form
+        // Track form changes
         let formChanged = false;
         let originalFormData = {};
 
@@ -144,7 +133,7 @@ function customAlert(message, title = 'Alert') {
             formChanged = true;
         }
 
-        // Handler tombol Kembali
+        // Back button handler
         async function handleBack() {
             if (checkFormChanged() || formChanged) {
                 const confirmed = await customConfirm(
@@ -159,14 +148,13 @@ function customAlert(message, title = 'Alert') {
             }
         }
 
-        // Handler tombol Simpan
+        // Save button handler
         async function handleSave() {
             const confirmed = await customConfirm(
                 'Do you want to <strong>save all changes</strong>?',
                 '💾 Save Confirmation'
             );
             if (confirmed) {
-                // Simulasi proses simpan
                 await customAlert(
                     'Data saved <strong>successfully</strong>!',
                     'Success'
@@ -176,14 +164,13 @@ function customAlert(message, title = 'Alert') {
             }
         }
 
-        // Handler tombol Batal
+        // Cancel button handler
         async function handleCancel() {
             const confirmed = await customConfirm(
                 '<strong>Cancel all changes</strong> and reset form?<br><span style="font-size: 0.9rem; opacity: 0.8;">This action cannot be undone.</span>',
                 '❌ Cancel Changes'
             );
             if (confirmed) {
-                // Reset form ke data asli
                 document.getElementById('shipToInput').value = originalFormData.shipTo;
                 document.getElementById('vehicleInput').value = originalFormData.vehicle;
                 document.getElementById('driverInput').value = originalFormData.driver;
@@ -196,8 +183,8 @@ function customAlert(message, title = 'Alert') {
             }
         }
 
-        // Navigasi List <-> Detail
-        let currentMode = 'view'; // Lacak mode saat ini: 'new' atau 'view'
+        // List/Detail navigation
+        let currentMode = 'view';
         let currentDocNo = null;
 
         async function openDetail(docNo) {

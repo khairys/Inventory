@@ -10,24 +10,10 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\{Border, Fill, Alignment};
 
-/**
- * Material Received Controller
- * Halaman transaksi masuk barang (RMIN)
- * 
- * Stored Procedures:
- * - List: SP_Gridutama_RMIN
- * - Generate DocNo: SP_ZDocNumbering (Series 274)
- * - Item Search: SP_Cari_ItemPOPR
- * - Dept List: V_HR_mOrganization
- * - Supplier List: SP_Gridutama_BP
- * - Period List: V_FA_mPeriod
- */
+// Material Received Controller
 class ReceivedController extends Controller
 {
-    /**
-     * Menampilkan halaman utama Material Received
-     * Menggunakan SP_Gridutama_RMIN dengan parameter periode dari session
-     */
+    // Index page
     public function index(Request $request)
     {
         $user = Session::get('user');
@@ -35,7 +21,6 @@ class ReceivedController extends Controller
         $dateTo = $request->input('date_to', date('Y-m-d'));
         $search = $request->input('search', '');
         
-        // Get selected period from session or use current period
         $periode = Session::get('selected_period');
         if (!$periode) {
             $periode = (int) date('Ym');
@@ -45,15 +30,6 @@ class ReceivedController extends Controller
         $periodeName = Session::get('selected_period_name', date('M Y'));
         
         $deptId = $user['DeptId'] ?? 0;
-        
-        // Log for debugging
-        \Log::info('Material Received Query', [
-            'periode' => $periode,
-            'periodeName' => $periodeName,
-            'deptId' => $deptId,
-            'dateFrom' => $dateFrom,
-            'dateTo' => $dateTo
-        ]);
         
         $receivedItems = collect(DB::select(
             'EXEC SP_Gridutama_RMIN @nGrid=?, @nModuleId=?, @cLocation=?, @nPeriode=?, @nDeptId=?, @nDateFrom=?, @nDateTo=?',
@@ -70,10 +46,7 @@ class ReceivedController extends Controller
         return view('material.received', compact('user', 'receivedItems', 'dateFrom', 'dateTo', 'search', 'periode', 'periodeName'));
     }
 
-    /**
-     * Mengambil detail item dari transaksi tertentu
-     * Menggunakan SP_Gridutama_RMIN dengan @nGrid=0
-     */
+    // Get detail items
     public function getDetails($trxUid)
     {
         $user = Session::get('user');
@@ -89,10 +62,7 @@ class ReceivedController extends Controller
         return response()->json(['success' => true, 'details' => $details]);
     }
 
-    /**
-     * Export data Material Received ke Excel
-     * Menggunakan periode yang sama dengan tampilan (dari session)
-     */
+    // Export to Excel
     public function export(Request $request)
     {
         $user = Session::get('user');
@@ -100,7 +70,6 @@ class ReceivedController extends Controller
         $dateTo = $request->input('date_to', date('Y-m-d'));
         $search = $request->input('search', '');
         
-        // Get selected period from session (same as index method)
         $periode = Session::get('selected_period');
         if (!$periode) {
             $periode = (int) date('Ym');
@@ -186,10 +155,7 @@ class ReceivedController extends Controller
         exit;
     }
 
-    /**
-     * Menampilkan detail dokumen tunggal untuk editing
-     * Menggunakan SP_Gridutama_RMIN
-     */
+    // Show single document
     public function show($docNo)
     {
         try {
@@ -213,10 +179,7 @@ class ReceivedController extends Controller
         }
     }
 
-    /**
-     * Mengambil daftar departemen
-     * Menggunakan view: V_HR_mOrganization
-     */
+    // Get departments list
     public function getDepartments()
     {
         try {
@@ -234,10 +197,7 @@ class ReceivedController extends Controller
         }
     }
 
-    /**
-     * Mencari item untuk Material Received
-     * Menggunakan SP: SP_Cari_ItemPOPR dengan @nTypeOrder=1
-     */
+    // Search items
     public function searchItems(Request $request)
     {
         try {
@@ -260,10 +220,7 @@ class ReceivedController extends Controller
         }
     }
 
-    /**
-     * Generate nomor dokumen otomatis
-     * Menggunakan SP: SP_ZDocNumbering dengan @nSeriesId=274
-     */
+    // Generate document number
     public function generateDocNo()
     {
         try {
@@ -289,10 +246,7 @@ class ReceivedController extends Controller
         }
     }
 
-    /**
-     * Mengambil daftar supplier/business partner
-     * Menggunakan SP: SP_Gridutama_BP dengan @nGrid=1, @nModuleId=83
-     */
+    // Get suppliers list
     public function getSuppliers(Request $request)
     {
         try {
@@ -315,11 +269,7 @@ class ReceivedController extends Controller
         }
     }
 
-    /**
-     * Update detail items dari Material Received
-     * Menyimpan perubahan ke table IM_RMIN_Detail
-     * TODO: Gunakan stored procedure untuk update (jika ada)
-     */
+    // Update detail items
     public function updateDetails(Request $request)
     {
         try {
@@ -342,7 +292,6 @@ class ReceivedController extends Controller
             $updatedCount = 0;
             $errors = [];
             
-            // Loop through each change and update
             foreach ($changes as $change) {
                 try {
                     $lineUid = $change['LINE_UID'] ?? null;
@@ -352,7 +301,6 @@ class ReceivedController extends Controller
                         continue;
                     }
                     
-                    // Build update query dynamically based on provided fields
                     $updateFields = [];
                     $updateValues = [];
                     
@@ -385,7 +333,6 @@ class ReceivedController extends Controller
                         continue;
                     }
                     
-                    // Add LINE_UID to values
                     $updateValues[] = $lineUid;
                     
                     $sql = "UPDATE IM_RMIN_Detail SET " . implode(', ', $updateFields) . " WHERE LINE_UID = ?";
@@ -417,26 +364,20 @@ class ReceivedController extends Controller
         }
     }
 
-    /**
-     * Mengambil daftar periode akuntansi
-     * Menggunakan view: V_FA_mPeriod dengan sorting dinamis
-     */
+    // Get periods list
     public function getPeriods(Request $request)
     {
         try {
             $sortBy = $request->input('sort_by', 'PeriodCode');
             $sortOrder = $request->input('sort_order', 'DESC');
             
-            // Validate sort column
             $allowedColumns = ['JournalPeriod', 'PeriodCode', 'Posted'];
             if (!in_array($sortBy, $allowedColumns)) {
                 $sortBy = 'PeriodCode';
             }
             
-            // Validate sort order
             $sortOrder = strtoupper($sortOrder) === 'ASC' ? 'ASC' : 'DESC';
             
-            // Use V_FA_mPeriod view - columns are already named correctly in the view
             $periods = DB::select("
                 SELECT 
                     JournalPeriod,
@@ -459,10 +400,7 @@ class ReceivedController extends Controller
         }
     }
 
-    /**
-     * Menyimpan periode yang dipilih ke session
-     * Periode ini akan digunakan untuk filter data Material Received
-     */
+    // Save selected period to session
     public function savePeriod(Request $request)
     {
         try {
@@ -476,17 +414,13 @@ class ReceivedController extends Controller
                 ], 400);
             }
             
-            // Convert to integer for consistency
             $periodCode = (int) $periodCode;
             
-            // Save to session
             Session::put('selected_period', $periodCode);
             Session::put('selected_period_name', $journalPeriod);
             
-            // Force save session immediately
             Session::save();
             
-            // Log for debugging
             \Log::info('Period saved to session', [
                 'period_code' => $periodCode,
                 'journal_period' => $journalPeriod,

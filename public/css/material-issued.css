@@ -1,8 +1,6 @@
-/* =======================================================
-   MATERIAL ISSUED PAGE STYLES
-   ======================================================= */
+/* Material Issued Styles */
 
-/* Full Height Viewport - No Page Scroll */
+/* Full height */
 html, body {
     margin: 0;
     padding: 0;
@@ -11,7 +9,6 @@ html, body {
     font-family: system-ui, -apple-system, sans-serif;
 }
 
-/* Cegah tampilan tanpa style */
 .sidebar { 
     min-width: 260px; 
 }
@@ -20,7 +17,7 @@ html, body {
     background: #f5f7fa; 
 }
 
-/* Fixed Sidebar di Desktop - No Scroll */
+/* Desktop sidebar */
 @media (min-width: 1024px) {
     #desktopSidebar {
         position: sticky;
@@ -32,7 +29,6 @@ html, body {
         overflow-x: hidden;
     }
     
-    /* Main content sama tinggi dengan sidebar */
     main {
         height: calc(100vh - 2rem);
         max-height: calc(100vh - 2rem);
@@ -40,14 +36,14 @@ html, body {
     }
 }
 
-/* Mobile: Allow scroll */
+/* Mobile */
 @media (max-width: 1023px) {
     html, body {
         overflow: auto;
     }
 }
 
-/* Scrollbar Thin */
+/* Scrollbar */
 .scrollbar-thin::-webkit-scrollbar { 
     width: 6px; 
     height: 6px; 
@@ -66,7 +62,7 @@ html, body {
     background: #555; 
 }
 
-/* Tombol Tabel Item */
+/* Table buttons */
 .btn-icon-table {
     padding: 4px 8px;
     border: 1px solid #d1d5db;
@@ -90,7 +86,7 @@ html, body {
     color: #dc2626;
 }
 
-/* Expand button styles - Match Material Received */
+/* Expand button */
 .icon-expand {
     display: inline-block;
     transition: transform 0.2s;

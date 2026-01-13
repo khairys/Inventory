@@ -49,7 +49,7 @@
                 </div>
                 <div class="p-2.5 sm:p-3">
                     <div class="flex flex-col gap-2">
-                        <!-- MOBILE (<768px): Layout vertikal terpisah -->
+                        <!-- Mobile -->
                         <div class="md:hidden flex flex-col gap-2">
                             <div class="flex gap-2">
                                 <div class="flex-1">
@@ -80,7 +80,7 @@
                             </div>
                         </div>
                         
-                        <!-- TABLET & DESKTOP (≥768px): Date From + Date To + Department dalam 1 BARIS -->
+                        <!-- TABLET & DESKTOP (≥768px) -->
                         <div class="hidden md:flex gap-2">
                             <div class="flex-1">
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Date From</label>
@@ -109,7 +109,7 @@
                             </div>
                         </div>
                         
-                        <!-- MOBILE (<768px): Layout baris terpisah -->
+                        <!-- Mobile Buttons -->
                         <div class="md:hidden flex flex-col gap-1.5">
                             <!-- Search Item -->
                             <div class="w-full">
@@ -134,7 +134,7 @@
                             </button>
                         </div>
                         
-                        <!-- TABLET & DESKTOP (≥768px): Search + Button inline -->
+                        <!-- Desktop Search -->
                         <div class="hidden md:flex gap-2">
                             <div class="flex-1">
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Search Item</label>
@@ -143,6 +143,7 @@
                             </div>
                         </div>
                         
+                        <!-- Desktop Buttons -->
                         <div class="hidden md:flex flex-wrap gap-1.5 items-center">
                             <button onclick="doSearch()" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg border border-blue-600 hover:bg-blue-700 hover:border-blue-700 text-xs font-medium transition-all duration-300 flex items-center gap-1">
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>

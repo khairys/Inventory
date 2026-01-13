@@ -10,25 +10,10 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\{Border, Fill, Alignment};
 
-/**
- * Material Issued Controller
- * Halaman transaksi keluar barang (RMOUT)
- * 
- * Stored Procedures:
- * - List: SP_Gridutama_RMOUT
- * - Generate DocNo: SP_ZDocNumbering (Series 273)
- * - Item Search: SP_Cari_StockRM
- * - Dept List: V_HR_mOrganization
- * - Ship To: SP_Gridutama_BP
- * - Vehicles: Query INV_sDET_ScanHistory
- * - Drivers: V_HR_Driver
- */
+// Material Issued Controller
 class IssuedController extends Controller
 {
-    /**
-     * Menampilkan halaman utama Material Issued
-     * Menggunakan SP_Gridutama_RMOUT dengan @nGrid=1
-     */
+    // Index page
     public function index(Request $request)
     {
         $user = Session::get('user');
@@ -62,10 +47,7 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Menampilkan detail dokumen tunggal untuk editing
-     * Menggunakan SP_Gridutama_RMOUT dengan @nGrid=1 dan @nGrid=0
-     */
+    // Show single document
     public function show($docNo)
     {
         $user = Session::get('user');
@@ -98,10 +80,7 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Mengambil daftar departemen tujuan
-     * Menggunakan view: V_HR_mOrganization
-     */
+    // Get departments list
     public function getDepartments()
     {
         try {
@@ -116,10 +95,7 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Mengambil daftar ship to / business partner
-     * Menggunakan SP: SP_Gridutama_BP dengan @nGrid=1
-     */
+    // Get ship to / business partner list
     public function getShipTo(Request $request)
     {
         try {
@@ -137,10 +113,7 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Mengambil daftar nomor kendaraan
-     * Query dari table: INV_sDET_ScanHistory
-     */
+    // Get vehicles list
     public function getVehicles(Request $request)
     {
         try {
@@ -158,10 +131,7 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Mengambil daftar driver/pengemudi
-     * Menggunakan view: V_HR_Driver
-     */
+    // Get drivers list
     public function getDrivers(Request $request)
     {
         try {
@@ -178,11 +148,7 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Mencari item stock untuk Material Issued
-     * Menggunakan SP: SP_Cari_StockRM
-     * Parameters: @cKeyword, @nDeptId, @cLocation, @nSeriesId
-     */
+    // Search stock items
     public function searchStock(Request $request)
     {
         try {
@@ -199,11 +165,7 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Generate nomor dokumen otomatis
-     * Menggunakan SP: SP_ZDocNumbering dengan @nSeriesId=273
-     * Parameter: @nDate, @nSeriesId
-     */
+    // Generate document number
     public function generateDocNo(Request $request)
     {
         try {
@@ -227,10 +189,7 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Mengambil detail items dari transaksi tertentu
-     * Menggunakan SP_Gridutama_RMOUT dengan @nGrid=0
-     */
+    // Get detail items
     public function getDetailItems($trxUid)
     {
         $user = Session::get('user');

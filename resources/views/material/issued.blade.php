@@ -61,7 +61,7 @@
                 </div>
                 <div class="p-2.5 sm:p-3">
                     <div class="flex flex-col gap-2">
-                        <!-- MOBILE (<768px): Layout vertikal terpisah -->
+                        <!-- Mobile -->
                         <div class="md:hidden flex flex-col gap-2">
                             <div class="w-full">
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Search Doc No</label>
@@ -82,7 +82,7 @@
                             </div>
                         </div>
                         
-                        <!-- TABLET & DESKTOP (≥768px): Search + Date From + Date To dalam 1 BARIS -->
+                        <!-- Desktop -->
                         <div class="hidden md:flex gap-2">
                             <div class="flex-1">
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Search Doc No</label>
@@ -101,7 +101,7 @@
                             </div>
                         </div>
                         
-                        <!-- MOBILE ONLY (< 768px): Button layout terpisah per baris -->
+                        <!-- Mobile Buttons -->
                         <div class="md:hidden flex flex-col gap-1.5">
                             <!-- Find & Refresh -->
                             <div class="flex gap-1.5">
@@ -140,7 +140,7 @@
                             </div>
                         </div>
                         
-                        <!-- TABLET & DESKTOP (≥768px): Button layout inline -->
+                        <!-- Desktop Buttons -->
                         <div class="hidden md:flex flex-wrap gap-1.5 items-center">
                             <button class="px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="doSearch()">
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg> Find
