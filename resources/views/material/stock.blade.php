@@ -114,8 +114,7 @@
                             <!-- Search Item -->
                             <div class="w-full">
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Search Item</label>
-                                <input type="text" id="searchInput" placeholder="Search by Item Code, Name, Category..." 
-                                    class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                <input type="text" id="searchInputMobile" class="search-input-field w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500" placeholder="Search by Item Code, Name, Category...">
                             </div>
                             
                             <!-- Find & Clear -->
@@ -129,7 +128,7 @@
                             </div>
                             
                             <!-- To Excel (Full Width) -->
-                            <button onclick="exportToExcel()" class="w-full px-3 py-2 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg hover:bg-emerald-100 hover:border-emerald-300 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1">
+                            <button onclick="exportExcel()" class="w-full px-3 py-2 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg hover:bg-emerald-100 hover:border-emerald-300 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1">
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> To Excel
                             </button>
                         </div>
@@ -138,8 +137,7 @@
                         <div class="hidden md:flex gap-2">
                             <div class="flex-1">
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Search Item</label>
-                                <input type="text" id="searchInput" placeholder="Search by Item Code, Name, Category..." 
-                                    class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                <input type="text" id="searchInputDesktop" class="search-input-field w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500" placeholder="Search by Item Code, Name, Category...">
                             </div>
                         </div>
                         
@@ -154,9 +152,7 @@
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> Clear
                             </button>
                             
-                            <div class="border-l border-gray-300 h-6"></div>
-                            
-                            <button onclick="exportToExcel()" class="px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg hover:bg-emerald-100 hover:border-emerald-300 text-xs font-medium transition-all duration-300 flex items-center gap-1">
+                            <button onclick="exportExcel()" class="px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg hover:bg-emerald-100 hover:border-emerald-300 text-xs font-medium transition-all duration-300 flex items-center gap-1">
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> To Excel
                             </button>
                         </div>
@@ -573,7 +569,11 @@
         
         // Search functionality
         function doSearch() {
-            const keyword = document.getElementById('searchInput').value.toLowerCase();
+            // Get value from visible input (mobile or desktop)
+            const mobileInput = document.getElementById('searchInputMobile');
+            const desktopInput = document.getElementById('searchInputDesktop');
+            const keyword = (mobileInput.offsetParent !== null ? mobileInput.value : desktopInput.value).toLowerCase();
+            
             const rows = document.querySelectorAll('#tableBody tr');
             
             let visibleCount = 0;
@@ -588,7 +588,9 @@
         }
 
         function clearSearch() {
-            document.getElementById('searchInput').value = '';
+            // Clear both inputs
+            document.getElementById('searchInputMobile').value = '';
+            document.getElementById('searchInputDesktop').value = '';
             const rows = document.querySelectorAll('#tableBody tr');
             rows.forEach(row => row.style.display = '');
             document.getElementById('entryCount').textContent = `Showing ${currentData.length} entries`;
@@ -598,7 +600,11 @@
             const dateFrom = document.getElementById('dateFrom').value;
             const dateTo = document.getElementById('dateTo').value;
             const department = document.getElementById('department').value;
-            const searchInput = document.getElementById('searchInput').value;
+            
+            // Get search value from visible input (mobile or desktop)
+            const mobileInput = document.getElementById('searchInputMobile');
+            const desktopInput = document.getElementById('searchInputDesktop');
+            const searchInput = (mobileInput.offsetParent !== null ? mobileInput.value : desktopInput.value);
             
             // Build URL with parameters
             const params = new URLSearchParams({

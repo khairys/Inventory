@@ -65,22 +65,22 @@ class DashboardController extends Controller
         // ═══════════════════════════════════════════════════════════════════
         // 2. LOW STOCK ITEM LIST
         // ═══════════════════════════════════════════════════════════════════
-        // Ambil data barang yang stoknya di bawah minimum
+        // Ambil data barang dengan stok terendah (fleksibel tanpa Min/Max config)
         try {
             $currentPeriod = (int)date('Ym');
             
             $allStocks = DB::select("EXEC SP_Gridutama_INV_sSUM ?, ?, ?", [1, $currentPeriod, 0]);
             
-            $stockWithMinMax = DB::select("
+            // Ambil master data items untuk mendapatkan Min/Max jika ada
+            $itemMasterData = DB::select("
                 SELECT 
                     m.ItemCode,
                     m.ItemName,
-                    m.InvMinStock as MinStock,
-                    m.InvMaxStock as MaxStock
+                    COALESCE(m.InvMinStock, 0) as MinStock,
+                    COALESCE(m.InvMaxStock, 0) as MaxStock
                 FROM FA_ItemMasterData m
                 WHERE m.InventoryItem = 1 
                 AND m.Active = 1
-                AND m.InvMinStock > 0
                 AND m.ItemCode IN (
                     SELECT ItemCode FROM FA_ItemMasterData 
                     WHERE InventoryItem=1 AND ItemGroup IN (3,4,5,6,8)
@@ -92,16 +92,28 @@ class DashboardController extends Controller
                 $stockMap[$stock->ItemCode] = $stock->OnhandStock ?? 0;
             }
             
-            $lowStockItems = collect($stockWithMinMax)
+            // Logic yang lebih fleksibel: tampilkan items dengan stok rendah
+            $lowStockItems = collect($itemMasterData)
                 ->map(function($item) use ($stockMap) {
                     $item->EndingStock = $stockMap[$item->ItemCode] ?? 0;
-                    $item->StockPercentage = $item->MinStock > 0 
-                        ? round(($item->EndingStock / $item->MinStock) * 100, 1)
-                        : 100;
+                    
+                    // Jika ada MinStock dikonfigurasi, gunakan itu
+                    if ($item->MinStock > 0) {
+                        $item->StockPercentage = round(($item->EndingStock / $item->MinStock) * 100, 1);
+                        $item->IsLowStock = $item->EndingStock < $item->MinStock;
+                    } else {
+                        // Jika tidak ada MinStock, gunakan threshold 100 unit
+                        $threshold = 100;
+                        $item->MinStock = $threshold; // Set default untuk display
+                        $item->StockPercentage = round(($item->EndingStock / $threshold) * 100, 1);
+                        $item->IsLowStock = $item->EndingStock < $threshold;
+                    }
+                    
                     return $item;
                 })
                 ->filter(function($item) {
-                    return $item->EndingStock < $item->MinStock;
+                    // Filter: hanya tampilkan yang stoknya rendah dan > 0
+                    return $item->IsLowStock && $item->EndingStock > 0;
                 })
                 ->sortBy('StockPercentage')
                 ->take(10);
