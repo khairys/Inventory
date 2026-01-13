@@ -18,6 +18,7 @@ Route::middleware(['user.session'])->group(function () {
     Route::prefix('material/issued')->name('material.issued.')->group(function () {
         Route::get('/', [IssuedController::class, 'index'])->name('index');
         Route::get('/export', [IssuedController::class, 'export'])->name('export');
+        Route::get('/export-detail/{docNo}', [IssuedController::class, 'exportDetail'])->name('export-detail');
         Route::get('/departments', [IssuedController::class, 'getDepartments'])->name('departments');
         Route::get('/shipto', [IssuedController::class, 'getShipTo'])->name('shipto');
         Route::get('/vehicles', [IssuedController::class, 'getVehicles'])->name('vehicles');
