@@ -975,11 +975,13 @@ function customAlert(message, title = 'Alert') {
         // Update link tombol Excel berdasarkan mode (list atau detail)
         function updateExcelButton(docNo = null) {
             const btnExcel = document.getElementById('btnExcelDetail');
-            if (!btnExcel) return;
+            const btnExcelMobile = document.getElementById('btnExcelDetailMobile');
             
             if (docNo) {
                 // Mode detail - export detail items dari dokumen tertentu
-                btnExcel.href = `/material/issued/export-detail/${docNo}`;
+                const url = `/material/issued/export-detail/${docNo}`;
+                if (btnExcel) btnExcel.href = url;
+                if (btnExcelMobile) btnExcelMobile.href = url;
             } else {
                 // Mode list - export semua dokumen
                 const dateFrom = document.getElementById('dateFrom')?.value || '';
@@ -991,7 +993,9 @@ function customAlert(message, title = 'Alert') {
                 if (dateFrom) params.append('date_from', dateFrom);
                 if (dateTo) params.append('date_to', dateTo);
                 
-                btnExcel.href = `/material/issued/export?${params.toString()}`;
+                const url = `/material/issued/export?${params.toString()}`;
+                if (btnExcel) btnExcel.href = url;
+                if (btnExcelMobile) btnExcelMobile.href = url;
             }
         }
 
