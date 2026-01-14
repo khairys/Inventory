@@ -88,6 +88,36 @@
     text-decoration: underline; 
 }
 
+/* Alert Messages */
+.alert {
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.alert p {
+    margin: 0;
+    color: inherit;
+}
+
+.alert-success {
+    background-color: #d1fae5;
+    color: #065f46;
+    border: 1px solid #6ee7b7;
+}
+
+.alert-danger {
+    background-color: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+}
+
+.alert-danger p:not(:last-child) {
+    margin-bottom: 6px;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
     .login-container .glass-card { 

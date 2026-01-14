@@ -8,7 +8,11 @@ use Illuminate\Support\Facades\Session;
 
 /**
  * Controller untuk autentikasi user (Login & Logout)
- * Menggunakan SP: SP_ZLoginAuthUser
+ * Menggunakan SP: SP_ZLoginAuthUserWeb
+ * 
+ * Note: Password di-input dalam bentuk PLAIN TEXT oleh user
+ * SP akan otomatis mengenkripsi password dengan dbo.EnkriptWeb()
+ * kemudian membandingkan dengan password encrypted di database
  */
 class AuthController extends Controller
 {
@@ -26,8 +30,15 @@ class AuthController extends Controller
 
     /**
      * Proses login user
-     * Menggunakan SP: SP_ZLoginAuthUser
-     * Parameters: @Username, @Password
+     * Menggunakan SP: SP_ZLoginAuthUserWeb
+     * Parameters: @cUserLogon (username), @cPassword (plain text), @cType (1=login, 2=info)
+     * 
+     * Flow:
+     * 1. User input password plain text (contoh: "pass")
+     * 2. SP menerima password plain
+     * 3. SP enkripsi dengan dbo.EnkriptWeb() → "rdwx"
+     * 4. Compare dengan database (password sudah encrypted)
+     * 5. Return user info jika match
      */
     public function login(Request $request)
     {
@@ -40,6 +51,8 @@ class AuthController extends Controller
         $password = $request->input('password');
 
         try {
+            // SP_ZLoginAuthUserWeb: Kirim password PLAIN, SP akan enkripsi otomatis
+            // Parameter ke-3 (@cType): 1 = Login authentication, 2 = User info only
             $result = DB::select("EXEC SP_ZLoginAuthUserWeb ?, ?, ?", [$username, $password, 1]);
 
             if (!empty($result)) {
@@ -50,7 +63,7 @@ class AuthController extends Controller
                     
                     Session::put('user', [
                         'UserId' => $user->UserId,
-                        'UserLogon' => $username,
+                        'UserLogon' => $user->UserLogon ?? $username, // SP returns UserLogon field
                         'NamaUser' => $user->NamaUser,
                         'DeptId' => $user->DeptId,
                         'DeptName' => $user->DeptName,
