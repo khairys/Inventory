@@ -61,9 +61,10 @@ class AuthController extends Controller
                 if (isset($user->LogonStatus) && $user->LogonStatus === 'OK' && 
                     isset($user->PasswordStatus) && $user->PasswordStatus === 'OK') {
                     
+                    // Store basic user info
                     Session::put('user', [
                         'UserId' => $user->UserId,
-                        'UserLogon' => $user->UserLogon ?? $username, // SP returns UserLogon field
+                        'UserLogon' => $user->UserLogon ?? $username,
                         'NamaUser' => $user->NamaUser,
                         'DeptId' => $user->DeptId,
                         'DeptName' => $user->DeptName,
@@ -71,6 +72,12 @@ class AuthController extends Controller
                         'Skin' => $user->Skin ?? 'Office 2016 Colorful',
                         'WebDashboard' => $user->WebDashboard ?? '',
                     ]);
+
+                    // SP_ZUserAuthGive: Get module & action authorization
+                    $this->loadUserAuthorization($user->UserId, $username);
+
+                    // SP_ZUserAuthDOC: Get document series authorization  
+                    $this->loadDocumentAuthorization($user->UserId, $username);
 
                     if ($request->filled('remember')) {
                         Session::put('remember_user', true);
@@ -107,9 +114,104 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         Session::forget('user');
+        Session::forget('user_modules');
+        Session::forget('user_actions');
+        Session::forget('user_documents');
         Session::forget('remember_user');
         Session::flush();
         
         return redirect()->route('login')->with('success', 'Anda telah berhasil logout.');
+    }
+
+    /**
+     * Load user module & action authorization menggunakan SP_ZUserAuthGive
+     * 
+     * @param int $userId
+     * @param string $username
+     * @return void
+     */
+    private function loadUserAuthorization($userId, $username)
+    {
+        try {
+            // Grid Type 1: Get module list yang boleh diakses user
+            $modules = DB::select("EXEC SP_ZUserAuthGive ?, ?, ?", [$userId, 1, $username]);
+            
+            // Grid Type 2: Get action details per module
+            $actions = DB::select("EXEC SP_ZUserAuthGive ?, ?, ?", [$userId, 2, $username]);
+
+            // Format modules untuk sidebar (filter hanya yang Choice = 1)
+            $authorizedModules = array_filter($modules, function($module) {
+                return $module->Choice == 1;
+            });
+
+            // Format actions per module (filter hanya yang Choice = 1)
+            $authorizedActions = [];
+            foreach ($actions as $action) {
+                if ($action->Choice == 1) {
+                    $moduleId = $action->ModuleId;
+                    if (!isset($authorizedActions[$moduleId])) {
+                        $authorizedActions[$moduleId] = [];
+                    }
+                    $authorizedActions[$moduleId][] = [
+                        'ActionIndex' => $action->ActionIndex,
+                        'IdAction' => $action->IdAction,
+                        'ActionInitial' => $action->ActionInitial,
+                        'ActionDescription' => $action->ActionDescription,
+                        'ActiveUntil' => $action->ActiveUntil,
+                    ];
+                }
+            }
+
+            // Store ke session
+            Session::put('user_modules', array_values($authorizedModules));
+            Session::put('user_actions', $authorizedActions);
+
+        } catch (\Exception $e) {
+            // Jika error, set default kosong
+            Session::put('user_modules', []);
+            Session::put('user_actions', []);
+        }
+    }
+
+    /**
+     * Load document series authorization menggunakan SP_ZUserAuthDOC
+     * 
+     * @param int $userId
+     * @param string $username
+     * @return void
+     */
+    private function loadDocumentAuthorization($userId, $username)
+    {
+        try {
+            // Grid Type 2: Get document series yang boleh diakses user (type 2 = specific user)
+            $documents = DB::select("EXEC SP_ZUserAuthDOC ?, ?, ?", [$userId, 2, $username]);
+
+            // Format documents (filter hanya yang Active = 1)
+            $authorizedDocuments = [];
+            foreach ($documents as $doc) {
+                if ($doc->Active == 1) {
+                    $moduleId = $doc->ModuleId;
+                    if (!isset($authorizedDocuments[$moduleId])) {
+                        $authorizedDocuments[$moduleId] = [];
+                    }
+                    $authorizedDocuments[$moduleId][] = [
+                        'DocSeries' => $doc->DocSeries,
+                        'ProcessModule' => $doc->ProcessModule,
+                        'DocDesc' => $doc->DocDesc,
+                        'DocPrefix' => $doc->DocPrefix,
+                        'DocMidFix' => $doc->DocMidFix,
+                        'DocSuffix' => $doc->DocSuffix,
+                        'ValidUntil' => $doc->ValidUntil,
+                    ];
+                }
+            }
+
+            // Store ke session
+            Session::put('user_documents', $authorizedDocuments);
+
+        } catch (\Exception $e) {
+            // Jika error, set default kosong
+            Session::put('user_documents', []);
+        }
     }
 }
