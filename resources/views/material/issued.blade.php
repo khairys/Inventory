@@ -61,12 +61,12 @@
             <div class="flex flex-col gap-2 flex-1" style="min-height: 0;">
 
             <!-- Bagian Filter & Pencarian -->
-            <section id="filter-search-section" class="bg-white rounded-xl border border-gray-200 shadow-md flex-shrink-0">
+            <section id="filter-search-section" class="bg-white rounded-xl border border-gray-200 shadow-md flex-shrink-0" style="overflow: visible;">
                 <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between">
                     <h4 class="text-sm font-semibold text-gray-800">Filter & Search</h4>
                     <span class="text-xs text-gray-600">Year: <strong class="text-blue-600" id="yearDisplay">2026</strong></span>
                 </div>
-                <div class="p-2.5 sm:p-3">
+                <div class="p-2.5 sm:p-3" style="overflow: visible;">
                     <div class="flex flex-col gap-2">
                         <!-- Mobile -->
                         <div class="md:hidden flex flex-col gap-2">
@@ -121,11 +121,11 @@
                             </div>
                             
                             <!-- New (Full Width) with Dropdown -->
-                            <div class="relative w-full" id="newButtonWrapper">
+                            <div class="relative w-full" id="newButtonWrapper" style="z-index: 50;">
                                 <button class="w-full px-3 py-2 bg-blue-600 text-white rounded-lg border border-blue-600 hover:bg-blue-700 hover:border-blue-700 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1" onclick="window.toggleDocTypeDropdown(event)">
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> New
                                 </button>
-                                <div id="docTypeDropdown" class="doc-type-dropdown hidden absolute left-0 right-0 mt-2 bg-white border border-gray-200 z-[100]" style="max-height: 380px; overflow-y: auto;">
+                                <div id="docTypeDropdown" class="doc-type-dropdown hidden absolute left-0 right-0 mt-2 bg-white border border-gray-200 shadow-lg" style="max-height: 380px; overflow-y: auto; z-index: 9999;">
                                     <!-- Dropdown content will be populated by JavaScript -->
                                 </div>
                             </div>
@@ -151,11 +151,11 @@
                             </button>
                             
                             <!-- New Button with Dropdown -->
-                            <div class="relative" id="newButtonWrapperDesktop">
+                            <div class="relative" id="newButtonWrapperDesktop" style="z-index: 50;">
                                 <button class="px-3 py-1.5 bg-blue-600 text-white rounded-lg border border-blue-600 hover:bg-blue-700 hover:border-blue-700 text-xs font-medium transition-all duration-300 flex items-center gap-1" onclick="window.toggleDocTypeDropdown(event)">
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> New
                                 </button>
-                                <div id="docTypeDropdownDesktop" class="doc-type-dropdown hidden absolute left-0 mt-2 bg-white border border-gray-200 z-[100]" style="min-width: 380px; max-height: 450px; overflow-y: auto;">
+                                <div id="docTypeDropdownDesktop" class="doc-type-dropdown hidden absolute left-0 mt-2 bg-white border border-gray-200 shadow-lg" style="min-width: 380px; max-height: 450px; overflow-y: auto; z-index: 9999;">
                                     <!-- Dropdown content will be populated by JavaScript -->
                                 </div>
                             </div>
