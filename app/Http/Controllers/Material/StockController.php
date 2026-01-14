@@ -14,6 +14,9 @@ use PhpOffice\PhpSpreadsheet\Style\{Border, Fill, Alignment, NumberFormat};
 // Material Stock Controller
 class StockController extends Controller
 {
+    // Module ID untuk Material Stock (sesuaikan dengan database Anda)
+    const MODULE_ID = 6;
+    
     // Index page
     public function index(Request $request)
     {
@@ -39,6 +42,14 @@ class StockController extends Controller
     // Get stock data via AJAX
     public function getData(Request $request)
     {
+        // Check VIEW permission
+        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to view stock data'
+            ], 403);
+        }
+        
         try {
             $dateFrom = $request->get('date_from', date('Y-m-01'));
             $dateTo = $request->get('date_to', date('Y-m-d'));
@@ -129,6 +140,15 @@ class StockController extends Controller
     // Export to Excel
     public function export(Request $request)
     {
+        // Check permission EXPORT
+        if (!can_perform_action(self::MODULE_ID, 'EXPORT')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to export data',
+                'action' => 'EXPORT'
+            ], 403);
+        }
+        
         try {
             $dateFrom = $request->get('date_from', date('Y-m-01'));
             $dateTo = $request->get('date_to', date('Y-m-d'));
@@ -236,6 +256,14 @@ class StockController extends Controller
 
     public function getStockCard(Request $request)
     {
+        // Check VIEW permission
+        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to view stock card data'
+            ], 403);
+        }
+        
         try {
             $itemCode = $request->get('item_code');
             $dateFrom = $request->get('date_from', date('Y-m-01'));
@@ -286,6 +314,14 @@ class StockController extends Controller
 
     public function getPriceHistory(Request $request)
     {
+        // Check VIEW permission
+        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to view price history'
+            ], 403);
+        }
+        
         try {
             $itemCode = $request->get('item_code');
             $dateFrom = $request->get('date_from', date('Y-01-01'));

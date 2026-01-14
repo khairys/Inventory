@@ -14,6 +14,9 @@ use PhpOffice\PhpSpreadsheet\Style\{Border, Fill, Alignment};
 // Material Received Controller
 class ReceivedController extends Controller
 {
+    // Module ID untuk Material Received (sesuaikan dengan database Anda)
+    const MODULE_ID = 7;
+    
     // Index page
     public function index(Request $request)
     {
@@ -73,6 +76,14 @@ class ReceivedController extends Controller
     // Get detail items
     public function getDetails($trxUid)
     {
+        // Check VIEW permission
+        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to view details'
+            ], 403);
+        }
+        
         $user = Session::get('user');
         $deptId = $user['DeptId'] ?? 14;
         
@@ -89,6 +100,15 @@ class ReceivedController extends Controller
     // Export to Excel
     public function export(Request $request)
     {
+        // Check permission EXPORT
+        if (!can_perform_action(self::MODULE_ID, 'EXPORT')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to export data',
+                'action' => 'EXPORT'
+            ], 403);
+        }
+        
         $user = Session::get('user');
         
         $periode = Session::get('selected_period');
@@ -204,6 +224,14 @@ class ReceivedController extends Controller
     // Show single document
     public function show($docNo)
     {
+        // Check VIEW permission
+        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to view this document'
+            ], 403);
+        }
+        
         try {
             $user = Session::get('user');
             $deptId = $user['DeptId'] ?? 0;
@@ -228,6 +256,14 @@ class ReceivedController extends Controller
     // Get departments list
     public function getDepartments()
     {
+        // Check VIEW permission
+        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to access this resource'
+            ], 403);
+        }
+        
         try {
             $departments = DB::select("SELECT Id, Department FROM V_HR_mOrganization ORDER BY Department");
             
@@ -246,6 +282,14 @@ class ReceivedController extends Controller
     // Search items
     public function searchItems(Request $request)
     {
+        // Check VIEW permission
+        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to search items'
+            ], 403);
+        }
+        
         try {
             $search = $request->input('search', '');
             
@@ -269,6 +313,14 @@ class ReceivedController extends Controller
     // Generate document number
     public function generateDocNo()
     {
+        // Check ADD permission (untuk create new document)
+        if (!can_perform_action(self::MODULE_ID, 'ADD')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to create new documents'
+            ], 403);
+        }
+        
         try {
             $user = Session::get('user');
             $userId = $user['Id'] ?? 1;
@@ -295,6 +347,14 @@ class ReceivedController extends Controller
     // Get suppliers list
     public function getSuppliers(Request $request)
     {
+        // Check VIEW permission
+        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to access supplier list'
+            ], 403);
+        }
+        
         try {
             $search = $request->input('search', '');
             
@@ -318,6 +378,15 @@ class ReceivedController extends Controller
     // Update detail items
     public function updateDetails(Request $request)
     {
+        // Check permission EDIT
+        if (!can_perform_action(self::MODULE_ID, 'EDIT')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to edit data',
+                'action' => 'EDIT'
+            ], 403);
+        }
+        
         try {
             $trxUid = $request->input('trx_uid');
             $changes = $request->input('changes', []);
@@ -413,6 +482,14 @@ class ReceivedController extends Controller
     // Get periods list
     public function getPeriods(Request $request)
     {
+        // Check VIEW permission
+        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to access periods'
+            ], 403);
+        }
+        
         try {
             $sortBy = $request->input('sort_by', 'PeriodCode');
             $sortOrder = $request->input('sort_order', 'DESC');
@@ -449,6 +526,14 @@ class ReceivedController extends Controller
     // Save selected period to session
     public function savePeriod(Request $request)
     {
+        // Check EDIT permission (changing period affects data access)
+        if (!can_perform_action(self::MODULE_ID, 'EDIT')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to change period settings'
+            ], 403);
+        }
+        
         try {
             $periodCode = $request->input('period_code');
             $journalPeriod = $request->input('journal_period');

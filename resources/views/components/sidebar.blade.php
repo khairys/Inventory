@@ -1,4 +1,56 @@
 {{-- Komponen Sidebar/Navbar Responsif --}}
+@php
+    $user = Session::get('user');
+    $userId = $user['UserId'] ?? null;
+    $userModules = Session::get('user_modules', []);
+    
+    // Helper function to check if user has access to a module
+    function hasModuleAccess($moduleId, $userModules, $userId) {
+        // SuperAdmin always has access
+        if ($userId == 1) return true;
+        
+        // Check if module exists with Choice=1
+        $hasChoiceOne = false;
+        foreach ($userModules as $module) {
+            if ($module->Id == $moduleId && $module->Choice == 1) {
+                $hasChoiceOne = true;
+                break;
+            }
+        }
+        
+        // If user has explicit Choice=1, grant access
+        if ($hasChoiceOne) {
+            return true;
+        }
+        
+        // IMPORTANT: Default behavior for compatibility with existing database
+        // If NO modules have Choice=1 (database permissions not set up yet),
+        // allow access to Material modules for all logged-in users
+        // This matches the original application behavior
+        $totalChoiceOne = 0;
+        foreach ($userModules as $module) {
+            if ($module->Choice == 1) {
+                $totalChoiceOne++;
+            }
+        }
+        
+        // If user has NO permissions set (all Choice=0), allow Material access
+        // This prevents breaking existing users when migrating from old system
+        if ($totalChoiceOne == 0) {
+            // Material modules: 6=Stock, 7=Received, 8=Issued
+            if (in_array($moduleId, [6, 7, 8])) {
+                return true;
+            }
+        }
+        
+        return false;
+    }
+    
+    // Module IDs
+    $canAccessReceived = hasModuleAccess(7, $userModules, $userId);
+    $canAccessIssued = hasModuleAccess(8, $userModules, $userId);
+    $canAccessStock = hasModuleAccess(6, $userModules, $userId);
+@endphp
 
 <nav id="desktopSidebar" class="hidden lg:flex w-64 flex-shrink-0 flex-col px-6 py-7 rounded-2xl shadow-xl h-full">
     <div class="mb-9 pb-5">
@@ -13,24 +65,33 @@
                 Dashboard
             </a>
         </li>
+        
+        @if($canAccessReceived)
         <li>
             <a href="{{ route('material.received.index') }}" 
                class="block px-4 py-3.5 rounded-lg text-[0.95rem] font-medium transition-all duration-300 no-underline {{ Request::routeIs('material.received.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-blue-500/15 hover:text-white' }}">
                 Material Received
             </a>
         </li>
+        @endif
+        
+        @if($canAccessIssued)
         <li>
             <a href="{{ route('material.issued.index') }}" 
                class="block px-4 py-3.5 rounded-lg text-[0.95rem] font-medium transition-all duration-300 no-underline {{ Request::routeIs('material.issued.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-blue-500/15 hover:text-white' }}">
                 Material Issued
             </a>
         </li>
+        @endif
+        
+        @if($canAccessStock)
         <li>
             <a href="{{ route('material.stock.index') }}" 
                class="block px-4 py-3.5 rounded-lg text-[0.95rem] font-medium transition-all duration-300 no-underline {{ Request::routeIs('material.stock.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-blue-500/15 hover:text-white' }}">
                 Material Stock
             </a>
         </li>
+        @endif
     </ul>
     <div class="mt-auto pt-4">
         <button onclick="showLogoutModal()" 
@@ -56,24 +117,33 @@
                     Dashboard
                 </a>
             </li>
+            
+            @if($canAccessReceived)
             <li>
                 <a href="{{ route('material.received.index') }}" 
                    class="mobile-menu-item-text block px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg text-xs lg:text-sm font-medium transition-all duration-200 no-underline text-center leading-tight {{ Request::routeIs('material.received.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
                     Material<br class="md:inline lg:hidden">Received
                 </a>
             </li>
+            @endif
+            
+            @if($canAccessIssued)
             <li>
                 <a href="{{ route('material.issued.index') }}" 
                    class="mobile-menu-item-text block px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg text-xs lg:text-sm font-medium transition-all duration-200 no-underline text-center leading-tight {{ Request::routeIs('material.issued.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
                     Material<br class="md:inline lg:hidden">Issued
                 </a>
             </li>
+            @endif
+            
+            @if($canAccessStock)
             <li>
                 <a href="{{ route('material.stock.index') }}" 
                    class="mobile-menu-item-text block px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg text-xs lg:text-sm font-medium transition-all duration-200 no-underline text-center leading-tight {{ Request::routeIs('material.stock.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
                     Material<br class="md:inline lg:hidden">Stock
                 </a>
             </li>
+            @endif
         </ul>
         
         <!-- Tombol Logout -->
@@ -102,24 +172,34 @@
                     Dashboard
                 </a>
             </li>
+            
+            @if($canAccessReceived)
             <li>
                 <a href="{{ route('material.received.index') }}" 
                    class="block px-4 py-3 text-sm font-medium transition-all duration-200 no-underline border-b border-white/5 {{ Request::routeIs('material.received.*') ? 'bg-blue-500/20 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
                     Material Received
                 </a>
             </li>
+            @endif
+            
+            @if($canAccessIssued)
             <li>
                 <a href="{{ route('material.issued.index') }}" 
                    class="block px-4 py-3 text-sm font-medium transition-all duration-200 no-underline border-b border-white/5 {{ Request::routeIs('material.issued.*') ? 'bg-blue-500/20 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
                     Material Issued
                 </a>
             </li>
+            @endif
+            
+            @if($canAccessStock)
             <li>
                 <a href="{{ route('material.stock.index') }}" 
                    class="block px-4 py-3 text-sm font-medium transition-all duration-200 no-underline border-b border-white/5 {{ Request::routeIs('material.stock.*') ? 'bg-blue-500/20 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
                     Material Stock
                 </a>
             </li>
+            @endif
+            
             <li>
                 <button onclick="showLogoutModal()" 
                    class="w-full text-left px-4 py-3 text-sm font-medium transition-all duration-200 no-underline text-red-300 hover:bg-red-500/20 hover:text-red-200 cursor-pointer border-0">
