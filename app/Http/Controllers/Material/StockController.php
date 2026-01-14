@@ -17,7 +17,7 @@ class StockController extends Controller
     // Index page
     public function index(Request $request)
     {
-        $user = session('user');
+        $user = Session::get('user');
         $dateFrom = $request->get('date_from', date('Y-m-01'));
         $dateTo = $request->get('date_to', date('Y-m-d'));
         $department = $request->get('department', 'ALL');

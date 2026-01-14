@@ -34,7 +34,11 @@
                         <h3 class="text-sm sm:text-base font-semibold text-gray-800">Material Received - IM MEI</h3>
                         <p class="text-xs text-gray-500">Penerimaan Material Masuk - Inventory Management</p>
                     </div>
-                    <div class="flex-shrink-0">
+                    <div class="flex items-center gap-3 flex-shrink-0">
+                        <div class="hidden sm:flex flex-col items-end">
+                            <span class="text-sm font-semibold text-gray-800">{{ $user['NamaUser'] ?? 'User' }}</span>
+                           
+                        </div>
                         <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs font-semibold shadow-md">
                             {{ strtoupper(substr($user['NamaUser'] ?? 'US', 0, 2)) }}
                         </div>
@@ -205,7 +209,7 @@
                                     ondblclick="openDetail('{{ $item->DocNo }}')">
                                     <td class="px-2 py-1.5 text-center">
                                         <button class="w-5 h-5 flex items-center justify-center text-gray-600 hover:text-blue-600 transition-colors mx-auto" onclick="event.stopPropagation(); toggleDetails('{{ $item->TRX_UID }}')">
-                                            ▶
+                                            <span class="icon-expand">▶</span>
                                         </button>
                                     </td>
                                     <td class="px-2 py-1.5 text-center text-gray-700">{{ date('d/m/Y', strtotime($item->TRX_Date)) }}</td>
