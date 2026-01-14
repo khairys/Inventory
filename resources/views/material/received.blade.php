@@ -13,6 +13,9 @@
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
     <!-- CSS Lokal -->
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
@@ -31,7 +34,9 @@
             <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2 shadow-md flex-shrink-0">
                 <div class="flex justify-between items-start gap-3">
                     <div class="flex-1 min-w-0">
-                        <h3 class="text-sm sm:text-base font-semibold text-gray-800">Material Received - IM MEI</h3>
+                        <h3 class="text-sm sm:text-base font-semibold text-gray-800 page-title">
+                            Material Received - IM MEI
+                        </h3>
                         <p class="text-xs text-gray-500">Penerimaan Material Masuk - Inventory Management</p>
                     </div>
                     <div class="flex items-center gap-3 flex-shrink-0">
@@ -1501,6 +1506,9 @@
             }
         });
     </script>
+    
+    <!-- Modal Not Permitted -->
+    @include('components.modal-not-permitted')
 
 </body>
 </html>

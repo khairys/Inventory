@@ -9,6 +9,11 @@ if (!function_exists('can_access_module')) {
      */
     function can_access_module($moduleId)
     {
+        // Check if auth is disabled (for testing)
+        if (!config('app.auth_enabled', true)) {
+            return true;
+        }
+
         $user = session('user');
         $userId = $user['UserId'] ?? null;
 
@@ -19,16 +24,23 @@ if (!function_exists('can_access_module')) {
 
         $userModules = session('user_modules', []);
         
+        // Check for explicit Choice=1
         foreach ($userModules as $module) {
             if ($module->Id == $moduleId && $module->Choice == 1) {
-                // Check expiration
-                $activeUntil = strtotime($module->ActiveUntil);
-                $now = time();
-                
-                if ($activeUntil >= $now) {
-                    return true;
-                }
+                return true;
             }
+        }
+        
+        // Default allow for Material modules if no permissions set
+        $totalChoiceOne = 0;
+        foreach ($userModules as $module) {
+            if ($module->Choice == 1) {
+                $totalChoiceOne++;
+            }
+        }
+        
+        if ($totalChoiceOne == 0 && in_array($moduleId, [6, 7, 8])) {
+            return true;
         }
 
         return false;
@@ -45,6 +57,11 @@ if (!function_exists('can_perform_action')) {
      */
     function can_perform_action($moduleId, $actionInitial)
     {
+        // Check if auth is disabled (for testing)
+        if (!config('app.auth_enabled', true)) {
+            return true;
+        }
+
         $user = session('user');
         $userId = $user['UserId'] ?? null;
 
@@ -55,20 +72,26 @@ if (!function_exists('can_perform_action')) {
 
         $userActions = session('user_actions', []);
         
-        if (!isset($userActions[$moduleId])) {
-            return false;
-        }
-
-        foreach ($userActions[$moduleId] as $action) {
-            if ($action['ActionInitial'] == $actionInitial) {
-                // Check expiration
-                $activeUntil = strtotime($action['ActiveUntil']);
-                $now = time();
-                
-                if ($activeUntil >= $now) {
+        // Check for explicit action permission
+        if (isset($userActions[$moduleId])) {
+            foreach ($userActions[$moduleId] as $action) {
+                if ($action['ActionInitial'] == $actionInitial && ($action['Choice'] ?? 1) == 1) {
                     return true;
                 }
             }
+        }
+        
+        // Default allow for Material modules if no permissions set
+        $userModules = session('user_modules', []);
+        $totalChoiceOne = 0;
+        foreach ($userModules as $module) {
+            if ($module->Choice == 1) {
+                $totalChoiceOne++;
+            }
+        }
+        
+        if ($totalChoiceOne == 0 && in_array($moduleId, [6, 7, 8])) {
+            return true;
         }
 
         return false;
@@ -85,6 +108,11 @@ if (!function_exists('can_use_document_series')) {
      */
     function can_use_document_series($moduleId, $docSeries)
     {
+        // Check if auth is disabled (for testing)
+        if (!config('app.auth_enabled', true)) {
+            return true;
+        }
+
         $user = session('user');
         $userId = $user['UserId'] ?? null;
 
@@ -96,6 +124,10 @@ if (!function_exists('can_use_document_series')) {
         $userDocuments = session('user_documents', []);
         
         if (!isset($userDocuments[$moduleId])) {
+            // Default allow for Material modules if no doc permissions set
+            if (in_array($moduleId, [6, 7, 8])) {
+                return true;
+            }
             return false;
         }
 

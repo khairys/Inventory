@@ -139,31 +139,30 @@ class AuthController extends Controller
             // Grid Type 2: Get action details per module
             $actions = DB::select("EXEC SP_ZUserAuthGive ?, ?, ?", [$userId, 2, $username]);
 
-            // Format modules untuk sidebar (filter hanya yang Choice = 1)
-            $authorizedModules = array_filter($modules, function($module) {
-                return $module->Choice == 1;
-            });
-
-            // Format actions per module (filter hanya yang Choice = 1)
+            // IMPORTANT: Store ALL modules with their Choice flags (don't filter Choice=1)
+            // Original application stores all modules and checks Choice flag when needed
+            // This matches the stored procedure design that returns ALL modules via LEFT JOIN
+            
+            // Format actions per module (store ALL actions with Choice flag)
             $authorizedActions = [];
             foreach ($actions as $action) {
-                if ($action->Choice == 1) {
-                    $moduleId = $action->ModuleId;
-                    if (!isset($authorizedActions[$moduleId])) {
-                        $authorizedActions[$moduleId] = [];
-                    }
-                    $authorizedActions[$moduleId][] = [
-                        'ActionIndex' => $action->ActionIndex,
-                        'IdAction' => $action->IdAction,
-                        'ActionInitial' => $action->ActionInitial,
-                        'ActionDescription' => $action->ActionDescription,
-                        'ActiveUntil' => $action->ActiveUntil,
-                    ];
+                $moduleId = $action->ModuleId;
+                if (!isset($authorizedActions[$moduleId])) {
+                    $authorizedActions[$moduleId] = [];
                 }
+                $authorizedActions[$moduleId][] = [
+                    'ActionIndex' => $action->ActionIndex,
+                    'IdAction' => $action->IdAction,
+                    'ActionInitial' => $action->ActionInitial,
+                    'ActionDescription' => $action->ActionDescription,
+                    'ActiveUntil' => $action->ActiveUntil,
+                    'Choice' => $action->Choice, // Keep Choice flag for runtime checking
+                ];
             }
 
-            // Store ke session
-            Session::put('user_modules', array_values($authorizedModules));
+            // Store ALL modules to session (including Choice=0)
+            // This allows the application to check permissions at runtime
+            Session::put('user_modules', array_values($modules));
             Session::put('user_actions', $authorizedActions);
 
         } catch (\Exception $e) {

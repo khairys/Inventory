@@ -12,6 +12,9 @@
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
     <!-- CSS Lokal -->
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
@@ -29,7 +32,9 @@
             <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2 shadow-md flex-shrink-0">
                 <div class="flex justify-between items-start gap-3">
                     <div class="flex-1 min-w-0">
-                        <h3 class="text-sm sm:text-base font-semibold text-gray-800">Material Stock Monitoring - IM MEI</h3>
+                        <h3 class="text-sm sm:text-base font-semibold text-gray-800 page-title">
+                            Material Stock Monitoring - IM MEI
+                        </h3>
                         <p class="text-xs text-gray-500">Monitoring Posisi Stok Material - Inventory Management</p>
                     </div>
                     <div class="flex items-center gap-3 flex-shrink-0">
@@ -132,9 +137,15 @@
                             </div>
                             
                             <!-- To Excel (Full Width) -->
+                            @if(can_perform_action(6, 'EXPORT'))
                             <button onclick="exportExcel()" class="w-full px-3 py-2 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg hover:bg-emerald-100 hover:border-emerald-300 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1">
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> To Excel
                             </button>
+                            @else
+                            <button onclick="showNotPermittedModal('You do not have permission to export data')" class="w-full px-3 py-2 bg-gray-100 border border-gray-300 text-gray-400 rounded-lg cursor-not-allowed text-xs font-medium flex items-center justify-center gap-1" disabled>
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg> To Excel (No Permission)
+                            </button>
+                            @endif
                         </div>
                         
                         <!-- Desktop Search -->
@@ -156,9 +167,11 @@
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> Clear
                             </button>
                             
+                            @if(can_perform_action(6, 'EXPORT'))
                             <button onclick="exportExcel()" class="px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg hover:bg-emerald-100 hover:border-emerald-300 text-xs font-medium transition-all duration-300 flex items-center gap-1">
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> To Excel
                             </button>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -997,7 +1010,25 @@
                 closePriceHistoryModal();
             }
         });
+        
+        // Global fetch handler untuk 403 errors
+        const originalFetch = window.fetch;
+        window.fetch = function(...args) {
+            return originalFetch.apply(this, args).then(response => {
+                if (response.status === 403) {
+                    response.clone().json().then(data => {
+                        showNotPermittedModal(data.message || 'You do not have permission to perform this action');
+                    }).catch(() => {
+                        showNotPermittedModal('You do not have permission to perform this action');
+                    });
+                }
+                return response;
+            });
+        };
     </script>
+    
+    <!-- Modal Not Permitted -->
+    @include('components.modal-not-permitted')
 
 </body>
 </html>

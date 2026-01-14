@@ -43,6 +43,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Authorization System Control
+    |--------------------------------------------------------------------------
+    |
+    | This value controls whether the authorization system is enabled.
+    | Set to false to bypass all permission checks (useful for testing).
+    | Set to true to enable full authorization enforcement.
+    |
+    */
+
+    'auth_enabled' => (bool) env('AUTH_ENABLED', true),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application URL
     |--------------------------------------------------------------------------
     |

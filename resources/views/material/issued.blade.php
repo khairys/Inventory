@@ -12,6 +12,9 @@
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
     <!-- CSS Lokal -->
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
     <link rel="stylesheet" href="{{ asset('css/material-issued.css') }}?v={{ time() }}">
@@ -50,7 +53,9 @@
             <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2 shadow-md flex-shrink-0">
                 <div class="flex justify-between items-start gap-3">
                     <div class="flex-1 min-w-0">
-                        <h3 class="text-sm sm:text-base font-semibold text-gray-800">Material Issued - IM MEI</h3>
+                        <h3 class="text-sm sm:text-base font-semibold text-gray-800 page-title">
+                            Material Issued - IM MEI
+                        </h3>
                         <p class="text-xs text-gray-500">Pengeluaran Material Keluar - Inventory Management</p>
                     </div>
                     <div class="flex items-center gap-3 flex-shrink-0">
@@ -655,5 +660,8 @@
 
     <!-- Material Issued JavaScript -->
     <script src="{{ asset('js/material-issued.js') }}?v={{ time() }}"></script>
+    
+    <!-- Modal Not Permitted -->
+    @include('components.modal-not-permitted')
 </body>
 </html>

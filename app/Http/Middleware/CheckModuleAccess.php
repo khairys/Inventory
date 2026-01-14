@@ -37,24 +37,38 @@ class CheckModuleAccess
         if ($moduleId !== null) {
             $userModules = Session::get('user_modules', []);
             
-            // Check apakah user punya akses ke module ini
+            // Check apakah user punya akses ke module ini dengan Choice=1
             $hasAccess = false;
             foreach ($userModules as $module) {
                 if ($module->Id == $moduleId && $module->Choice == 1) {
-                    // Check apakah akses masih valid (belum expired)
-                    $activeUntil = strtotime($module->ActiveUntil);
-                    $now = time();
-                    
-                    if ($activeUntil >= $now) {
-                        $hasAccess = true;
-                        break;
+                    // Module found with permission granted
+                    $hasAccess = true;
+                    break;
+                }
+            }
+            
+            // IMPORTANT: Default behavior for backward compatibility
+            // If user has NO permissions set at all (all Choice=0),
+            // allow access to Material modules (6, 7, 8)
+            // This matches original application behavior where database permissions
+            // are not strictly enforced
+            if (!$hasAccess) {
+                $totalChoiceOne = 0;
+                foreach ($userModules as $module) {
+                    if ($module->Choice == 1) {
+                        $totalChoiceOne++;
                     }
+                }
+                
+                // If NO modules have Choice=1, allow Material module access
+                if ($totalChoiceOne == 0 && in_array($moduleId, [6, 7, 8])) {
+                    $hasAccess = true;
                 }
             }
 
+            // Block access if user doesn't have permission
             if (!$hasAccess) {
-                return redirect()->route('dashboard')
-                    ->withErrors(['error' => 'Anda tidak memiliki akses ke halaman ini.']);
+                return redirect()->route('dashboard');
             }
         }
 

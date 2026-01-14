@@ -13,6 +13,9 @@ use PhpOffice\PhpSpreadsheet\Style\{Border, Fill, Alignment};
 // Material Issued Controller
 class IssuedController extends Controller
 {
+    // Module ID untuk Material Issued (sesuaikan dengan database Anda)
+    const MODULE_ID = 8;
+    
     // Index page
     public function index(Request $request)
     {
@@ -50,6 +53,14 @@ class IssuedController extends Controller
     // Show single document
     public function show($docNo)
     {
+        // Check VIEW permission
+        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to view this document'
+            ], 403);
+        }
+        
         $user = Session::get('user');
         $deptId = $user['DeptId'] ?? 0;
         
@@ -83,6 +94,14 @@ class IssuedController extends Controller
     // Get departments list
     public function getDepartments()
     {
+        // Check VIEW permission
+        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to access this resource'
+            ], 403);
+        }
+        
         try {
             $departments = DB::select(
                 "SELECT Id, Department, Initial FROM V_HR_mOrganization 
@@ -98,6 +117,14 @@ class IssuedController extends Controller
     // Get ship to / business partner list
     public function getShipTo(Request $request)
     {
+        // Check VIEW permission
+        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to access this resource'
+            ], 403);
+        }
+        
         try {
             $search = $request->input('search', '');
             $businessPartners = collect(DB::select("EXEC SP_Gridutama_BP ?", [1]))
@@ -116,6 +143,14 @@ class IssuedController extends Controller
     // Get vehicles list
     public function getVehicles(Request $request)
     {
+        // Check VIEW permission
+        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to access this resource'
+            ], 403);
+        }
+        
         try {
             $search = $request->input('search', '');
             $query = "SELECT DISTINCT VehicleNo FROM INV_sDET_ScanHistory 
@@ -134,6 +169,14 @@ class IssuedController extends Controller
     // Get drivers list
     public function getDrivers(Request $request)
     {
+        // Check VIEW permission
+        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to access this resource'
+            ], 403);
+        }
+        
         try {
             $search = $request->input('search', '');
             $query = "SELECT Id as EmployeeNo, DriverName as FullName FROM V_HR_Driver";
@@ -151,6 +194,14 @@ class IssuedController extends Controller
     // Search stock items
     public function searchStock(Request $request)
     {
+        // Check VIEW permission
+        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to search stock items'
+            ], 403);
+        }
+        
         try {
             $items = DB::select("EXEC SP_Cari_StockRM ?, ?, ?, ?", [
                 $request->input('search', ''),
@@ -168,6 +219,14 @@ class IssuedController extends Controller
     // Generate document number
     public function generateDocNo(Request $request)
     {
+        // Check ADD permission (untuk create new document)
+        if (!can_perform_action(self::MODULE_ID, 'ADD')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to create new documents'
+            ], 403);
+        }
+        
         try {
             // Map document type to series number (correct series configuration)
             // Series sudah dikonfigurasi di database dengan DocGroup dan Reg1-4
@@ -257,6 +316,14 @@ class IssuedController extends Controller
     // Get detail items
     public function getDetailItems($trxUid)
     {
+        // Check VIEW permission
+        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to view detail items'
+            ], 403);
+        }
+        
         $user = Session::get('user');
         $deptId = $user['DeptId'] ?? 0;
         
@@ -275,6 +342,15 @@ class IssuedController extends Controller
 
     public function export(Request $request)
     {
+        // Check permission EXPORT
+        if (!can_perform_action(self::MODULE_ID, 'EXPORT')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to export data',
+                'action' => 'EXPORT'
+            ], 403);
+        }
+        
         $user = Session::get('user');
         $dateFrom = $request->input('date_from', date('Y-m-01'));
         $dateTo = $request->input('date_to', date('Y-m-d'));
@@ -350,6 +426,14 @@ class IssuedController extends Controller
      */
     public function exportDetail($docNo)
     {
+        // Check EXPORT permission
+        if (!can_perform_action(self::MODULE_ID, 'EXPORT')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to export document details'
+            ], 403);
+        }
+        
         $user = Session::get('user');
         $deptId = $user['DeptId'] ?? 0;
         
