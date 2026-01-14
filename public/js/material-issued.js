@@ -2,55 +2,56 @@
 let alertCallback = null;
 
 // Document Types Definition
+// Series numbers sesuai dengan konfigurasi database (ZDOC_SettingNumber)
 const documentTypes = [
     {
         id: 'MEI',
         name: 'Penyerahan Barang Ke Gudang Lain (MEI)',
         code: 'MEI',
         icon: '📦',
-        series: 273
+        series: 280  // MI.I.26-0001
     },
     {
         id: 'SKI-SKC',
         name: 'Pengiriman Antar Plant (SKI-SKC)',
         code: 'SKI-SKC',
         icon: '🚚',
-        series: 274
+        series: 281  // IAGK.I.26-0001
     },
     {
         id: 'MEI-PROSES',
         name: 'Pengeluaran Barang Untuk Proses (MEI)',
         code: 'MEI-PROSES',
         icon: '⚙️',
-        series: 275
+        series: 282  // IAPK.I.26-0001
     },
     {
         id: 'MEI-ADJ',
         name: 'Adjustment RM Stock OUT (MEI)',
         code: 'MEI-ADJ',
         icon: '📊',
-        series: 276
+        series: 283  // IADJ.I.26-0001
     },
     {
         id: 'NONPEMBELIAN',
         name: 'Pengeluaran Barang Non Pembelian',
         code: 'NON-PO',
         icon: '📋',
-        series: 277
+        series: 277  // ONP.I.26-0001
     },
     {
         id: 'WIPFG',
         name: 'Penyerahan Hasil Produksi (WIP/FG)',
         code: 'WIP-FG',
         icon: '🏭',
-        series: 278
+        series: 278  // HPROD.I.26-0001
     },
     {
         id: 'RETUR',
         name: 'Pengeluaran Barang (Retur/Dll)',
         code: 'RTR',
         icon: '↩️',
-        series: 279
+        series: 279  // SJ.I.26-0001
     }
 ];
 
@@ -229,9 +230,12 @@ async function generateDocNoForType(docType) {
             throw new Error('DocNo is empty from server');
         }
         
-        // Check if DocNo contains valid format (not error text)
-        if (result.docNo.includes('Init') || result.docNo.includes('Error') || result.docNo.length < 5) {
-            throw new Error(`Invalid DocNo format received: ${result.docNo}`);
+        // Validate DocNo format - should match pattern: PREFIX.MIDFIX.YY-NNNN
+        // Examples: MI.I.26-0001, IAGK.L.26-0001, etc.
+        const docNoPattern = /^[A-Z]+\.[A-Z]\.\d{2}-\d{4}$/;
+        if (!docNoPattern.test(result.docNo)) {
+            console.warn('DocNo format may be non-standard:', result.docNo);
+            // Allow it to proceed but log warning
         }
         
         // Set generated DocNo

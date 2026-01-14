@@ -170,27 +170,30 @@ class IssuedController extends Controller
     {
         try {
             // Map document type to series number
+            // UPDATED: Menggunakan series baru (280-283) dan series yang sudah di-update (277-279)
+            // yang dikonfigurasi dengan FDocString di database
             $docType = $request->input('type', 'MEI');
             $seriesMap = [
-                'MEI' => 273,           // Penyerahan Barang Ke Gudang Lain
-                'SKI-SKC' => 274,       // Pengiriman Antar Plant
-                'MEI-PROSES' => 275,    // Pengeluaran Barang Untuk Proses
-                'MEI-ADJ' => 276,       // Adjustment RM Stock OUT
-                'NON-PO' => 277,        // Pengeluaran Barang Non Pembelian
-                'WIP-FG' => 278,        // Penyerahan Hasil Produksi
-                'RTR' => 279            // Pengeluaran Barang (Retur)
+                'MEI' => 280,           // Penyerahan Barang Ke Gudang Lain → MI.I.26-0001
+                'SKI-SKC' => 281,       // Pengiriman Antar Plant → IAGK.I.26-0001 (KOREKSI: gunakan I)
+                'MEI-PROSES' => 282,    // Pengeluaran Barang Untuk Proses → IAPK.I.26-0001
+                'MEI-ADJ' => 283,       // Adjustment RM Stock OUT → IADJ.I.26-0001
+                'NON-PO' => 277,        // Pengeluaran Barang Non Pembelian → ONP.I.26-0001
+                'WIP-FG' => 278,        // Penyerahan Hasil Produksi → HPROD.I.26-0001
+                'RTR' => 279            // Pengeluaran Barang (Retur) → SJ.I.26-0001
             ];
             
-            $series = $seriesMap[$docType] ?? 273; // Default to MEI series
+            $series = $seriesMap[$docType] ?? 280; // Default to MEI series
             $date = $request->input('date', date('Y-m-d'));
             
-            \Log::info('Generating DocNo', [
+            \Log::info('Generating DocNo using database function', [
                 'type' => $docType,
                 'series' => $series,
                 'date' => $date
             ]);
             
             // Call stored procedure SP_ZDocNumbering
+            // SP ini akan memanggil FDocString yang sudah dikonfigurasi di database
             $docInfo = DB::selectOne("EXEC SP_ZDocNumbering ?, ?", [
                 $date,
                 $series
@@ -202,39 +205,55 @@ class IssuedController extends Controller
                 \Log::error('SP_ZDocNumbering returned null');
                 return response()->json([
                     'success' => false, 
-                    'message' => 'Stored procedure SP_ZDocNumbering returned no data. Please check if series ' . $series . ' is configured.'
+                    'message' => 'Failed to generate document number. Please check series configuration.'
                 ], 500);
             }
             
-            // Validate DocNo
+            // Validate DocNo dari SP
             if (!isset($docInfo->DocNo) || empty($docInfo->DocNo)) {
                 \Log::error('DocNo is empty', ['docInfo' => $docInfo]);
                 return response()->json([
                     'success' => false,
-                    'message' => 'DocNo is empty. Series ' . $series . ' may not be configured in the system.'
+                    'message' => 'DocNo generation failed. Series may not be configured properly.'
                 ], 500);
             }
             
-            // Check for error indicators in DocNo
-            if (stripos($docInfo->DocNo, 'error') !== false || 
-                stripos($docInfo->DocNo, 'init') !== false ||
-                strlen($docInfo->DocNo) < 5) {
-                \Log::error('Invalid DocNo format', ['docNo' => $docInfo->DocNo]);
+            // Trim and clean DocNo
+            $docNo = trim($docInfo->DocNo);
+            
+            // Check for error indicators dalam DocNo
+            if (stripos($docNo, 'error') !== false || 
+                stripos($docNo, 'init') !== false ||
+                strlen($docNo) < 5) {
+                \Log::error('Invalid DocNo format from SP', [
+                    'docNo' => $docNo,
+                    'series' => $series,
+                    'message' => 'Series may not be configured. Please run: database/configure_series_with_db_function.sql'
+                ]);
                 return response()->json([
                     'success' => false,
-                    'message' => 'Invalid DocNo format: ' . $docInfo->DocNo . '. Please configure series ' . $series . ' in document numbering setup.'
+                    'message' => 'Invalid DocNo format: ' . $docNo . '. Series ' . $series . ' needs to be configured in database.'
                 ], 500);
             }
             
+            \Log::info('DocNo generated successfully from database function', [
+                'docNo' => $docNo,
+                'docNum' => $docInfo->DocNum ?? null,
+                'series' => $series,
+                'type' => $docType
+            ]);
+            
+            // Return DocNo langsung dari SP (sudah di-format oleh FDocString)
             return response()->json([
                 'success' => true,
-                'docNo' => $docInfo->DocNo,
-                'docNum' => $docInfo->DocNum,
+                'docNo' => $docNo,
+                'docNum' => $docInfo->DocNum ?? null,
                 'uniqueId' => $docInfo->NoUnik ?? null,
                 'type' => $docType,
                 'series' => $series,
                 'date' => $date
             ]);
+            
         } catch (\Exception $e) {
             \Log::error('Error in generateDocNo', [
                 'message' => $e->getMessage(),
@@ -243,7 +262,7 @@ class IssuedController extends Controller
             
             return response()->json([
                 'success' => false, 
-                'message' => 'Error calling SP_ZDocNumbering: ' . $e->getMessage()
+                'message' => 'Error generating document number: ' . $e->getMessage()
             ], 500);
         }
     }
