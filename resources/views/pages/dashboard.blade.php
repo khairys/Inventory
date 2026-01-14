@@ -33,7 +33,10 @@
                         <h3 class="text-base sm:text-lg font-semibold text-gray-800">Dashboard IM MEI</h3>
                         <p class="text-xs text-gray-500 mt-0.5">Inventory Management Material Equipment Industry • {{ date('d M Y, H:i') }}</p>
                     </div>
-                    <div class="flex-shrink-0">
+                    <div class="flex items-center gap-3 flex-shrink-0">
+                        <div class="hidden sm:flex flex-col items-end">
+                            <span class="text-sm font-semibold text-gray-800">{{ $user['NamaUser'] ?? 'User' }}</span>
+                        </div>
                         <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs sm:text-sm font-semibold shadow-md">
                             {{ strtoupper(substr($user['NamaUser'] ?? 'US', 0, 2)) }}
                         </div>

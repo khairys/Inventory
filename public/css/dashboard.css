@@ -2,6 +2,11 @@
    DASHBOARD PAGE STYLES
    ======================================================= */
 
+/* Fix Shadow Border Radius */
+.glass-panel {
+    overflow: hidden !important;
+}
+
 /* Layout */
 .dashboard-container { 
     display: flex; 
@@ -143,6 +148,8 @@
 .dashboard-section {
     display: flex;
     flex-direction: column;
+    overflow: hidden;
+    border-radius: 12px;
 }
 
 .dashboard-full {
@@ -157,6 +164,8 @@
     border-bottom: 1px solid #e5e7eb;
     background: linear-gradient(to bottom, #f9fafb 0%, #ffffff 100%);
     flex-shrink: 0;
+    border-top-left-radius: inherit;
+    border-top-right-radius: inherit;
 }
 
 .section-header h4 {

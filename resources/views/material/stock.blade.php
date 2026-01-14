@@ -32,9 +32,13 @@
                         <h3 class="text-sm sm:text-base font-semibold text-gray-800">Material Stock Monitoring - IM MEI</h3>
                         <p class="text-xs text-gray-500">Monitoring Posisi Stok Material - Inventory Management</p>
                     </div>
-                    <div class="flex-shrink-0">
+                    <div class="flex items-center gap-3 flex-shrink-0">
+                        <div class="hidden sm:flex flex-col items-end">
+                            <span class="text-sm font-semibold text-gray-800">{{ $user['NamaUser'] ?? 'User' }}</span>
+                           
+                        </div>
                         <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs font-semibold shadow-md">
-                            {{ strtoupper(substr($user->UserLogon ?? 'AX', 0, 2)) }}
+                            {{ strtoupper(substr($user['NamaUser'] ?? 'US', 0, 2)) }}
                         </div>
                     </div>
                 </div>
@@ -237,119 +241,165 @@
     </div>
 
     <!-- Stock Card Modal -->
-    <div class="stock-card-modal" id="stockCardModal">
-        <div class="stock-card-content">
-            <div class="stock-card-header">
-                <h3 id="stockCardTitle">Here's the Card Stock of item</h3>
+    <div id="stockCardModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-6xl min-h-[500px] max-h-[90vh] flex flex-col">
+            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
+                <h3 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> 
+                    Stock Card Details
+                </h3>
             </div>
-            
-            <div class="stock-card-body">
-                <div class="stock-card-search">
-                    <input 
-                        type="text" 
-                        id="stockCardSearch" 
-                        placeholder="Enter text to search..."
-                    >
-                    <button onclick="searchStockCard()" class="btn-card btn-ok" style="width: 80px;">Find</button>
-                    <button onclick="clearStockCardSearch()" class="btn-card" style="background: #64748b; color: white; width: 80px;">Clear</button>
+            <div class="px-3 sm:px-4 py-2 bg-blue-50 border-b border-blue-200">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
+                    <div class="flex items-center gap-2">
+                        <span class="text-gray-600 font-medium">Item Code:</span>
+                        <span id="stockCardItemCode" class="text-gray-900 font-semibold">-</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-gray-600 font-medium">Item Name:</span>
+                        <span id="stockCardItemName" class="text-gray-900 font-semibold truncate" title="">-</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-gray-600 font-medium">Period:</span>
+                        <span id="stockCardPeriod" class="text-blue-600 font-semibold">-</span>
+                    </div>
                 </div>
-                
-                <div class="stock-card-body-wrapper">
-                    <table class="stock-card-table">
-                        <thead>
+            </div>
+            <div class="p-3 flex-1 overflow-hidden flex flex-col min-h-0">
+                <div class="flex flex-wrap gap-1.5 mb-3 p-2 bg-gray-50 rounded-lg">
+                    <input type="text" id="stockCardSearch" placeholder="Enter text to search..." class="flex-1 min-w-[180px] px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                    <button class="px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors flex items-center gap-1" onclick="searchStockCard()">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg> Find
+                    </button>
+                    <button class="px-3 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors" onclick="clearStockCardSearch()">Clear</button>
+                </div>
+                <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
+                    <table class="w-full text-xs">
+                        <thead class="bg-gray-100 sticky top-0 z-[1]">
                             <tr>
-                                <th style="width: 50px; text-align: center;">List</th>
-                                <th style="min-width: 120px;">Doc No</th>
-                                <th style="min-width: 110px;">Doc Date</th>
-                                <th style="width: 100px; text-align: right;">Qty IN</th>
-                                <th style="width: 100px; text-align: right;">Qty OUT</th>
-                                <th style="width: 100px; text-align: right;">Balance</th>
-                                <th style="min-width: 130px;">Cut Off In</th>
-                                <th style="min-width: 130px;">Cut Off Out</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">List</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Doc No</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Doc Date</th>
+                                <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap">Qty IN</th>
+                                <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap">Qty OUT</th>
+                                <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap">Balance</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Cut Off In</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Cut Off Out</th>
                             </tr>
                         </thead>
-                        <tbody id="stockCardTableBody">
+                        <tbody id="stockCardTableBody" class="divide-y divide-gray-100">
                             <tr>
-                                <td colspan="8" style="text-align: center; padding: 30px; color: #888;">
-                                    Loading...
+                                <td colspan="8" class="px-4 py-12 text-center text-gray-400">
+                                    <div class="flex flex-col items-center justify-center gap-3">
+                                        <svg class="animate-spin h-8 w-8 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                        </svg>
+                                        <span class="text-sm font-medium">Loading data...</span>
+                                        <span class="text-xs">Please wait</span>
+                                    </div>
                                 </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
-            </div>
-            
-            <div class="stock-card-footer">
-                <div class="stock-card-totals">
-                    <span id="stockCardCount">0 entries</span>
-                    <span>Total IN: <strong id="totalQtyIn">0.00</strong></span>
-                    <span>Total OUT: <strong id="totalQtyOut">0.00</strong></span>
-                </div>
-                <div class="stock-card-buttons">
-                    <button onclick="confirmStockCard()" class="btn-card btn-ok"><svg class="w-3 h-3 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> OK</button>
-                    <button onclick="exportStockCard()" class="btn-card btn-excel"><svg class="w-3 h-3 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> To Excel</button>
-                    <button onclick="closeStockCardModal()" class="btn-card btn-close"><svg class="w-3 h-3 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Close</button>
+                <div class="border-t border-gray-200 px-3 py-2 bg-gray-50 flex flex-col sm:flex-row justify-between items-center gap-2 mt-2">
+                    <div class="flex flex-wrap gap-2 text-xs font-medium text-gray-700">
+                        <span id="stockCardCount">0 entries</span>
+                        <span>Total IN: <strong class="text-blue-600" id="totalQtyIn">0.00</strong></span>
+                        <span>Total OUT: <strong class="text-red-600" id="totalQtyOut">0.00</strong></span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button class="px-4 py-1.5 bg-green-600 text-white rounded hover:bg-green-700 font-semibold text-xs transition-colors flex items-center gap-1" onclick="confirmStockCard()">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> OK
+                        </button>
+                        <button class="px-3 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="exportStockCard()">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> To Excel
+                        </button>
+                        <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="closeStockCardModal()">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Close
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Price History Modal -->
-    <div class="price-history-modal" id="priceHistoryModal">
-        <div class="price-history-content">
-            <div class="price-history-header">
-                <h3 id="priceHistoryTitle">Here's the item price history</h3>
+    <div id="priceHistoryModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-6xl min-h-[500px] max-h-[90vh] flex flex-col">
+            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
+                <h3 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> 
+                    Price History
+                </h3>
             </div>
-            
-            <div class="price-history-body">
-                <div class="price-history-search">
-                    <select id="priceHistorySearchField" class="form-select">
+            <div class="px-3 sm:px-4 py-2 bg-green-50 border-b border-green-200">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    <div class="flex items-center gap-2">
+                        <span class="text-gray-600 font-medium">Item Code:</span>
+                        <span id="priceHistoryItemCode" class="text-gray-900 font-semibold">-</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-gray-600 font-medium">Item Name:</span>
+                        <span id="priceHistoryItemName" class="text-gray-900 font-semibold truncate" title="">-</span>
+                    </div>
+                </div>
+            </div>
+            <div class="p-3 flex-1 overflow-hidden flex flex-col min-h-0">
+                <div class="flex flex-wrap gap-1.5 mb-3 p-2 bg-gray-50 rounded-lg">
+                    <select id="priceHistorySearchField" class="px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                         <option value="">Select field to search...</option>
                         <option value="DocNo">Doc No</option>
                         <option value="Vendor">Vendor</option>
                         <option value="ItemName">Item Name</option>
                     </select>
-                    <input 
-                        type="text" 
-                        id="priceHistorySearch" 
-                        placeholder="Enter text to search..."
-                    >
-                    <button onclick="searchPriceHistory()" class="btn-card btn-ok" style="width: 80px;">Find</button>
-                    <button onclick="clearPriceHistorySearch()" class="btn-card" style="background: #64748b; color: white; width: 80px;">Clear</button>
-                    <button onclick="closePriceHistoryModal()" class="btn-card btn-close" style="width: 80px;"><svg class="w-3 h-3 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Close</button>
+                    <input type="text" id="priceHistorySearch" placeholder="Enter text to search..." class="flex-1 min-w-[180px] px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                    <button class="px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors flex items-center gap-1" onclick="searchPriceHistory()">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg> Find
+                    </button>
+                    <button class="px-3 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors" onclick="clearPriceHistorySearch()">Clear</button>
+                    <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="closePriceHistoryModal()">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Close
+                    </button>
                 </div>
-                
-                <div class="price-history-body-wrapper">
-                    <table class="price-history-table">
-                        <thead>
+                <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
+                    <table class="w-full text-xs">
+                        <thead class="bg-gray-100 sticky top-0 z-[1]">
                             <tr>
-                                <th style="min-width: 120px;">Doc No</th>
-                                <th style="min-width: 110px;">TRX_Date</th>
-                                <th style="min-width: 100px;">Item Code</th>
-                                <th style="min-width: 200px;">Item Name</th>
-                                <th style="width: 120px; text-align: right;">Item Price</th>
-                                <th style="width: 80px; text-align: right;">Qty PO</th>
-                                <th style="width: 60px;">Uom</th>
-                                <th style="width: 120px; text-align: right;">Sub Total Final</th>
-                                <th style="min-width: 180px;">Vendor</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Doc No</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">TRX_Date</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Code</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Name</th>
+                                <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap">Item Price</th>
+                                <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap">Qty PO</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Uom</th>
+                                <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap">Sub Total Final</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Vendor</th>
                             </tr>
                         </thead>
-                        <tbody id="priceHistoryTableBody">
+                        <tbody id="priceHistoryTableBody" class="divide-y divide-gray-100">
                             <tr>
-                                <td colspan="9" style="text-align: center; padding: 30px; color: #888;">
-                                    Loading...
+                                <td colspan="9" class="px-4 py-12 text-center text-gray-400">
+                                    <div class="flex flex-col items-center justify-center gap-3">
+                                        <svg class="animate-spin h-8 w-8 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                        </svg>
+                                        <span class="text-sm font-medium">Loading price history...</span>
+                                        <span class="text-xs">Please wait</span>
+                                    </div>
                                 </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
-            </div>
-            
-            <div class="price-history-footer">
-                <div class="price-history-totals">
-                    <span id="priceHistoryCount">0 entries</span>
-                    <span>Total Qty: <strong id="totalQtyPO">0.00</strong></span>
-                    <span>Total Amount: <strong id="totalSubTotalFinal">0.00</strong></span>
+                <div class="border-t border-gray-200 px-3 py-2 bg-gray-50 flex flex-col sm:flex-row justify-between items-center gap-2 mt-2">
+                    <div class="flex flex-wrap gap-2 text-xs font-medium text-gray-700">
+                        <span id="priceHistoryCount">0 entries</span>
+                        <span>Total Qty: <strong class="text-blue-600" id="totalQtyPO">0.00</strong></span>
+                        <span>Total Amount: <strong class="text-green-600" id="totalSubTotalFinal">0.00</strong></span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -635,12 +685,14 @@
             const dateFrom = document.getElementById('dateFrom').value;
             const dateTo = document.getElementById('dateTo').value;
             
-            // Update modal title
-            document.getElementById('stockCardTitle').textContent = 
-                `Here's the Card Stock of item : ${itemCode} ${itemName} --> From Date : ${formatDateShort(dateFrom)} Until : ${formatDateShort(dateTo)}`;
+            // Update modal info details
+            document.getElementById('stockCardItemCode').textContent = itemCode;
+            document.getElementById('stockCardItemName').textContent = itemName;
+            document.getElementById('stockCardItemName').setAttribute('title', itemName);
+            document.getElementById('stockCardPeriod').textContent = `${formatDateShort(dateFrom)} - ${formatDateShort(dateTo)}`;
             
             // Show modal
-            document.getElementById('stockCardModal').classList.add('show');
+            document.getElementById('stockCardModal').style.display = 'flex';
             
             // Load stock card data
             loadStockCardData(itemCode, dateFrom, dateTo);
@@ -648,7 +700,20 @@
 
         function loadStockCardData(itemCode, dateFrom, dateTo) {
             const tbody = document.getElementById('stockCardTableBody');
-            tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 30px;">Loading...</td></tr>';
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="8" class="px-4 py-12 text-center text-gray-400">
+                        <div class="flex flex-col items-center justify-center gap-3">
+                            <svg class="animate-spin h-8 w-8 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <span class="text-sm font-medium">Loading data...</span>
+                            <span class="text-xs">Please wait</span>
+                        </div>
+                    </td>
+                </tr>
+            `;
             
             fetch(`{{ route('material.stock.stock-card') }}?item_code=${encodeURIComponent(itemCode)}&date_from=${dateFrom}&date_to=${dateTo}&location=SKI`)
                 .then(response => {
@@ -662,12 +727,12 @@
                         stockCardData = data.data;
                         renderStockCardTable(data.data);
                     } else {
-                        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 30px; color: #ef4444;">${data.message || 'Failed to load stock card'}</td></tr>`;
+                        tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-12 text-center text-red-500 font-medium">${data.message || 'Failed to load stock card'}</td></tr>`;
                     }
                 })
                 .catch(error => {
                     console.error('Stock card error:', error);
-                    tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 30px; color: #ef4444;">Error: ${error.message}</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-12 text-center text-red-500 font-medium">Error: ${error.message}</td></tr>`;
                 });
         }
 
@@ -675,7 +740,7 @@
             const tbody = document.getElementById('stockCardTableBody');
             
             if (data.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 30px; color: #888;">No transaction found</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-12 text-center text-gray-400">No transaction found</td></tr>';
                 updateStockCardTotals([]);
                 return;
             }
@@ -683,17 +748,17 @@
             let html = '';
             data.forEach((item, index) => {
                 html += `
-                    <tr>
-                        <td style="text-align: center;">
-                            <input type="checkbox" class="stock-card-checkbox" data-index="${index}">
+                    <tr class="hover:bg-blue-50 transition-colors">
+                        <td class="px-2 py-2 text-center">
+                            <input type="checkbox" class="stock-card-checkbox w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500" data-index="${index}">
                         </td>
-                        <td style="text-align: center;">${item.DocNo || '-'}</td>
-                        <td style="text-align: center;">${item.DocDate ? formatDateOnly(item.DocDate) : '-'}</td>
-                        <td style="text-align: center;">${formatNumber(item.QtyIn)}</td>
-                        <td style="text-align: center;">${formatNumber(item.QtyOut)}</td>
-                        <td style="text-align: center; font-weight: 600;">${formatNumber(item.Balance)}</td>
-                        <td style="text-align: center;">${item.CutOffIn || '-'}</td>
-                        <td style="text-align: center;">${item.CutOffOut || '-'}</td>
+                        <td class="px-2 py-2 text-left text-gray-700">${item.DocNo || '-'}</td>
+                        <td class="px-2 py-2 text-left text-gray-700">${item.DocDate ? formatDateOnly(item.DocDate) : '-'}</td>
+                        <td class="px-2 py-2 text-right text-gray-900 font-medium">${formatNumber(item.QtyIn)}</td>
+                        <td class="px-2 py-2 text-right text-gray-900 font-medium">${formatNumber(item.QtyOut)}</td>
+                        <td class="px-2 py-2 text-right text-gray-900 font-semibold">${formatNumber(item.Balance)}</td>
+                        <td class="px-2 py-2 text-left text-gray-700 text-xs">${item.CutOffIn || '-'}</td>
+                        <td class="px-2 py-2 text-left text-gray-700 text-xs">${item.CutOffOut || '-'}</td>
                     </tr>
                 `;
             });
@@ -745,7 +810,7 @@
         }
 
         function closeStockCardModal() {
-            document.getElementById('stockCardModal').classList.remove('show');
+            document.getElementById('stockCardModal').style.display = 'none';
             document.getElementById('stockCardSearch').value = '';
             stockCardData = [];
         }
@@ -777,13 +842,22 @@
             }
         });
 
+        document.getElementById('priceHistoryModal')?.addEventListener('click', function(e) {
+            if (e.target === this) {
+                closePriceHistoryModal();
+            }
+        });
+
         // Close modal with ESC key
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
-                if (document.getElementById('stockCardModal').classList.contains('show')) {
+                const stockModal = document.getElementById('stockCardModal');
+                const priceModal = document.getElementById('priceHistoryModal');
+                
+                if (stockModal && stockModal.style.display === 'flex') {
                     closeStockCardModal();
                 }
-                if (document.getElementById('priceHistoryModal').classList.contains('show')) {
+                if (priceModal && priceModal.style.display === 'flex') {
                     closePriceHistoryModal();
                 }
             }
@@ -798,12 +872,13 @@
             const dateFrom = document.getElementById('dateFrom').value;
             const dateTo = document.getElementById('dateTo').value;
             
-            // Update modal title
-            document.getElementById('priceHistoryTitle').textContent = 
-                `Here's the item price history: ${itemCode} ${itemName} --> List :`;
+            // Update modal info details
+            document.getElementById('priceHistoryItemCode').textContent = itemCode;
+            document.getElementById('priceHistoryItemName').textContent = itemName;
+            document.getElementById('priceHistoryItemName').setAttribute('title', itemName);
             
             // Show modal
-            document.getElementById('priceHistoryModal').classList.add('show');
+            document.getElementById('priceHistoryModal').style.display = 'flex';
             
             // Load price history data
             loadPriceHistoryData(itemCode, dateFrom, dateTo);
@@ -811,7 +886,20 @@
 
         function loadPriceHistoryData(itemCode, dateFrom, dateTo) {
             const tbody = document.getElementById('priceHistoryTableBody');
-            tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 30px;">Loading...</td></tr>';
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="9" class="px-4 py-12 text-center text-gray-400">
+                        <div class="flex flex-col items-center justify-center gap-3">
+                            <svg class="animate-spin h-8 w-8 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <span class="text-sm font-medium">Loading price history...</span>
+                            <span class="text-xs">Please wait</span>
+                        </div>
+                    </td>
+                </tr>
+            `;
             
             fetch(`{{ route('material.stock.price-history') }}?item_code=${encodeURIComponent(itemCode)}&date_from=${dateFrom}&date_to=${dateTo}`)
                 .then(response => {
@@ -825,12 +913,12 @@
                         priceHistoryData = data.data;
                         renderPriceHistoryTable(data.data);
                     } else {
-                        tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 30px; color: #ef4444;">${data.message || 'Failed to load price history'}</td></tr>`;
+                        tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-12 text-center text-red-500 font-medium">${data.message || 'Failed to load price history'}</td></tr>`;
                     }
                 })
                 .catch(error => {
                     console.error('Price history error:', error);
-                    tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 30px; color: #ef4444;">Error: ${error.message}</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-12 text-center text-red-500 font-medium">Error: ${error.message}</td></tr>`;
                 });
         }
 
@@ -838,7 +926,7 @@
             const tbody = document.getElementById('priceHistoryTableBody');
             
             if (data.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 30px; color: #888;">No purchase order found</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-12 text-center text-gray-400">No purchase order found</td></tr>';
                 updatePriceHistoryTotals([]);
                 return;
             }
@@ -846,16 +934,16 @@
             let html = '';
             data.forEach((item, index) => {
                 html += `
-                    <tr>
-                        <td style="text-align: center;">${item.DocNo || '-'}</td>
-                        <td style="text-align: center;">${item.TRX_Date ? formatDateOnly(item.TRX_Date) : '-'}</td>
-                        <td style="text-align: center;">${item.ItemCode || '-'}</td>
-                        <td style="text-align: center;">${item.ItemName || '-'}</td>
-                        <td style="text-align: center; font-weight: 600; color: #2563eb;">${formatNumber(item.ItemPrice)}</td>
-                        <td style="text-align: center;">${formatNumber(item.QtyPO)}</td>
-                        <td style="text-align: center;">${item.Uom || 'PCS'}</td>
-                        <td style="text-align: center; font-weight: 600;">${formatNumber(item.SubTotalFinal)}</td>
-                        <td style="text-align: center;">${item.Vendor || '-'}</td>
+                    <tr class="hover:bg-blue-50 transition-colors">
+                        <td class="px-2 py-2 text-left text-gray-700">${item.DocNo || '-'}</td>
+                        <td class="px-2 py-2 text-left text-gray-700">${item.TRX_Date ? formatDateOnly(item.TRX_Date) : '-'}</td>
+                        <td class="px-2 py-2 text-left text-gray-700">${item.ItemCode || '-'}</td>
+                        <td class="px-2 py-2 text-left text-gray-700">${item.ItemName || '-'}</td>
+                        <td class="px-2 py-2 text-right text-blue-600 font-semibold">${formatNumber(item.ItemPrice)}</td>
+                        <td class="px-2 py-2 text-right text-gray-900 font-medium">${formatNumber(item.QtyPO)}</td>
+                        <td class="px-2 py-2 text-left text-gray-700">${item.Uom || 'PCS'}</td>
+                        <td class="px-2 py-2 text-right text-green-600 font-semibold">${formatNumber(item.SubTotalFinal)}</td>
+                        <td class="px-2 py-2 text-left text-gray-700">${item.Vendor || '-'}</td>
                     </tr>
                 `;
             });
@@ -897,7 +985,7 @@
         }
 
         function closePriceHistoryModal() {
-            document.getElementById('priceHistoryModal').classList.remove('show');
+            document.getElementById('priceHistoryModal').style.display = 'none';
             document.getElementById('priceHistorySearchField').value = '';
             document.getElementById('priceHistorySearch').value = '';
             priceHistoryData = [];

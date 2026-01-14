@@ -45,9 +45,13 @@
                         <h3 class="text-sm sm:text-base font-semibold text-gray-800">Material Issued - IM MEI</h3>
                         <p class="text-xs text-gray-500">Pengeluaran Material Keluar - Inventory Management</p>
                     </div>
-                    <div class="flex-shrink-0">
+                    <div class="flex items-center gap-3 flex-shrink-0">
+                        <div class="hidden sm:flex flex-col items-end">
+                            <span class="text-sm font-semibold text-gray-800">{{ $user['NamaUser'] ?? 'User' }}</span>
+                            
+                        </div>
                         <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs font-semibold shadow-md">
-                            {{ strtoupper(substr($user->UserLogon ?? 'AX', 0, 2)) }}
+                            {{ strtoupper(substr($user['NamaUser'] ?? 'US', 0, 2)) }}
                         </div>
                     </div>
                 </div>
