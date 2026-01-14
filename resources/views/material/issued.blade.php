@@ -14,7 +14,7 @@
     
     <!-- CSS Lokal -->
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/material-issued.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/material-issued.css') }}?v={{ time() }}">
     
     <!-- Routes -->
     <script>
@@ -27,7 +27,8 @@
             materialIssuedVehicles: '/material/issued/vehicles',
             materialIssuedDrivers: '/material/issued/drivers',
             materialIssuedDetailItems: '/material/issued/detail-items',
-            materialIssuedShow: '/material/issued'
+            materialIssuedShow: '/material/issued',
+            materialIssuedGenerateDocNo: '/material/issued/generate-docno'
         };
     </script>
 </head>
@@ -115,22 +116,15 @@
                                 </button>
                             </div>
                             
-                            <!-- New (Full Width) -->
-                            <button class="w-full px-3 py-2 bg-blue-600 text-white rounded-lg border border-blue-600 hover:bg-blue-700 hover:border-blue-700 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1" onclick="openDetail()">
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> New
-                            </button>
-                            
-                            <!-- Edit & To Excel -->
-                            <div class="flex gap-1.5">
-                                <button class="flex-1 px-3 py-2 bg-gray-100 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-200 hover:border-gray-400 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1" disabled>
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg> Edit
+                            <!-- New (Full Width) with Dropdown -->
+                            <div class="relative w-full" id="newButtonWrapper">
+                                <button class="w-full px-3 py-2 bg-blue-600 text-white rounded-lg border border-blue-600 hover:bg-blue-700 hover:border-blue-700 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1" onclick="window.toggleDocTypeDropdown(event)">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> New
                                 </button>
-                                <a href="{{ route('material.issued.export', ['search' => $search ?? '', 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" 
-                                   class="flex-1 px-3 py-2 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg hover:bg-emerald-100 hover:border-emerald-300 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1">
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> To Excel
-                                </a>
+                                <div id="docTypeDropdown" class="doc-type-dropdown hidden absolute left-0 right-0 mt-2 bg-white border border-gray-200 z-[100]" style="max-height: 380px; overflow-y: auto;">
+                                    <!-- Dropdown content will be populated by JavaScript -->
+                                </div>
                             </div>
-                            
                             <!-- Cancel & Save -->
                             <div class="flex gap-1.5">
                                 <button class="flex-1 px-3 py-2 bg-red-50 border border-red-300 text-red-600 rounded-lg hover:bg-red-100 hover:text-red-700 hover:border-red-400 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1" disabled>
@@ -152,9 +146,15 @@
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> Refresh
                             </button>
                             
-                            <button class="px-3 py-1.5 bg-blue-600 text-white rounded-lg border border-blue-600 hover:bg-blue-700 hover:border-blue-700 text-xs font-medium transition-all duration-300 flex items-center gap-1" onclick="openDetail()">
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> New
-                            </button>
+                            <!-- New Button with Dropdown -->
+                            <div class="relative" id="newButtonWrapperDesktop">
+                                <button class="px-3 py-1.5 bg-blue-600 text-white rounded-lg border border-blue-600 hover:bg-blue-700 hover:border-blue-700 text-xs font-medium transition-all duration-300 flex items-center gap-1" onclick="window.toggleDocTypeDropdown(event)">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> New
+                                </button>
+                                <div id="docTypeDropdownDesktop" class="doc-type-dropdown hidden absolute left-0 mt-2 bg-white border border-gray-200 z-[100]" style="min-width: 380px; max-height: 450px; overflow-y: auto;">
+                                    <!-- Dropdown content will be populated by JavaScript -->
+                                </div>
+                            </div>
                             
                             <button class="px-3 py-1.5 bg-gray-100 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-200 hover:border-gray-400 text-xs font-medium transition-all duration-300 flex items-center gap-1" disabled>
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg> Edit
@@ -317,8 +317,9 @@
                 </div>
 
                 <!-- Badge Status -->
-                <div class="px-3 py-1.5 bg-gray-50 border-b border-gray-200 flex-shrink-0">
+                <div class="px-3 py-1.5 bg-gray-50 border-b border-gray-200 flex-shrink-0 flex items-center justify-between gap-2">
                     <span id="statusBadge" class="inline-block px-2.5 py-1 bg-emerald-100 text-emerald-700 border border-emerald-300 rounded text-xs font-semibold">Status: Open Data</span>
+                    <div id="docTypeInfo" class="flex-shrink-0"></div>
                 </div>
 
                 <!-- Konten Form -->
@@ -326,8 +327,8 @@
                     <!-- Field Form -->
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-4">
                         <div>
-                            <label class="block text-xs font-medium text-gray-700 mb-1">Doc No:</label>
-                            <input type="text" id="docNoInput" class="w-full px-2 py-1.5 border border-gray-300 rounded bg-gray-50 text-gray-700 text-xs" value="SJ.XII.25-0024" disabled>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">Doc No: <span class="text-blue-600 text-[10px]">(Auto Generated)</span></label>
+                            <input type="text" id="docNoInput" class="w-full px-2 py-1.5 border border-gray-300 rounded bg-gray-100 text-gray-700 text-xs cursor-not-allowed" value="" disabled readonly>
                         </div>
 
                         <div>
@@ -642,6 +643,6 @@
     </div>
 
     <!-- Material Issued JavaScript -->
-    <script src="{{ asset('js/material-issued.js') }}"></script>
+    <script src="{{ asset('js/material-issued.js') }}?v={{ time() }}"></script>
 </body>
 </html>

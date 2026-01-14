@@ -24,7 +24,7 @@ Route::middleware(['user.session'])->group(function () {
         Route::get('/vehicles', [IssuedController::class, 'getVehicles'])->name('vehicles');
         Route::get('/drivers', [IssuedController::class, 'getDrivers'])->name('drivers');
         Route::get('/search-stock', [IssuedController::class, 'searchStock'])->name('search-stock');
-        Route::get('/generate-docno', [IssuedController::class, 'generateDocNo'])->name('generate-docno');
+        Route::post('/generate-docno', [IssuedController::class, 'generateDocNo'])->name('generate-docno');
         Route::get('/detail-items/{trxUid}', [IssuedController::class, 'getDetailItems'])->name('detail-items');
         Route::get('/{docNo}', [IssuedController::class, 'show'])->name('show');
     });

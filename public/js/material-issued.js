@@ -1,61 +1,343 @@
 // Material Issued
 let alertCallback = null;
 
+// Document Types Definition
+const documentTypes = [
+    {
+        id: 'MEI',
+        name: 'Penyerahan Barang Ke Gudang Lain (MEI)',
+        code: 'MEI',
+        icon: '📦',
+        series: 273
+    },
+    {
+        id: 'SKI-SKC',
+        name: 'Pengiriman Antar Plant (SKI-SKC)',
+        code: 'SKI-SKC',
+        icon: '🚚',
+        series: 274
+    },
+    {
+        id: 'MEI-PROSES',
+        name: 'Pengeluaran Barang Untuk Proses (MEI)',
+        code: 'MEI-PROSES',
+        icon: '⚙️',
+        series: 275
+    },
+    {
+        id: 'MEI-ADJ',
+        name: 'Adjustment RM Stock OUT (MEI)',
+        code: 'MEI-ADJ',
+        icon: '📊',
+        series: 276
+    },
+    {
+        id: 'NONPEMBELIAN',
+        name: 'Pengeluaran Barang Non Pembelian',
+        code: 'NON-PO',
+        icon: '📋',
+        series: 277
+    },
+    {
+        id: 'WIPFG',
+        name: 'Penyerahan Hasil Produksi (WIP/FG)',
+        code: 'WIP-FG',
+        icon: '🏭',
+        series: 278
+    },
+    {
+        id: 'RETUR',
+        name: 'Pengeluaran Barang (Retur/Dll)',
+        code: 'RTR',
+        icon: '↩️',
+        series: 279
+    }
+];
+
+// Toggle document type dropdown
+function toggleDocTypeDropdown(event) {
+    // Prevent event propagation to avoid immediate close
+    if (event) {
+        event.stopPropagation();
+    }
+    
+    const dropdownMobile = document.getElementById('docTypeDropdown');
+    const dropdownDesktop = document.getElementById('docTypeDropdownDesktop');
+    
+    // Determine which dropdown to show based on screen size
+    const isMobile = window.innerWidth < 768;
+    const dropdown = isMobile ? dropdownMobile : dropdownDesktop;
+    
+    if (!dropdown) {
+        console.error('Dropdown element not found');
+        return;
+    }
+    
+    if (dropdown.classList.contains('hidden')) {
+        // Populate dropdown content with header
+        const dropdownHTML = `
+            <div style="padding: 10px 14px; background: linear-gradient(to right, #1e40af, #2563eb); border-bottom: 1px solid #e5e7eb;">
+                <div style="color: white; font-size: 11px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase;">Select Document Type</div>
+                <div style="color: #dbeafe; font-size: 10px; margin-top: 2px;">Choose the type of material issued document</div>
+            </div>
+            ${documentTypes.map((docType, index) => `
+                ${index > 0 ? '<div class="doc-type-divider"></div>' : ''}
+                <div class="doc-type-item" onclick="window.selectDocumentType('${docType.id}')">
+                    <div class="doc-type-icon">
+                        <span style="font-size: 20px;">${docType.icon}</span>
+                    </div>
+                    <div class="doc-type-content">
+                        <div class="doc-type-title">${docType.name}</div>
+                        <div class="doc-type-code">Series: ${docType.series} | Code: ${docType.code}</div>
+                    </div>
+                </div>
+            `).join('')}
+        `;
+        
+        dropdown.innerHTML = dropdownHTML;
+        dropdown.classList.remove('hidden');
+        
+        // Close dropdown when clicking outside
+        setTimeout(() => {
+            document.addEventListener('click', closeDropdownOnClickOutside);
+        }, 100);
+    } else {
+        dropdown.classList.add('hidden');
+        document.removeEventListener('click', closeDropdownOnClickOutside);
+    }
+}
+
+function closeDropdownOnClickOutside(event) {
+    const dropdownMobile = document.getElementById('docTypeDropdown');
+    const dropdownDesktop = document.getElementById('docTypeDropdownDesktop');
+    const wrapperMobile = document.getElementById('newButtonWrapper');
+    const wrapperDesktop = document.getElementById('newButtonWrapperDesktop');
+    
+    if (!wrapperMobile?.contains(event.target) && !wrapperDesktop?.contains(event.target)) {
+        dropdownMobile?.classList.add('hidden');
+        dropdownDesktop?.classList.add('hidden');
+        document.removeEventListener('click', closeDropdownOnClickOutside);
+    }
+}
+
+// Select document type and open form
+async function selectDocumentType(docTypeId) {
+    // Close dropdown
+    const dropdownMobile = document.getElementById('docTypeDropdown');
+    const dropdownDesktop = document.getElementById('docTypeDropdownDesktop');
+    dropdownMobile?.classList.add('hidden');
+    dropdownDesktop?.classList.add('hidden');
+    document.removeEventListener('click', closeDropdownOnClickOutside);
+    
+    // Find selected document type
+    const selectedDocType = documentTypes.find(dt => dt.id === docTypeId);
+    
+    if (!selectedDocType) {
+        await customAlert('Document type not found!', 'Error');
+        return;
+    }
+    
+    console.log('Selected document type:', selectedDocType);
+    
+    // Open detail form with selected document type
+    await openDetailWithDocType(selectedDocType);
+}
+
+// Modified openDetail function to support document types
+async function openDetailWithDocType(docType = null) {
+    try {
+        const viewList = document.getElementById('view-list');
+        const viewDetail = document.getElementById('view-detail');
+        const filterSection = document.getElementById('filter-search-section');
+        
+        if (!viewList || !viewDetail || !filterSection) {
+            console.error('Required DOM elements not found!', { viewList: !!viewList, viewDetail: !!viewDetail, filterSection: !!filterSection });
+            await customAlert('Error: Page elements not found. Please refresh the page.', 'Error');
+            return;
+        }
+        
+        viewList.style.display = 'none';
+        viewDetail.style.display = 'flex';
+        filterSection.style.display = 'none';
+        
+        // Load departments AFTER detail view is visible
+        await loadDepartments();
+        
+        // Mode NEW with selected document type
+        currentMode = 'new';
+        currentDocNo = null;
+        currentDocType = docType; // Store selected document type
+        clearFormData();
+        setNewMode();
+        updateExcelButton();
+        
+        // Generate DocNo based on selected document type
+        if (docType) {
+            await generateDocNoForType(docType);
+        }
+        
+        // Save initial form state
+        setTimeout(() => captureFormData(), 100);
+    } catch (error) {
+        console.error('Error in openDetailWithDocType():', error);
+        await customAlert('Error opening detail view: ' + error.message, 'Error');
+    }
+}
+
+// Generate DocNo for specific document type
+async function generateDocNoForType(docType) {
+    try {
+        const today = new Date();
+        const dateStr = today.toISOString().split('T')[0];
+        
+        // Show loading indicator
+        const docNoInput = document.getElementById('docNoInput');
+        docNoInput.value = 'Generating...';
+        docNoInput.disabled = true;
+        
+        // Call API to generate DocNo using SP_ZDocNumbering
+        const response = await fetch(window.APP_ROUTES.materialIssuedGenerateDocNo, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+            },
+            body: JSON.stringify({
+                type: docType.code,
+                date: dateStr
+            })
+        });
+        
+        // Get response text first to handle non-JSON responses
+        const responseText = await response.text();
+        
+        // Try to parse as JSON
+        let result;
+        try {
+            result = JSON.parse(responseText);
+        } catch (parseError) {
+            console.error('Response is not valid JSON:', responseText);
+            throw new Error(`Server returned invalid response: ${responseText.substring(0, 100)}...`);
+        }
+        
+        // Validate response
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || `HTTP ${response.status}: ${response.statusText}`);
+        }
+        
+        if (!result.docNo || result.docNo.trim() === '') {
+            throw new Error('DocNo is empty from server');
+        }
+        
+        // Check if DocNo contains valid format (not error text)
+        if (result.docNo.includes('Init') || result.docNo.includes('Error') || result.docNo.length < 5) {
+            throw new Error(`Invalid DocNo format received: ${result.docNo}`);
+        }
+        
+        // Set generated DocNo
+        docNoInput.value = result.docNo;
+        
+        // Set doc date
+        const docDateInput = document.getElementById('docDateInput');
+        if (docDateInput) {
+            docDateInput.value = dateStr;
+        }
+        
+        // Log success info to console
+        console.log('✅ DocNo generated successfully:', {
+            docNo: result.docNo,
+            series: result.series,
+            type: result.type,
+            docType: docType.name,
+            date: result.date
+        });
+        
+    } catch (error) {
+        console.error('❌ Error generating DocNo:', error);
+        
+        // Clear the field on error
+        const docNoInput = document.getElementById('docNoInput');
+        docNoInput.value = '';
+        
+        // Show error alert
+        await customAlert(
+            `<div class="text-left">
+                <div class="font-semibold mb-2 text-red-600">❌ Error Generating Document Number</div>
+                <div class="text-sm mb-2">${error.message}</div>
+                <div class="text-xs mt-3 p-2 bg-yellow-50 border border-yellow-200 rounded">
+                    <strong>Possible causes:</strong><br>
+                    • Series ${docType.series} not configured in SP_ZDocNumbering<br>
+                    • Database connection issue<br>
+                    • Invalid stored procedure parameters
+                </div>
+                <div class="text-xs mt-2 text-gray-600">
+                    <strong>Document Type:</strong> ${docType.name}<br>
+                    <strong>Series:</strong> ${docType.series}<br>
+                    <strong>Code:</strong> ${docType.code}
+                </div>
+            </div>`,
+            'Error'
+        );
+    }
+}
+
+let currentDocType = null; // Store current document type
+
 function customAlert(message, title = 'Alert') {
-            return new Promise((resolve) => {
-                document.getElementById('alertTitle').innerHTML = title;
-                document.getElementById('alertMessage').innerHTML = message;
-                document.getElementById('alertBtnCancel').style.display = 'none';
-                document.getElementById('alertBtnOk').textContent = 'OK';
-                document.getElementById('customAlert').style.display = 'flex';
-                document.body.classList.add('modal-open');
-                alertCallback = () => {
-                    resolve(true);
-                };
-            });
-        }
+    return new Promise((resolve) => {
+        document.getElementById('alertTitle').innerHTML = title;
+        document.getElementById('alertMessage').innerHTML = message;
+        document.getElementById('alertBtnCancel').style.display = 'none';
+        document.getElementById('alertBtnOk').textContent = 'OK';
+        document.getElementById('customAlert').style.display = 'flex';
+        document.body.classList.add('modal-open');
+        alertCallback = () => {
+            resolve(true);
+        };
+    });
+}
 
-        function customConfirm(message, title = 'Confirmation') {
-            return new Promise((resolve) => {
-                document.getElementById('alertTitle').innerHTML = title;
-                document.getElementById('alertMessage').innerHTML = message;
-                document.getElementById('alertBtnCancel').style.display = 'inline-block';
-                document.getElementById('alertBtnOk').textContent = 'Yes';
-                document.getElementById('customAlert').style.display = 'flex';
-                document.body.classList.add('modal-open');
-                alertCallback = (result) => {
-                    resolve(result);
-                };
-            });
-        }
+function customConfirm(message, title = 'Confirmation') {
+    return new Promise((resolve) => {
+        document.getElementById('alertTitle').innerHTML = title;
+        document.getElementById('alertMessage').innerHTML = message;
+        document.getElementById('alertBtnCancel').style.display = 'inline-block';
+        document.getElementById('alertBtnOk').textContent = 'Yes';
+        document.getElementById('customAlert').style.display = 'flex';
+        document.body.classList.add('modal-open');
+        alertCallback = (result) => {
+            resolve(result);
+        };
+    });
+}
 
-        function closeCustomAlert(result) {
-            document.getElementById('customAlert').style.display = 'none';
-            document.body.classList.remove('modal-open');
-            if (alertCallback) {
-                alertCallback(result);
-                alertCallback = null;
-            }
-        }
+function closeCustomAlert(result) {
+    document.getElementById('customAlert').style.display = 'none';
+    document.body.classList.remove('modal-open');
+    if (alertCallback) {
+        alertCallback(result);
+        alertCallback = null;
+    }
+}
 
-        // Date filter
-        function filterByDate() {
-            const dateFrom = document.getElementById('dateFrom').value;
-            const dateTo = document.getElementById('dateTo').value;
-            const search = document.getElementById('searchInput').value;
-            
-            const params = new URLSearchParams();
-            if (dateFrom) params.append('date_from', dateFrom);
-            if (dateTo) params.append('date_to', dateTo);
-            if (search) params.append('search', search);
-            
-            window.location.href = window.APP_ROUTES.materialIssuedIndex + '?' + params.toString();
-        }
+// Date filter
+function filterByDate() {
+    const dateFrom = document.getElementById('dateFrom').value;
+    const dateTo = document.getElementById('dateTo').value;
+    const search = document.getElementById('searchInput').value;
+    
+    const params = new URLSearchParams();
+    if (dateFrom) params.append('date_from', dateFrom);
+    if (dateTo) params.append('date_to', dateTo);
+    if (search) params.append('search', search);
+    
+    window.location.href = window.APP_ROUTES.materialIssuedIndex + '?' + params.toString();
+}
 
-        // Search
-        function doSearch() {
-            filterByDate();
-        }
+// Search
+function doSearch() {
+    filterByDate();
+}
 
         // Load departments
         async function loadDepartments() {
@@ -189,6 +471,12 @@ function customAlert(message, title = 'Alert') {
 
         async function openDetail(docNo) {
             try {
+                // If no docNo provided, show document type selector instead
+                if (!docNo) {
+                    toggleDocTypeDropdown();
+                    return;
+                }
+                
                 const viewList = document.getElementById('view-list');
                 const viewDetail = document.getElementById('view-detail');
                 const filterSection = document.getElementById('filter-search-section');
@@ -203,28 +491,20 @@ function customAlert(message, title = 'Alert') {
                 viewDetail.style.display = 'flex';
                 filterSection.style.display = 'none';
                 
-                // Muat departemen SETELAH detail view terlihat
+                // Load departments AFTER detail view is visible
                 await loadDepartments();
                 
-                // Jika tidak ada docNo, mode NEW
-                if (!docNo) {
-                    currentMode = 'new';
-                    currentDocNo = null;
-                    clearFormData();
-                    setNewMode();
-                    updateExcelButton(); // Update tombol Excel
-                } else {
-                    // Mode VIEW - muat data yang ada
-                    currentMode = 'view';
-                    currentDocNo = docNo;
-                    setViewMode();
-                    updateExcelButton(docNo); // Update tombol Excel dengan docNo
-                    
-                    // Muat data dari server
-                    await loadDocumentData(docNo);
-                }
+                // Mode VIEW - load existing data
+                currentMode = 'view';
+                currentDocNo = docNo;
+                currentDocType = null;
+                setViewMode();
+                updateExcelButton(docNo); // Update Excel button with docNo
                 
-                // Simpan status form awal
+                // Load data from server
+                await loadDocumentData(docNo);
+                
+                // Save initial form state
                 setTimeout(() => captureFormData(), 100);
             } catch (error) {
                 console.error('Error in openDetail():', error);
@@ -393,8 +673,8 @@ function customAlert(message, title = 'Alert') {
 
         // Mode Baru: Buka kunci input agar bisa dipilih
         function setNewMode() {
-            // Aktifkan field untuk dokumen baru
-            document.getElementById('docNoInput').disabled = false;
+            // Doc No tetap disabled karena auto-generated
+            document.getElementById('docNoInput').disabled = true;
             document.getElementById('docDateInput').disabled = false;
         
             // Set tanggal hari ini
@@ -442,7 +722,8 @@ function customAlert(message, title = 'Alert') {
 
         // Reset Form: Kembalikan pilihan ke placeholder awal
         function clearFormData() {
-            document.getElementById('docNoInput').value = '';
+            // Doc No tidak di-clear karena sudah di-generate
+            // document.getElementById('docNoInput').value = ''; // Commented out
             document.getElementById('docDateInput').value = '';
             document.getElementById('shipToInput').value = '';
             document.getElementById('vehicleInput').value = '';
@@ -455,6 +736,12 @@ function customAlert(message, title = 'Alert') {
         
             const tbody = document.getElementById('itemTableBody');
             tbody.innerHTML = '';
+            
+            // Clear document type info
+            const docTypeInfo = document.getElementById('docTypeInfo');
+            if (docTypeInfo) {
+                docTypeInfo.innerHTML = '';
+            }
         
             const notesItems = document.getElementById('notesItems');
             notesItems.innerHTML = '<p style="color: rgba(0,0,0,0.5); font-style: italic; font-size: 0.9rem;">No notes yet. Press Enter to add from Remark.</p>';
@@ -1232,3 +1519,10 @@ window.openCustomerLookup = openCustomerLookup;
 window.openVehicleLookup = openVehicleLookup;
 window.openDriverLookup = openDriverLookup;
 window.closeCustomAlert = closeCustomAlert;
+window.toggleDocTypeDropdown = toggleDocTypeDropdown;
+window.selectDocumentType = selectDocumentType;
+window.openDetailWithDocType = openDetailWithDocType;
+
+// Debug: Log to confirm script is loaded
+console.log('Material Issued JS loaded successfully');
+console.log('toggleDocTypeDropdown available:', typeof window.toggleDocTypeDropdown);

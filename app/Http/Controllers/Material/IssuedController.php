@@ -169,23 +169,82 @@ class IssuedController extends Controller
     public function generateDocNo(Request $request)
     {
         try {
-            $docInfo = DB::selectOne("EXEC SP_ZDocNumbering ?, ?", [
-                $request->input('date', date('Y-m-d')),
-                $request->input('series', 273)
+            // Map document type to series number
+            $docType = $request->input('type', 'MEI');
+            $seriesMap = [
+                'MEI' => 273,           // Penyerahan Barang Ke Gudang Lain
+                'SKI-SKC' => 274,       // Pengiriman Antar Plant
+                'MEI-PROSES' => 275,    // Pengeluaran Barang Untuk Proses
+                'MEI-ADJ' => 276,       // Adjustment RM Stock OUT
+                'NON-PO' => 277,        // Pengeluaran Barang Non Pembelian
+                'WIP-FG' => 278,        // Penyerahan Hasil Produksi
+                'RTR' => 279            // Pengeluaran Barang (Retur)
+            ];
+            
+            $series = $seriesMap[$docType] ?? 273; // Default to MEI series
+            $date = $request->input('date', date('Y-m-d'));
+            
+            \Log::info('Generating DocNo', [
+                'type' => $docType,
+                'series' => $series,
+                'date' => $date
             ]);
             
+            // Call stored procedure SP_ZDocNumbering
+            $docInfo = DB::selectOne("EXEC SP_ZDocNumbering ?, ?", [
+                $date,
+                $series
+            ]);
+            
+            \Log::info('SP_ZDocNumbering result', ['docInfo' => $docInfo]);
+            
             if (!$docInfo) {
-                return response()->json(['success' => false, 'message' => 'Failed to generate document number'], 500);
+                \Log::error('SP_ZDocNumbering returned null');
+                return response()->json([
+                    'success' => false, 
+                    'message' => 'Stored procedure SP_ZDocNumbering returned no data. Please check if series ' . $series . ' is configured.'
+                ], 500);
+            }
+            
+            // Validate DocNo
+            if (!isset($docInfo->DocNo) || empty($docInfo->DocNo)) {
+                \Log::error('DocNo is empty', ['docInfo' => $docInfo]);
+                return response()->json([
+                    'success' => false,
+                    'message' => 'DocNo is empty. Series ' . $series . ' may not be configured in the system.'
+                ], 500);
+            }
+            
+            // Check for error indicators in DocNo
+            if (stripos($docInfo->DocNo, 'error') !== false || 
+                stripos($docInfo->DocNo, 'init') !== false ||
+                strlen($docInfo->DocNo) < 5) {
+                \Log::error('Invalid DocNo format', ['docNo' => $docInfo->DocNo]);
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Invalid DocNo format: ' . $docInfo->DocNo . '. Please configure series ' . $series . ' in document numbering setup.'
+                ], 500);
             }
             
             return response()->json([
                 'success' => true,
                 'docNo' => $docInfo->DocNo,
                 'docNum' => $docInfo->DocNum,
-                'uniqueId' => $docInfo->NoUnik
+                'uniqueId' => $docInfo->NoUnik ?? null,
+                'type' => $docType,
+                'series' => $series,
+                'date' => $date
             ]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+            \Log::error('Error in generateDocNo', [
+                'message' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return response()->json([
+                'success' => false, 
+                'message' => 'Error calling SP_ZDocNumbering: ' . $e->getMessage()
+            ], 500);
         }
     }
 
