@@ -16,6 +16,99 @@ class ReceivedController extends Controller
 {
     // Module ID untuk Material Received (sesuaikan dengan database Anda)
     const MODULE_ID = 7;
+    const MODULE_ID_FOR_SERIES = 83; // Module ID untuk Material Received di SP_ZOpenDocSeries
+    
+    // Get document series untuk dropdown
+    public function getDocumentSeries(Request $request)
+    {
+        try {
+            $user = Session::get('user');
+            $userId = $user['UserId'] ?? null;
+            
+            if (!$userId) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not authenticated'
+                ], 401);
+            }
+            
+            // Call SP_ZOpenDocSeries dengan parameter UserId dan ModulId
+            $series = DB::select('EXEC dbo.SP_ZOpenDocSeries ?, ?', [
+                $userId,
+                self::MODULE_ID_FOR_SERIES
+            ]);
+            
+            // Format response untuk frontend
+            // Berdasarkan hasil test: columns = Active, ModuleId, ProcessModule, DocSeries, DocDesc, dll
+            $formattedSeries = array_map(function($item) {
+                // Generate code dari DocDesc (ambil kata pertama atau abbreviation)
+                $code = $this->generateCodeFromDesc($item->DocDesc ?? '');
+                
+                return [
+                    'id' => $code,
+                    'name' => $item->DocDesc ?? '',
+                    'code' => $code,
+                    'series' => $item->DocSeries ?? 0,
+                    'icon' => $this->getIconForSeries($code)
+                ];
+            }, $series);
+            
+            return response()->json([
+                'success' => true,
+                'series' => $formattedSeries
+            ]);
+            
+        } catch (\Exception $e) {
+            Log::error('Error getting document series', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Error loading document series: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+    
+    // Generate code dari description
+    private function generateCodeFromDesc($desc)
+    {
+        // Map descriptions to codes
+        $descToCode = [
+            'Bukti Penerimaan Barang Pembelian (MEI)' => 'MEI-PO',
+            'Penerimaan Antar Gudang (MEI)' => 'MEI-GDG',
+            'Penerimaan Antar Plant (Dari SKC)' => 'SKC-PLANT',
+            'Konfirmasi Penerimaan Non Barang / Jasa (MEI)' => 'MEI-NON',
+            'Adjustment RM Stock IN (MEI)' => 'MEI-ADJ',
+            'Bukti Penerimaan Barang Retur' => 'RETUR',
+            'Penerimaan Antar Gudang (SKC)' => 'SKC-GDG',
+            'Penerimaan Antar Plant (Dari SKI)' => 'SKI-PLANT',
+            'Konfirmasi Penerimaan Non Barang / Jasa (SKC)' => 'SKC-NON',
+            'Penerimaan Barang Non Pembelian' => 'NON-PO'
+        ];
+        
+        return $descToCode[$desc] ?? strtoupper(str_replace(' ', '-', substr($desc, 0, 10)));
+    }
+    
+    // Helper function untuk assign icon berdasarkan series code
+    private function getIconForSeries($code)
+    {
+        $iconMap = [
+            'MEI-PO' => '📦',
+            'MEI-GDG' => '🏭',
+            'SKC-PLANT' => '🚚',
+            'MEI-NON' => '📋',
+            'MEI-ADJ' => '⚙️',
+            'RETUR' => '↩️',
+            'SKC-GDG' => '🏬',
+            'SKI-PLANT' => '🚛',
+            'SKC-NON' => '📄',
+            'NON-PO' => '📥'
+        ];
+        
+        return $iconMap[$code] ?? '📄';
+    }
     
     // Index page
     public function index(Request $request)
@@ -311,7 +404,7 @@ class ReceivedController extends Controller
     }
 
     // Generate document number
-    public function generateDocNo()
+    public function generateDocNo(Request $request)
     {
         // Check ADD permission (untuk create new document)
         if (!can_perform_action(self::MODULE_ID, 'ADD')) {
@@ -322,21 +415,84 @@ class ReceivedController extends Controller
         }
         
         try {
-            $user = Session::get('user');
-            $userId = $user['Id'] ?? 1;
+            // Map document type to series number
+            $docType = $request->input('type', 'MEI-PO');
+            $date = $request->input('date', date('Y-m-d'));
             
-            $result = DB::select(
-                'EXEC SP_ZDocNumbering @nSeriesId=?, @nUserId=?',
-                [274, $userId]
-            );
+            $seriesMap = [
+                'MEI-PO' => 234,      // Bukti Penerimaan Barang Pembelian (MEI)
+                'MEI-GDG' => 229,     // Penerimaan Antar Gudang (MEI)
+                'SKC-PLANT' => 230,   // Penerimaan Antar Plant (Dari SKC)
+                'MEI-NON' => 240,     // Konfirmasi Penerimaan Non Barang / Jasa (MEI)
+                'MEI-ADJ' => 232,     // Adjustment RM Stock IN (MEI)
+                'RETUR' => 233,       // Bukti Penerimaan Barang Retur
+                'SKC-GDG' => 245,     // Penerimaan Antar Gudang (SKC)
+                'SKI-PLANT' => 246,   // Penerimaan Antar Plant (Dari SKI)
+                'SKC-NON' => 248,     // Konfirmasi Penerimaan Non Barang / Jasa (SKC)
+                'NON-PO' => 249       // Penerimaan Barang Non Pembelian
+            ];
             
-            $docNo = $result[0]->DocNo ?? null;
+            $series = $seriesMap[$docType] ?? 234; // Default to MEI-PO
+            
+            \Log::info('Generating DocNo for Received', [
+                'type' => $docType,
+                'series' => $series,
+                'date' => $date
+            ]);
+            
+            // Call stored procedure SP_ZDocNumbering
+            $docInfo = DB::selectOne("EXEC dbo.SP_ZDocNumbering ?, ?", [
+                $date,
+                $series
+            ]);
+            
+            \Log::info('SP_ZDocNumbering result', ['docInfo' => $docInfo]);
+            
+            if (!$docInfo || !isset($docInfo->DocNo)) {
+                \Log::error('SP_ZDocNumbering failed', ['series' => $series]);
+                return response()->json([
+                    'success' => false, 
+                    'message' => 'Failed to generate document number from database'
+                ], 500);
+            }
+            
+            $docNo = trim($docInfo->DocNo);
+            
+            // Validate DocNo format
+            if (strlen($docNo) < 5 || stripos($docNo, 'error') !== false) {
+                \Log::error('Invalid DocNo format', [
+                    'docNo' => $docNo,
+                    'series' => $series,
+                    'type' => $docType
+                ]);
+                return response()->json([
+                    'success' => false,
+                    'message' => "Invalid DocNo format: {$docNo}. Series {$series} needs to be configured in database."
+                ], 500);
+            }
+            
+            \Log::info('DocNo generated successfully', [
+                'docNo' => $docNo,
+                'docNum' => $docInfo->DocNum ?? null,
+                'series' => $series,
+                'type' => $docType
+            ]);
             
             return response()->json([
                 'success' => true,
-                'doc_no' => $docNo
+                'docNo' => $docNo,
+                'docNum' => $docInfo->DocNum ?? null,
+                'uniqueId' => $docInfo->NoUnik ?? null,
+                'type' => $docType,
+                'series' => $series,
+                'date' => $date
             ]);
         } catch (\Exception $e) {
+            \Log::error('Error generating DocNo', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage()

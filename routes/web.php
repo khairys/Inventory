@@ -23,6 +23,7 @@ Route::middleware(['user.session'])->group(function () {
             Route::get('/export', [IssuedController::class, 'export'])->name('export');
             Route::get('/export-detail/{docNo}', [IssuedController::class, 'exportDetail'])->name('export-detail');
             Route::get('/departments', [IssuedController::class, 'getDepartments'])->name('departments');
+            Route::get('/document-series', [IssuedController::class, 'getDocumentSeries'])->name('document-series');
             Route::get('/shipto', [IssuedController::class, 'getShipTo'])->name('shipto');
             Route::get('/vehicles', [IssuedController::class, 'getVehicles'])->name('vehicles');
             Route::get('/drivers', [IssuedController::class, 'getDrivers'])->name('drivers');
@@ -43,6 +44,7 @@ Route::middleware(['user.session'])->group(function () {
             Route::post('/update-details', [ReceivedController::class, 'updateDetails'])->name('update-details');
             Route::get('/export', [ReceivedController::class, 'export'])->name('export');
             Route::get('/departments', [ReceivedController::class, 'getDepartments'])->name('departments');
+            Route::get('/document-series', [ReceivedController::class, 'getDocumentSeries'])->name('document-series');
             Route::get('/search-items', [ReceivedController::class, 'searchItems'])->name('search-items');
             Route::get('/generate-docno', [ReceivedController::class, 'generateDocNo'])->name('generate-docno');
             Route::get('/suppliers', [ReceivedController::class, 'getSuppliers'])->name('suppliers');

@@ -172,6 +172,19 @@ async function openDetailWithDocType(docType = null) {
         setNewMode();
         updateExcelButton();
         
+        // Tampilkan badge document type info
+        if (docType) {
+            const docTypeInfo = document.getElementById('docTypeInfo');
+            docTypeInfo.innerHTML = `
+                <span class="inline-flex items-center px-2.5 py-1 bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 border border-blue-300 rounded text-xs font-medium shadow-sm">
+                    <span style="font-size: 14px; margin-right: 4px;">${docType.icon}</span>
+                    <span class="font-semibold">${docType.name}</span>
+                    <span class="mx-1.5 text-blue-400">•</span>
+                    <span class="text-[10px] opacity-75">Series: ${docType.series}</span>
+                </span>
+            `;
+        }
+        
         // Generate DocNo based on selected document type
         if (docType) {
             await generateDocNoForType(docType);
