@@ -33,6 +33,13 @@
             materialIssuedShow: '/material/issued',
             materialIssuedGenerateDocNo: '/material/issued/generate-docno'
         };
+        
+        // User session data
+        window.APP_USER = {
+            deptId: '{{ $user["DeptId"] ?? "" }}',
+            deptName: '{{ $user["Department"] ?? "" }}',
+            userName: '{{ $user["NamaUser"] ?? "" }}'
+        };
     </script>
 </head>
 <body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">

@@ -9,49 +9,49 @@ const documentTypes = [
         name: 'Penyerahan Barang Ke Gudang Lain (MEI)',
         code: 'MEI',
         icon: '📦',
-        series: 280  // MI.I.26-0001
+        series: 235  // MI.I.26-0001
     },
     {
         id: 'SKI-SKC',
         name: 'Pengiriman Antar Plant (SKI-SKC)',
         code: 'SKI-SKC',
         icon: '🚚',
-        series: 281  // IAGK.I.26-0001
+        series: 242  // IAGK.I.26-0001
     },
     {
         id: 'MEI-PROSES',
         name: 'Pengeluaran Barang Untuk Proses (MEI)',
         code: 'MEI-PROSES',
         icon: '⚙️',
-        series: 282  // IAPK.I.26-0001
+        series: 243  // IAPK.I.26-0001
     },
     {
         id: 'MEI-ADJ',
         name: 'Adjustment RM Stock OUT (MEI)',
         code: 'MEI-ADJ',
         icon: '📊',
-        series: 283  // IADJ.I.26-0001
+        series: 244  // IADJ.I.26-0001
     },
     {
         id: 'NONPEMBELIAN',
         name: 'Pengeluaran Barang Non Pembelian',
         code: 'NON-PO',
         icon: '📋',
-        series: 277  // ONP.I.26-0001
+        series: 247  // ONP.I.26-0001
     },
     {
         id: 'WIPFG',
         name: 'Penyerahan Hasil Produksi (WIP/FG)',
         code: 'WIP-FG',
         icon: '🏭',
-        series: 278  // HPROD.I.26-0001
+        series: 273  // HPROD.I.26-0001
     },
     {
         id: 'RETUR',
         name: 'Pengeluaran Barang (Retur/Dll)',
         code: 'RTR',
         icon: '↩️',
-        series: 279  // SJ.I.26-0001
+        series: 275  // SJ.I.26-0002
     }
 ];
 
@@ -377,6 +377,12 @@ function doSearch() {
                         optionFrom.value = dept.Id;
                         optionFrom.textContent = `${dept.Department}${dept.Initial ? ' (' + dept.Initial + ')' : ''}`;
                         fromDeptSelect.appendChild(optionFrom);
+                        
+                        // Auto-select user's department di From Dept
+                        if (window.APP_USER && dept.Id == window.APP_USER.deptId) {
+                            fromDeptSelect.value = dept.Id;
+                        }
+                        
                         count++;
                     });
                 } else {
@@ -686,9 +692,18 @@ function doSearch() {
             document.getElementById('docDateInput').value = today;
         
             // ====================================================
-            // BAGIAN PENTING: Mengaktifkan Dropdown Dept
+            // AUTO-FILL FROM DEPT dari user yang login
+            // From Dept tidak bisa diubah (readonly)
             // ====================================================
-            document.getElementById('fromDeptSelect').disabled = false;
+            const fromDeptSelect = document.getElementById('fromDeptSelect');
+            if (window.APP_USER && window.APP_USER.deptId) {
+                // Set value ke department user yang login
+                fromDeptSelect.value = window.APP_USER.deptId;
+            }
+            // From Dept selalu disabled (tidak bisa diubah)
+            fromDeptSelect.disabled = true;
+            
+            // To Dept tetap bisa dipilih
             document.getElementById('toDeptSelect').disabled = false;
         
             // Aktifkan input Ship To, Vehicle, Driver
