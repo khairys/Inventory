@@ -930,6 +930,8 @@
         let receivedDocumentTypes = [];
         let currentDocType = null; // Track currently selected document type
         let alertCallback = null; // For custom alert callback
+        let hasFormChanged = false; // Track if form has been modified
+        let originalFormData = {}; // Store original form data for comparison
         
         // Custom Alert Functions (Same as Material Issued)
         function customAlert(message, title = 'Alert') {
@@ -1559,6 +1561,34 @@
             await loadDepartments();
         }
 
+        // Capture form data for change tracking
+        function captureFormData() {
+            originalFormData = {
+                docNo: document.getElementById('docNoInput').value,
+                docDate: document.getElementById('docDateInput').value,
+                refNumber: document.getElementById('refNumberInput').value,
+                remark: document.getElementById('remarkTextarea').value,
+                items: JSON.stringify(currentItems)
+            };
+            hasFormChanged = false;
+        }
+
+        // Mark form as changed
+        function markFormChanged() {
+            hasFormChanged = true;
+        }
+
+        // Attach change listeners to form inputs
+        function attachFormChangeListeners() {
+            const inputs = ['docDateInput', 'refNumberInput', 'remarkTextarea'];
+            inputs.forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.addEventListener('input', markFormChanged);
+                }
+            });
+        }
+
         // Populate form with data
         function populateForm() {
             if (currentDocument) {
@@ -1596,6 +1626,10 @@
                 
                 populateItemsTable();
             }
+
+            // Capture initial form data and attach listeners
+            captureFormData();
+            attachFormChangeListeners();
         }
 
         // Populate items table
@@ -1726,14 +1760,19 @@
 
         // Handle back button
         async function handleBack() {
-            const confirmed = await customConfirm('Are you sure you want to go back? Unsaved changes will be lost.', 'Confirm Back');
-            if (confirmed) {
-                document.getElementById('view-detail').style.display = 'none';
-                document.getElementById('filter-section').style.display = 'block';
-                document.getElementById('view-list').style.display = 'flex';
-                currentDocument = null;
-                currentItems = [];
+            // Only show confirmation if form has been changed
+            if (hasFormChanged) {
+                const confirmed = await customConfirm('Are you sure you want to go back? Unsaved changes will be lost.', 'Confirm Back');
+                if (!confirmed) return;
             }
+            
+            document.getElementById('view-detail').style.display = 'none';
+            document.getElementById('filter-section').style.display = 'block';
+            document.getElementById('view-list').style.display = 'flex';
+            currentDocument = null;
+            currentItems = [];
+            hasFormChanged = false;
+            originalFormData = {};
         }
 
         // Handle save button
@@ -1743,14 +1782,20 @@
             
             // TODO: Implement save logic
             alert('Save functionality will be implemented here');
+            
+            // Reset change tracking after successful save
+            captureFormData();
         }
 
         // Handle cancel button
         async function handleCancel() {
-            const confirmed = await customConfirm('Cancel editing? Unsaved changes will be lost.', 'Confirm Cancel');
-            if (confirmed) {
-                await handleBack();
+            // Only show confirmation if form has been changed
+            if (hasFormChanged) {
+                const confirmed = await customConfirm('Cancel editing? Unsaved changes will be lost.', 'Confirm Cancel');
+                if (!confirmed) return;
             }
+            
+            await handleBack();
         }
 
         // Add new item
@@ -1764,23 +1809,27 @@
             if (confirm('Remove this item?')) {
                 currentItems.splice(index, 1);
                 populateItemsTable();
+                markFormChanged(); // Track change
             }
         }
 
         // Update item quantity
         function updateItemQty(index, qty) {
             currentItems[index].QtyTotal = parseFloat(qty) || 0;
+            markFormChanged(); // Track change
         }
 
         // Update item remark
         function updateItemRemark(index, remark) {
             currentItems[index].LineRemark = remark;
+            markFormChanged(); // Track change
         }
 
         // Update item job order
         function updateItemJobOrder(index, jobOrder) {
             if (!currentItems[index]) return;
             currentItems[index].JobOrder = jobOrder;
+            markFormChanged(); // Track change
         }
 
         // View item log
@@ -1838,6 +1887,7 @@
             });
             closeItemModal();
             populateItemsTable();
+            markFormChanged(); // Track change
         }
 
         // Close item modal
@@ -2000,6 +2050,7 @@
             // addItemsToTable(selectedItems);
             
             closeItemLookupModal();
+            markFormChanged(); // Track change
         }
         
         function closeItemLookupModal() {

@@ -262,18 +262,18 @@
                                         <span class="icon-expand">▶</span>
                                     </button>
                                 </td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ date('d/m/Y', strtotime($doc->TRX_Date)) }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden lg:table-cell cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DocSeriesName }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center font-medium text-blue-600 cursor-pointer hover:text-blue-800 hover:underline" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DocNo }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden md:table-cell cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ReffNo ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-700 hidden lg:table-cell cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptFrom ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-700 hidden lg:table-cell cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptTo ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->VehicleNo ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DriverName ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ShipTo ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Location ?? 'SKI' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Remarks ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center cursor-pointer" onclick="openDetail('{{ $doc->DocNo }}')">
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 cursor-pointer" ondblclick="openDetail('{{ $doc->DocNo }}')">{{ date('d/m/Y', strtotime($doc->TRX_Date)) }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden lg:table-cell cursor-pointer" ondblclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DocSeriesName }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center font-medium text-blue-600 cursor-pointer hover:text-blue-800 hover:underline" ondblclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DocNo }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden md:table-cell cursor-pointer" ondblclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ReffNo ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-700 hidden lg:table-cell cursor-pointer" ondblclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptFrom ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-700 hidden lg:table-cell cursor-pointer" ondblclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptTo ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" ondblclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->VehicleNo ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" ondblclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DriverName ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" ondblclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ShipTo ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" ondblclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Location ?? 'SKI' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" ondblclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Remarks ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center cursor-pointer" ondblclick="openDetail('{{ $doc->DocNo }}')">
                                     @if($doc->DataStatus == 'Open Data')
                                         <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border bg-green-100 text-green-800 border-green-200">{{ $doc->DataStatus }}</span>
                                     @elseif($doc->DataStatus == 'Draft')
