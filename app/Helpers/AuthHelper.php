@@ -3,6 +3,8 @@
 if (!function_exists('can_access_module')) {
     /**
      * Check apakah user punya akses ke module tertentu
+     * STRICT MODE: User harus punya explicit permission (Choice=1)
+     * Seperti aplikasi desktop - icon berwarna = bisa akses, abu-abu = tidak bisa
      * 
      * @param int $moduleId
      * @return bool
@@ -10,8 +12,8 @@ if (!function_exists('can_access_module')) {
     function can_access_module($moduleId)
     {
         // Check if auth is disabled (for testing)
-        if (!config('app.auth_enabled', true)) {
-            return true;
+        if (!config('app.auth_enabled', false)) {
+            return true; // Testing mode - allow all
         }
 
         $user = session('user');
@@ -24,42 +26,32 @@ if (!function_exists('can_access_module')) {
 
         $userModules = session('user_modules', []);
         
-        // Check for explicit Choice=1
+        // STRICT: Check for explicit Choice=1 ONLY
+        // No default allow - must have explicit permission
         foreach ($userModules as $module) {
             if ($module->Id == $moduleId && $module->Choice == 1) {
                 return true;
             }
         }
-        
-        // Default allow for Material modules if no permissions set
-        $totalChoiceOne = 0;
-        foreach ($userModules as $module) {
-            if ($module->Choice == 1) {
-                $totalChoiceOne++;
-            }
-        }
-        
-        if ($totalChoiceOne == 0 && in_array($moduleId, [6, 7, 8])) {
-            return true;
-        }
 
-        return false;
+        return false; // No permission = no access
     }
 }
 
 if (!function_exists('can_perform_action')) {
     /**
      * Check apakah user punya akses untuk melakukan action tertentu di module
+     * STRICT MODE: User harus punya explicit permission
      * 
      * @param int $moduleId
-     * @param string $actionInitial (contoh: 'ADD', 'EDIT', 'DELETE', 'VIEW')
+     * @param string $actionInitial (contoh: 'ADD', 'EDIT', 'DELETE', 'EXPORT')
      * @return bool
      */
     function can_perform_action($moduleId, $actionInitial)
     {
         // Check if auth is disabled (for testing)
-        if (!config('app.auth_enabled', true)) {
-            return true;
+        if (!config('app.auth_enabled', false)) {
+            return true; // Testing mode - allow all
         }
 
         $user = session('user');
@@ -72,7 +64,8 @@ if (!function_exists('can_perform_action')) {
 
         $userActions = session('user_actions', []);
         
-        // Check for explicit action permission
+        // STRICT: Check for explicit action permission ONLY
+        // No default allow - must have explicit permission
         if (isset($userActions[$moduleId])) {
             foreach ($userActions[$moduleId] as $action) {
                 if ($action['ActionInitial'] == $actionInitial && ($action['Choice'] ?? 1) == 1) {
@@ -80,27 +73,15 @@ if (!function_exists('can_perform_action')) {
                 }
             }
         }
-        
-        // Default allow for Material modules if no permissions set
-        $userModules = session('user_modules', []);
-        $totalChoiceOne = 0;
-        foreach ($userModules as $module) {
-            if ($module->Choice == 1) {
-                $totalChoiceOne++;
-            }
-        }
-        
-        if ($totalChoiceOne == 0 && in_array($moduleId, [6, 7, 8])) {
-            return true;
-        }
 
-        return false;
+        return false; // No permission = no access
     }
 }
 
 if (!function_exists('can_use_document_series')) {
     /**
      * Check apakah user punya akses untuk menggunakan document series tertentu
+     * STRICT MODE: User harus punya explicit permission
      * 
      * @param int $moduleId
      * @param string $docSeries
@@ -109,8 +90,8 @@ if (!function_exists('can_use_document_series')) {
     function can_use_document_series($moduleId, $docSeries)
     {
         // Check if auth is disabled (for testing)
-        if (!config('app.auth_enabled', true)) {
-            return true;
+        if (!config('app.auth_enabled', false)) {
+            return true; // Testing mode - allow all
         }
 
         $user = session('user');
@@ -124,11 +105,7 @@ if (!function_exists('can_use_document_series')) {
         $userDocuments = session('user_documents', []);
         
         if (!isset($userDocuments[$moduleId])) {
-            // Default allow for Material modules if no doc permissions set
-            if (in_array($moduleId, [6, 7, 8])) {
-                return true;
-            }
-            return false;
+            return false; // No permission = no access
         }
 
         foreach ($userDocuments[$moduleId] as $doc) {
