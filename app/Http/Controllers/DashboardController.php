@@ -7,26 +7,18 @@ use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Controller untuk halaman Dashboard
- * Menggunakan SP: SP_Gridutama_FGIN, SP_Gridutama_INV_sSUM
+ * Controller untuk Dashboard
  */
 class DashboardController extends Controller
 {
     /**
-     * Tampilkan halaman dashboard dengan 3 widget:
-     * 1. Daftar dokumen pending approval (SP_Gridutama_FGIN)
-     * 2. Item dengan stok rendah (SP_Gridutama_INV_sSUM)
-     * 3. Item paling banyak keluar bulan ini (query langsung)
+     * Tampilkan halaman dashboard
      */
     public function index()
     {
         $user = Session::get('user');
         $deptId = $user['DeptId'] ?? 14;
 
-        // ═══════════════════════════════════════════════════════════════════
-        // 1. APPROVAL LIST DOKUMEN
-        // ═══════════════════════════════════════════════════════════════════
-        // Ambil semua dokumen dan filter yang masih pending
         $allDocuments = collect(DB::select(
             'EXEC SP_Gridutama_FGIN @nGrid=?, @nModuleId=?, @cLocation=?, @nDept=?, @nPeriode=?, @nDateFrom=?, @nDateTo=?',
             [1, 68, 'SKI', $deptId, 0, '2020-01-01', '2030-12-31']
@@ -62,16 +54,11 @@ class DashboardController extends Controller
             return $item;
         });
 
-        // ═══════════════════════════════════════════════════════════════════
-        // 2. LOW STOCK ITEM LIST
-        // ═══════════════════════════════════════════════════════════════════
-        // Ambil data barang dengan stok terendah (fleksibel tanpa Min/Max config)
         try {
             $currentPeriod = (int)date('Ym');
             
             $allStocks = DB::select("EXEC SP_Gridutama_INV_sSUM ?, ?, ?", [1, $currentPeriod, 0]);
             
-            // Ambil master data items untuk mendapatkan Min/Max jika ada
             $itemMasterData = DB::select("
                 SELECT 
                     m.ItemCode,
@@ -92,19 +79,16 @@ class DashboardController extends Controller
                 $stockMap[$stock->ItemCode] = $stock->OnhandStock ?? 0;
             }
             
-            // Logic yang lebih fleksibel: tampilkan items dengan stok rendah
             $lowStockItems = collect($itemMasterData)
                 ->map(function($item) use ($stockMap) {
                     $item->EndingStock = $stockMap[$item->ItemCode] ?? 0;
                     
-                    // Jika ada MinStock dikonfigurasi, gunakan itu
                     if ($item->MinStock > 0) {
                         $item->StockPercentage = round(($item->EndingStock / $item->MinStock) * 100, 1);
                         $item->IsLowStock = $item->EndingStock < $item->MinStock;
                     } else {
-                        // Jika tidak ada MinStock, gunakan threshold 100 unit
                         $threshold = 100;
-                        $item->MinStock = $threshold; // Set default untuk display
+                        $item->MinStock = $threshold;
                         $item->StockPercentage = round(($item->EndingStock / $threshold) * 100, 1);
                         $item->IsLowStock = $item->EndingStock < $threshold;
                     }
@@ -112,7 +96,6 @@ class DashboardController extends Controller
                     return $item;
                 })
                 ->filter(function($item) {
-                    // Filter: hanya tampilkan yang stoknya rendah dan > 0
                     return $item->IsLowStock && $item->EndingStock > 0;
                 })
                 ->sortBy('StockPercentage')
@@ -123,10 +106,6 @@ class DashboardController extends Controller
             $lowStockItems = collect([]);
         }
 
-        // ═══════════════════════════════════════════════════════════════════
-        // 3. MOST OUTGOING ITEM THIS MONTH
-        // ═══════════════════════════════════════════════════════════════════
-        // Ambil data barang yang paling banyak keluar bulan ini
         try {
             $currentMonth = date('Y-m');
             

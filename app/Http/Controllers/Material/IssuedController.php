@@ -14,25 +14,13 @@ use PhpOffice\PhpSpreadsheet\Style\{Border, Fill, Alignment};
 
 /**
  * Material Issued Controller
- * Mengelola operasi CRUD untuk modul Material Issued (Pengeluaran Material)
- * 
- * @package App\Http\Controllers\Material
- * @author  Inventory Management System
  */
 class IssuedController extends Controller
 {
-    // ID Modul untuk Material Issued
     const MODULE_ID = 84;
     
-    /**
-     * Menampilkan halaman utama Material Issued
-     * 
-     * @param Request $request
-     * @return \Illuminate\View\View
-     */
     public function index(Request $request)
     {
-        // Cek permission OPEN untuk modul Material Issued
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return redirect()->route('dashboard')->with('error', 'You do not have permission to access Material Issued module');
         }
@@ -68,12 +56,6 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Mengambil daftar document series untuk dropdown
-     * 
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
-     */
     public function getDocumentSeries(Request $request)
     {
         try {
@@ -87,13 +69,11 @@ class IssuedController extends Controller
                 ], 401);
             }
             
-            // Panggil SP_ZOpenDocSeries dengan parameter UserId dan ModulId
             $series = DB::select('EXEC dbo.SP_ZOpenDocSeries ?, ?', [
                 $userId,
                 self::MODULE_ID_FOR_SERIES
             ]);
             
-            // Format response untuk frontend
             $formattedSeries = array_map(function($item) {
                 $code = $this->generateCodeFromDesc($item->DocDesc ?? '');
                 
@@ -124,9 +104,6 @@ class IssuedController extends Controller
         }
     }
     
-    /**
-     * Generate kode dari description untuk Issued
-     */
     private function generateCodeFromDesc($desc)
     {
         $descToCode = [
@@ -147,9 +124,6 @@ class IssuedController extends Controller
         return $descToCode[$desc] ?? strtoupper(str_replace(' ', '-', substr($desc, 0, 10)));
     }
     
-    /**
-     * Fungsi helper untuk assign icon berdasarkan series code
-     */
     private function getIconForSeries($code)
     {
         $iconMap = [
@@ -170,15 +144,8 @@ class IssuedController extends Controller
         return $iconMap[$code] ?? '📄';
     }
 
-    /**
-     * Tampilkan detail dokumen tunggal
-     * 
-     * @param string $docNo
-     * @return \Illuminate\Http\JsonResponse
-     */
     public function show($docNo)
     {
-        // Check VIEW permission
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
@@ -216,14 +183,8 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Mengambil daftar departemen
-     * 
-     * @return \Illuminate\Http\JsonResponse
-     */
     public function getDepartments()
     {
-        // Check VIEW permission
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
@@ -243,15 +204,8 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Mengambil daftar ship to / business partner
-     * 
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
-     */
     public function getShipTo(Request $request)
     {
-        // Check VIEW permission
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
@@ -274,15 +228,8 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Mengambil daftar kendaraan
-     * 
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
-     */
     public function getVehicles(Request $request)
     {
-        // Check VIEW permission
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,

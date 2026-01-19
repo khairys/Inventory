@@ -11,19 +11,11 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\{Border, Fill, Alignment};
 
-// Material Received Controller
 class ReceivedController extends Controller
 {
-    // Module ID untuk Material Received (sesuaikan dengan database Anda)
-    const MODULE_ID = 83; // Material Received
-    const MODULE_ID_FOR_SERIES = 83; // ID Module untuk SP_ZOpenDocSeries
+    const MODULE_ID = 83;
+    const MODULE_ID_FOR_SERIES = 83;
     
-    /**
-     * Mendapatkan daftar document series yang tersedia untuk Material Received
-     * 
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
-     */
     public function getDocumentSeries(Request $request)
     {
         try {
@@ -37,13 +29,11 @@ class ReceivedController extends Controller
                 ], 401);
             }
             
-            // Panggil SP_ZOpenDocSeries dengan parameter UserId dan ModulId
             $series = DB::select('EXEC dbo.SP_ZOpenDocSeries ?, ?', [
                 $userId,
                 self::MODULE_ID_FOR_SERIES
             ]);
             
-            // Format response untuk frontend
             $formattedSeries = array_map(function($item) {
                 $code = $this->generateCodeFromDesc($item->DocDesc ?? '');
                 
@@ -74,9 +64,6 @@ class ReceivedController extends Controller
         }
     }
     
-    /**
-     * Generate kode dari description untuk Received
-     */
     private function generateCodeFromDesc($desc)
     {
         $descToCode = [
@@ -93,9 +80,6 @@ class ReceivedController extends Controller
         return $descToCode[$desc] ?? strtoupper(str_replace(' ', '-', substr($desc, 0, 10)));
     }
     
-    /**
-     * Fungsi helper untuk assign icon berdasarkan series code
-     */
     private function getIconForSeries($code)
     {
         $iconMap = [
@@ -112,10 +96,8 @@ class ReceivedController extends Controller
         return $iconMap[$code] ?? '📄';
     }
     
-    // Index page
     public function index(Request $request)
     {
-        // Check OPEN permission (VIEW action doesn't exist, use Open instead)
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return redirect()->route('dashboard')->with('error', 'You do not have permission to access Material Received module');
         }
@@ -130,7 +112,6 @@ class ReceivedController extends Controller
         $periode = (int) $periode;
         $periodeName = Session::get('selected_period_name', date('M Y'));
         
-        // Cek apakah user menggunakan filter date (harus ada nilai, bukan string kosong)
         $dateFromInput = $request->input('date_from');
         $dateToInput = $request->input('date_to');
         $usingDateFilter = (!empty($dateFromInput) || !empty($dateToInput));
@@ -149,8 +130,7 @@ class ReceivedController extends Controller
             // Date From = awal bulan
             $dateFrom = sprintf('%04d-%02d-01', $year, $month);
             
-            // Date To = akhir bulan
-            $dateTo = date('Y-m-t', strtotime($dateFrom)); // 't' = jumlah hari dalam bulan
+            $dateTo = date('Y-m-t', strtotime($dateFrom));
             
             $periodeParam = $periode; // Gunakan periode
         }
@@ -173,10 +153,8 @@ class ReceivedController extends Controller
         return view('material.received', compact('user', 'receivedItems', 'dateFrom', 'dateTo', 'search', 'periode', 'periodeName'));
     }
 
-    // Get detail items
     public function getDetails($trxUid)
     {
-        // Check VIEW permission
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
@@ -238,7 +216,7 @@ class ReceivedController extends Controller
             // Date To = akhir bulan
             $dateTo = date('Y-m-t', strtotime($dateFrom));
             
-            $periodeParam = $periode; // Gunakan periode
+            $periodeParam = $periode;
         }
         
         $search = $request->input('search', '');

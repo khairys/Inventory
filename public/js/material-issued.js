@@ -1,72 +1,65 @@
 /**
- * Material Issued - JavaScript Handler
- * Mengelola fungsi-fungsi untuk halaman Material Issued
- * Termasuk: Document Types, Form Management, Stock RM Lookup, Detail Items
+ * Material Issued JavaScript Handler
  */
 
 let alertCallback = null;
 
-// Variable untuk menyimpan row yang dipilih
 let selectedRowTrxUid = null;
 let selectedRowDocNo = null;
 
-// Definisi Tipe Dokumen
-// Nomor series sesuai konfigurasi database (ZDOC_SettingNumber)
 const documentTypes = [
     {
         id: 'MEI',
         name: 'Penyerahan Barang Ke Gudang Lain (MEI)',
         code: 'MEI',
         icon: '📦',
-        series: 235  // MI.I.26-0001
+        series: 235
     },
     {
         id: 'SKI-SKC',
         name: 'Pengiriman Antar Plant (SKI-SKC)',
         code: 'SKI-SKC',
         icon: '🚚',
-        series: 242  // IAGK.I.26-0001
+        series: 242
     },
     {
         id: 'MEI-PROSES',
         name: 'Pengeluaran Barang Untuk Proses (MEI)',
         code: 'MEI-PROSES',
         icon: '⚙️',
-        series: 243  // IAPK.I.26-0001
+        series: 243
     },
     {
         id: 'MEI-ADJ',
         name: 'Adjustment RM Stock OUT (MEI)',
         code: 'MEI-ADJ',
         icon: '📊',
-        series: 244  // IADJ.I.26-0001
+        series: 244
     },
     {
         id: 'NONPEMBELIAN',
         name: 'Pengeluaran Barang Non Pembelian',
         code: 'NON-PO',
         icon: '📋',
-        series: 247  // ONP.I.26-0001
+        series: 247
     },
     {
         id: 'WIPFG',
         name: 'Penyerahan Hasil Produksi (WIP/FG)',
         code: 'WIP-FG',
         icon: '🏭',
-        series: 273  // HPROD.I.26-0001
+        series: 273
     },
     {
         id: 'RETUR',
         name: 'Pengeluaran Barang (Retur/Dll)',
         code: 'RTR',
         icon: '↩️',
-        series: 275  // SJ.I.26-0002
+        series: 275
     }
 ];
 
-// Tampilkan/Sembunyikan dropdown tipe dokumen
 function toggleDocTypeDropdown(event) {
-    // Mencegah event propagation agar tidak langsung tertutup
     if (event) {
         event.stopPropagation();
     }
@@ -74,7 +67,6 @@ function toggleDocTypeDropdown(event) {
     const dropdownMobile = document.getElementById('docTypeDropdown');
     const dropdownDesktop = document.getElementById('docTypeDropdownDesktop');
     
-    // Determine which dropdown to show based on screen size
     const isMobile = window.innerWidth < 768;
     const dropdown = isMobile ? dropdownMobile : dropdownDesktop;
     
@@ -84,7 +76,6 @@ function toggleDocTypeDropdown(event) {
     }
     
     if (dropdown.classList.contains('hidden')) {
-        // Populate dropdown content with header
         const dropdownHTML = `
             <div style="padding: 10px 14px; background: linear-gradient(to right, #1e40af, #2563eb); border-bottom: 1px solid #e5e7eb;">
                 <div style="color: white; font-size: 11px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase;">Select Document Type</div>
@@ -198,7 +189,6 @@ function editSelectedRow() {
 
 // Wrapper untuk double click dengan validasi status
 function openDetailWithStatusCheck(docNo, status) {
-    // Cek apakah status adalah Dept Verified
     if (status && (status.includes('Verified') || status.includes('verified'))) {
         customAlert('Edit tidak diizinkan untuk data dengan status: ' + status, 'Warning');
         return;
@@ -207,7 +197,6 @@ function openDetailWithStatusCheck(docNo, status) {
     openDetail(docNo);
 }
 
-// Fungsi openDetail yang dimodifikasi untuk mendukung tipe dokumen
 async function openDetailWithDocType(docType = null) {
     try {
         const viewList = document.getElementById('view-list');
@@ -224,18 +213,15 @@ async function openDetailWithDocType(docType = null) {
         viewDetail.style.display = 'flex';
         filterSection.style.display = 'none';
         
-        // Load departments AFTER detail view is visible
         await loadDepartments();
         
-        // Mode NEW with selected document type
         currentMode = 'new';
         currentDocNo = null;
-        currentDocType = docType; // Store selected document type
+        currentDocType = docType;
         clearFormData();
         setNewMode();
         updateExcelButton();
         
-        // Tampilkan badge document type info
         if (docType) {
             const docTypeInfo = document.getElementById('docTypeInfo');
             docTypeInfo.innerHTML = `
@@ -248,12 +234,10 @@ async function openDetailWithDocType(docType = null) {
             `;
         }
         
-        // Generate DocNo based on selected document type
         if (docType) {
             await generateDocNoForType(docType);
         }
         
-        // Save initial form state
         setTimeout(() => captureFormData(), 100);
     } catch (error) {
         console.error('Error in openDetailWithDocType():', error);
@@ -261,18 +245,15 @@ async function openDetailWithDocType(docType = null) {
     }
 }
 
-// Generate nomor dokumen untuk tipe dokumen tertentu
 async function generateDocNoForType(docType) {
     try {
         const today = new Date();
         const dateStr = today.toISOString().split('T')[0];
         
-        // Show loading indicator
         const docNoInput = document.getElementById('docNoInput');
         docNoInput.value = 'Generating...';
         docNoInput.disabled = true;
         
-        // Call API to generate DocNo using SP_ZDocNumbering
         const response = await fetch(window.APP_ROUTES.materialIssuedGenerateDocNo, {
             method: 'POST',
             headers: {
@@ -285,10 +266,8 @@ async function generateDocNoForType(docType) {
             })
         });
         
-        // Get response text first to handle non-JSON responses
         const responseText = await response.text();
         
-        // Try to parse as JSON
         let result;
         try {
             result = JSON.parse(responseText);

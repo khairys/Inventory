@@ -7,25 +7,12 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Document Number Registration Helper
- * 
- * Helper untuk register/save document numbers yang sudah digunakan
- * Memanggil SP_ZDOC_SaveRegisterNumber setelah berhasil save document
  */
 class DocumentNumberHelper
 {
     /**
      * Register document number ke database
-     * WAJIB dipanggil setelah:
-     * - Insert new document
-     * - Update document dengan DocNo baru
-     * 
-     * @param int $moduleId Module ID (6=Stock, 7=Received, 8=Issued)
-     * @param int $docSeries Document series number
-     * @param string $docNumber Generated document number
-     * @param int $userId User yang save document
-     * @param string $trxDate Transaction date (Y-m-d format)
-     * @param string $location Location code (default: SKI)
-     * @return bool Success status
+     * Dipanggil setelah insert/update document
      */
     public static function registerDocumentNumber(
         int $moduleId,
@@ -45,7 +32,6 @@ class DocumentNumberHelper
                 'location' => $location
             ]);
             
-            // Call SP_ZDOC_SaveRegisterNumber
             DB::statement("EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?, ?, ?", [
                 $moduleId,
                 $docSeries,
@@ -74,10 +60,7 @@ class DocumentNumberHelper
     }
     
     /**
-     * Validate apakah document number sudah terdaftar
-     * 
-     * @param string $docNumber
-     * @return bool True jika sudah terdaftar
+     * Check apakah document number sudah terdaftar
      */
     public static function isDocumentNumberRegistered(string $docNumber): bool
     {

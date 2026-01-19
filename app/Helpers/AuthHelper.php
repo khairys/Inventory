@@ -1,46 +1,16 @@
 <?php
 
 /**
- * AUTHORIZATION HELPERS
- * 
- * MIGRASI KE DB STORED PROCEDURES (Jan 19, 2026):
- * ===============================================
- * Menggunakan native DB SP untuk authorization:
- * 
- * 1. SP_ZUserAuth
- *    - Module-level authorization (sidebar)
- *    - Returns modules user dapat akses
- *    - SuperUser: ALL active modules
- *    - Regular User: Modules WHERE EXISTS in V_ZPRIV_MainActionUser
- * 
- * 2. SP_ZOpenDocSeries  
- *    - Document series authorization per module
- *    - Parameters: @UserId, @ModuleId
- * 
- * Session Data:
- * - user_modules: Loaded via SP_ZUserAuth at login
- * - Format: ['Id' => [...module data...]]
+ * Authorization Helpers
+ * Menggunakan SP_ZUserAuth dan SP_ZOpenDocSeries
  */
 
 if (!function_exists('can_access_module')) {
     /**
-     * Check apakah user punya akses ke module tertentu
-     * 
-     * MIGRASI (Jan 19, 2026):
-     * ======================
-     * Menggunakan data dari SP_ZUserAuth (loaded saat login)
-     * 
-     * Logic:
-     * - SuperUser (UserId=1): Access ALL modules from SP_ZUserAuth
-     * - Regular User: Check if module exists in user_modules session
-     * - Module exists in session = user can access (SP_ZUserAuth sudah filter)
-     * 
-     * @param int $moduleId
-     * @return bool
+     * Check apakah user punya akses ke module
      */
     function can_access_module($moduleId)
     {
-        // Check if auth is disabled (for testing)
         if (!config('app.auth_enabled', true)) {
             return true;
         }
@@ -48,19 +18,15 @@ if (!function_exists('can_access_module')) {
         $user = session('user');
         $userId = $user['UserId'] ?? null;
 
-        // If no user in session, deny
         if (!$userId) {
             return false;
         }
 
-        // SuperAdmin bypass (configurable)
         $superadminBypass = config('app.superadmin_bypass', false);
         if ($userId == 1 && $superadminBypass) {
             return true;
         }
 
-        // ✅ SIMPLIFIED: Check if module exists in user_modules
-        // SP_ZUserAuth already filtered authorized modules
         $userModules = session('user_modules', []);
         
         if (empty($userModules)) {
@@ -68,7 +34,6 @@ if (!function_exists('can_access_module')) {
             return false;
         }
 
-        // Module exists = user can access (SP already filtered)
         if (isset($userModules[$moduleId])) {
             return true;
         }
@@ -116,16 +81,11 @@ if (!function_exists('can_perform_action')) {
             return false;
         }
 
-        // 🔥 CRITICAL: SuperUser (UserId=1) ALWAYS has full access
-        // Match dengan desktop app behavior - no conditions needed
         if ($userId == 1) {
             \Log::info("can_perform_action: SuperUser (UserId=1) granted FULL ACCESS to moduleId={$moduleId}, action={$actionInitial}");
             return true;
         }
 
-        // 🔥 SIMPLIFIED LOGIC: Module access = Full feature access
-        // Match dengan desktop app - tidak perlu check action-level di database
-        // Jika user bisa akses module, maka bisa perform semua actions
         $hasModuleAccess = can_access_module($moduleId);
         
         if ($hasModuleAccess) {
@@ -140,18 +100,10 @@ if (!function_exists('can_perform_action')) {
 
 if (!function_exists('can_use_document_series')) {
     /**
-     * Check apakah user punya akses untuk menggunakan document series tertentu
-     * 
-     * FUTURE: Akan gunakan SP_ZOpenDocSeries per module basis
-     * Saat ini: Simplified check berdasarkan module access
-     * 
-     * @param int $moduleId
-     * @param int $docSeries
-     * @return bool
+     * Check apakah user punya akses untuk document series
      */
     function can_use_document_series($moduleId, $docSeries)
     {
-        // Check if auth is disabled
         if (!config('app.auth_enabled', true)) {
             return true;
         }

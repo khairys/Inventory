@@ -11,16 +11,13 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\{Border, Fill, Alignment, NumberFormat};
 
-// Material Stock Controller
 class StockController extends Controller
 {
-    // Module ID untuk Material Stock (sesuaikan dengan database Anda)
-    const MODULE_ID = 85; // Material Monitoring Stock
+    const MODULE_ID = 85;
     
     // Index page
     public function index(Request $request)
     {
-        // Check OPEN permission (VIEW action doesn't exist, use Open instead)
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return redirect()->route('dashboard')->with('error', 'You do not have permission to access Material Stock module');
         }
@@ -44,10 +41,8 @@ class StockController extends Controller
         ]);
     }
 
-    // Get stock data via AJAX
     public function getData(Request $request)
     {
-        // Check OPEN permission
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
@@ -142,10 +137,8 @@ class StockController extends Controller
         }
     }
 
-    // Export to Excel
     public function export(Request $request)
     {
-        // Check permission PRINT (Print = Export in desktop app)
         if (!can_perform_action(self::MODULE_ID, 'Print')) {
             return response()->json([
                 'success' => false,
