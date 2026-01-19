@@ -13,24 +13,30 @@
                 Dashboard
             </a>
         </li>
+        @if(can_access_module(83))
         <li>
             <a href="{{ route('material.received.index') }}" 
                class="block px-4 py-3.5 rounded-lg text-[0.95rem] font-medium transition-all duration-300 no-underline {{ Request::routeIs('material.received.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-blue-500/15 hover:text-white' }}">
                 Material Received
             </a>
         </li>
+        @endif
+        @if(can_access_module(84))
         <li>
             <a href="{{ route('material.issued.index') }}" 
                class="block px-4 py-3.5 rounded-lg text-[0.95rem] font-medium transition-all duration-300 no-underline {{ Request::routeIs('material.issued.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-blue-500/15 hover:text-white' }}">
                 Material Issued
             </a>
         </li>
+        @endif
+        @if(can_access_module(85))
         <li>
             <a href="{{ route('material.stock.index') }}" 
                class="block px-4 py-3.5 rounded-lg text-[0.95rem] font-medium transition-all duration-300 no-underline {{ Request::routeIs('material.stock.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-blue-500/15 hover:text-white' }}">
                 Material Stock
             </a>
         </li>
+        @endif
     </ul>
     <div class="mt-auto pt-4">
         <button onclick="showLogoutModal()" 
@@ -56,24 +62,30 @@
                     Dashboard
                 </a>
             </li>
+            @if(can_access_module(83))
             <li>
                 <a href="{{ route('material.received.index') }}" 
                    class="mobile-menu-item-text block px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg text-xs lg:text-sm font-medium transition-all duration-200 no-underline text-center leading-tight {{ Request::routeIs('material.received.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
                     Material<br class="md:inline lg:hidden">Received
                 </a>
             </li>
+            @endif
+            @if(can_access_module(84))
             <li>
                 <a href="{{ route('material.issued.index') }}" 
                    class="mobile-menu-item-text block px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg text-xs lg:text-sm font-medium transition-all duration-200 no-underline text-center leading-tight {{ Request::routeIs('material.issued.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
                     Material<br class="md:inline lg:hidden">Issued
                 </a>
             </li>
+            @endif
+            @if(can_access_module(85))
             <li>
                 <a href="{{ route('material.stock.index') }}" 
                    class="mobile-menu-item-text block px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg text-xs lg:text-sm font-medium transition-all duration-200 no-underline text-center leading-tight {{ Request::routeIs('material.stock.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
                     Material<br class="md:inline lg:hidden">Stock
                 </a>
             </li>
+            @endif
         </ul>
         
         <!-- Tombol Logout -->
@@ -102,24 +114,30 @@
                     Dashboard
                 </a>
             </li>
+            @if(can_access_module(83))
             <li>
                 <a href="{{ route('material.received.index') }}" 
                    class="block px-4 py-3 text-sm font-medium transition-all duration-200 no-underline border-b border-white/5 {{ Request::routeIs('material.received.*') ? 'bg-blue-500/20 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
                     Material Received
                 </a>
             </li>
+            @endif
+            @if(can_access_module(84))
             <li>
                 <a href="{{ route('material.issued.index') }}" 
                    class="block px-4 py-3 text-sm font-medium transition-all duration-200 no-underline border-b border-white/5 {{ Request::routeIs('material.issued.*') ? 'bg-blue-500/20 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
                     Material Issued
                 </a>
             </li>
+            @endif
+            @if(can_access_module(85))
             <li>
                 <a href="{{ route('material.stock.index') }}" 
                    class="block px-4 py-3 text-sm font-medium transition-all duration-200 no-underline border-b border-white/5 {{ Request::routeIs('material.stock.*') ? 'bg-blue-500/20 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
                     Material Stock
                 </a>
             </li>
+            @endif
             
             <li>
                 <button onclick="showLogoutModal()" 

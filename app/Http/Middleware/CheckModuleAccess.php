@@ -60,8 +60,7 @@ class CheckModuleAccess
         
         if (empty($userModules)) {
             \Log::warning("CheckModuleAccess: user_modules empty for userId={$userId} - DENYING access to module {$moduleId}");
-            return redirect()->route('dashboard')
-                ->withErrors(['error' => 'Anda tidak memiliki akses ke modul ini.']);
+            abort(403, 'You do not have permission to access this module.');
         }
 
         // Check if module exists (SP_ZUserAuth already filtered)
@@ -70,10 +69,9 @@ class CheckModuleAccess
             return $next($request);
         }
 
-        // Module not found - DENY
+        // Module not found - DENY with 403
         \Log::info("CheckModuleAccess: Module {$moduleId} not found for userId={$userId} - DENYING access");
-        return redirect()->route('dashboard')
-            ->withErrors(['error' => 'Anda tidak memiliki akses ke modul ini.']);
+        abort(403, 'You do not have permission to access this module.');
     }
 }
 

@@ -1473,12 +1473,6 @@
 
             // Fungsi untuk select row di grid (single click)
             window.selectRow = function(trxUid, docNo, status) {
-                // Cek apakah status adalah Dept Verified
-                if (status && (status.includes('Verified') || status.includes('verified'))) {
-                    customAlert('Edit tidak diizinkan untuk data dengan status: ' + status, 'Warning');
-                    return;
-                }
-                
                 // Hapus selection dari semua row
                 document.querySelectorAll('.row-selectable').forEach(row => {
                     row.classList.remove('bg-blue-100', 'selected-row');
@@ -1494,20 +1488,38 @@
                 selectedRowTrxUid = trxUid;
                 selectedRowDocNo = docNo;
                 
-                // Aktifkan tombol Edit (desktop)
+                const isVerified = status && (status.includes('Verified') || status.includes('verified'));
+                
+                // Tombol Edit (desktop)
                 const btnEdit = document.getElementById('btnEdit');
                 if (btnEdit) {
-                    btnEdit.disabled = false;
-                    btnEdit.classList.remove('opacity-50', 'cursor-not-allowed');
-                    btnEdit.classList.add('hover:bg-blue-50', 'hover:border-blue-400', 'hover:text-blue-700');
+                    if (isVerified) {
+                        btnEdit.disabled = true;
+                        btnEdit.classList.add('opacity-50', 'cursor-not-allowed');
+                        btnEdit.classList.remove('hover:bg-blue-50', 'hover:border-blue-400', 'hover:text-blue-700');
+                        btnEdit.title = 'Edit tidak tersedia untuk status: ' + status;
+                    } else {
+                        btnEdit.disabled = false;
+                        btnEdit.classList.remove('opacity-50', 'cursor-not-allowed');
+                        btnEdit.classList.add('hover:bg-blue-50', 'hover:border-blue-400', 'hover:text-blue-700');
+                        btnEdit.title = 'Edit selected document';
+                    }
                 }
                 
-                // Aktifkan tombol Edit (mobile)
+                // Tombol Edit (mobile)
                 const btnEditMobile = document.getElementById('btnEditMobile');
                 if (btnEditMobile) {
-                    btnEditMobile.disabled = false;
-                    btnEditMobile.classList.remove('opacity-50', 'cursor-not-allowed');
-                    btnEditMobile.classList.add('hover:bg-blue-50', 'hover:border-blue-400', 'hover:text-blue-700');
+                    if (isVerified) {
+                        btnEditMobile.disabled = true;
+                        btnEditMobile.classList.add('opacity-50', 'cursor-not-allowed');
+                        btnEditMobile.classList.remove('hover:bg-blue-50', 'hover:border-blue-400', 'hover:text-blue-700');
+                        btnEditMobile.title = 'Edit tidak tersedia untuk status: ' + status;
+                    } else {
+                        btnEditMobile.disabled = false;
+                        btnEditMobile.classList.remove('opacity-50', 'cursor-not-allowed');
+                        btnEditMobile.classList.add('hover:bg-blue-50', 'hover:border-blue-400', 'hover:text-blue-700');
+                        btnEditMobile.title = 'Edit selected document';
+                    }
                 }
             };
 

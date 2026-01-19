@@ -146,12 +146,6 @@ async function selectDocumentType(docTypeId) {
 
 // Fungsi untuk select row di grid (single click)
 function selectRow(trxUid, docNo, status) {
-    // Cek apakah status adalah Dept Verified
-    if (status && (status.includes('Verified') || status.includes('verified'))) {
-        customAlert('Edit tidak diizinkan untuk data dengan status: ' + status, 'Warning');
-        return;
-    }
-    
     // Hapus selection dari semua row
     document.querySelectorAll('.row-selectable').forEach(row => {
         row.classList.remove('bg-blue-100', 'selected-row');
@@ -167,12 +161,22 @@ function selectRow(trxUid, docNo, status) {
     selectedRowTrxUid = trxUid;
     selectedRowDocNo = docNo;
     
-    // Aktifkan tombol Edit
+    // Tombol Edit: disable jika status Dept Verified
     const btnEdit = document.getElementById('btn-edit');
     if (btnEdit) {
-        btnEdit.disabled = false;
-        btnEdit.classList.remove('opacity-50', 'cursor-not-allowed');
-        btnEdit.classList.add('hover:bg-blue-50', 'hover:border-blue-400', 'hover:text-blue-700');
+        const isVerified = status && (status.includes('Verified') || status.includes('verified'));
+        
+        if (isVerified) {
+            btnEdit.disabled = true;
+            btnEdit.classList.add('opacity-50', 'cursor-not-allowed');
+            btnEdit.classList.remove('hover:bg-blue-50', 'hover:border-blue-400', 'hover:text-blue-700');
+            btnEdit.title = 'Edit tidak tersedia untuk status: ' + status;
+        } else {
+            btnEdit.disabled = false;
+            btnEdit.classList.remove('opacity-50', 'cursor-not-allowed');
+            btnEdit.classList.add('hover:bg-blue-50', 'hover:border-blue-400', 'hover:text-blue-700');
+            btnEdit.title = 'Edit selected document';
+        }
     }
 }
 

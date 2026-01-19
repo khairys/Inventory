@@ -22,7 +22,7 @@ class IssuedController extends Controller
     public function index(Request $request)
     {
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
-            return redirect()->route('dashboard')->with('error', 'You do not have permission to access Material Issued module');
+            abort(403, 'You do not have permission to access Material Issued module');
         }
         
         $user = Session::get('user');
