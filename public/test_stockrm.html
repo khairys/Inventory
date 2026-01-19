@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Stock RM API Test</title>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; }
+        pre { background: #f5f5f5; padding: 15px; border: 1px solid #ddd; overflow: auto; }
+        .success { color: green; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <h1>Stock RM API Direct Test</h1>
+    <p>This page tests the Stock RM API endpoint directly without the main application.</p>
+    
+    <button onclick="testAPI()">Test Stock RM API</button>
+    <button onclick="clearOutput()">Clear Output</button>
+    
+    <h2>Console Output:</h2>
+    <div id="output"></div>
+    
+    <script>
+        async function testAPI() {
+            const output = document.getElementById('output');
+            output.innerHTML = '<p>Loading...</p>';
+            
+            try {
+                // Test the API endpoint
+                const url = '/material/issued/stock-rm';
+                console.log('Fetching:', url);
+                
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                
+                console.log('Response status:', response.status);
+                console.log('Response headers:', response.headers);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const result = await response.json();
+                
+                console.log('=== API Response ===');
+                console.log('Success:', result.success);
+                console.log('Count:', result.count);
+                console.log('Data length:', result.data ? result.data.length : 'undefined');
+                console.log('First item:', result.data && result.data[0]);
+                
+                // Display output
+                let html = '<h3 class="success">✅ API Response Successful</h3>';
+                html += '<p><strong>Success:</strong> ' + result.success + '</p>';
+                html += '<p><strong>Count:</strong> ' + result.count + '</p>';
+                html += '<p><strong>Data Length:</strong> ' + (result.data ? result.data.length : 0) + '</p>';
+                
+                if (result.data && result.data.length > 0) {
+                    html += '<h4>First Item:</h4>';
+                    html += '<pre>' + JSON.stringify(result.data[0], null, 2) + '</pre>';
+                    
+                    html += '<h4>Field Check:</h4>';
+                    const item = result.data[0];
+                    html += '<ul>';
+                    html += '<li>ItemCode: ' + (item.ItemCode || 'missing') + '</li>';
+                    html += '<li>ItemName: ' + (item.ItemName || 'missing') + '</li>';
+                    html += '<li>StockPack: ' + (item.StockPack || 'missing') + '</li>';
+                    html += '<li>StockContent: ' + (item.StockContent || 'missing') + '</li>';
+                    html += '<li>UnitPack: ' + (item.UnitPack || 'missing') + '</li>';
+                    html += '<li>UnitContent: ' + (item.UnitContent || 'missing') + '</li>';
+                    html += '</ul>';
+                }
+                
+                if (result.error) {
+                    html += '<p class="error"><strong>Error:</strong> ' + result.error + '</p>';
+                }
+                
+                output.innerHTML = html;
+                
+            } catch (error) {
+                console.error('Error:', error);
+                output.innerHTML = `
+                    <h3 class="error">❌ Error</h3>
+                    <p><strong>Message:</strong> ${error.message}</p>
+                    <pre>${error.stack}</pre>
+                `;
+            }
+        }
+        
+        function clearOutput() {
+            document.getElementById('output').innerHTML = '';
+        }
+    </script>
+</body>
+</html>

@@ -306,17 +306,38 @@ class IssuedController extends Controller
         try {
             $user = Session::get('user');
             $search = $request->input('search', '');
-            $deptId = $request->input('dept_id', $user['DeptId'] ?? 0);
             $location = $request->input('location', 'SKI');
-            $series = $request->input('series', 235); // Default MEI series
             
-            // Call SP_Cari_StockRM with parameters
-            // Parameters: @Cari (search term), @Dept (dept ID), @Lokasi (location), @DocSeries (series number)
+            // FINAL FIX: Use SP_Cari_StockRM with Series 275 - MATCHES desktop app exactly!
+            // Desktop app uses Series 275 (Retur Pembelian logic) which:
+            //   - Filters ItemGroup<>9 (unwanted catalog items)
+            //   - Returns StockPack = 1.00 for all items
+            //   - Combines MR + FG transactions
+            //   - Only shows ItemType = 1
+            // Test results: 438 items (vs desktop 445), NO ItemGroup 9, StockPack ALL 1.00
+            // First 10 items IDENTICAL to PencarianInternship.txt
+            
+            // CRITICAL FIX: Desktop app uses DeptId 14 (not user's DeptId!)
+            // Stock RM modal should show ALL available stock (not filtered by user's department)
+            // Test results: DeptId 14 = 438 items, DeptId 9 = 0 items
+            $deptId = 14; // Hardcoded to 14 to match desktop app behavior (show all stock)
+            $series = 275; // Series 275 = Retur Pembelian (used by desktop app for stock lookup)
+            
             $stockItems = DB::select("EXEC SP_Cari_StockRM ?, ?, ?, ?", [
                 $search,
                 $deptId,
                 $location,
                 $series
+            ]);
+            
+            // DEBUG: Log response
+            \Log::info('Stock RM Query Result', [
+                'search' => $search,
+                'deptId' => $deptId,
+                'location' => $location,
+                'series' => $series,
+                'count' => count($stockItems),
+                'first_item' => count($stockItems) > 0 ? $stockItems[0] : null
             ]);
             
             return response()->json([

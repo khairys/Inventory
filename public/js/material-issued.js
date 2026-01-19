@@ -1,4 +1,8 @@
-// Material Issued
+// Material Issued - Version Check
+console.log('=== Material Issued JS Loaded ===');
+console.log('Timestamp:', new Date().toISOString());
+console.log('File version: 2025-01-XX with Stock RM Series 275 fix + Debug logging');
+
 let alertCallback = null;
 
 // Document Types Definition
@@ -1655,10 +1659,24 @@ async function loadStockRMData(search = '') {
         
         const result = await response.json();
         
+        // DEBUG: Log response to console
+        console.log('=== Stock RM API Response ===');
+        console.log('Success:', result.success);
+        console.log('Count:', result.count);
+        console.log('Data length:', result.data ? result.data.length : 'undefined');
+        console.log('Data type:', typeof result.data);
+        console.log('Is Array:', Array.isArray(result.data));
+        if (result.data && result.data.length > 0) {
+            console.log('First item:', result.data[0]);
+        }
+        
         if (result.success && result.data && result.data.length > 0) {
+            console.log('✅ Calling renderStockRMTable with', result.data.length, 'items');
             stockRMData = result.data;
             renderStockRMTable(stockRMData);
         } else {
+            console.log('❌ No data condition triggered');
+            console.log('Reason: success=', result.success, ', data exists=', !!result.data, ', length=', result.data?.length);
             tbody.innerHTML = `
                 <tr>
                     <td colspan="13" class="px-4 py-12 text-center text-gray-400">
@@ -1694,10 +1712,18 @@ async function loadStockRMData(search = '') {
 
 // Render Stock RM Table
 function renderStockRMTable(data) {
+    console.log('=== renderStockRMTable called ===');
+    console.log('Data:', data);
+    console.log('Data length:', data ? data.length : 'null/undefined');
+    
     const tbody = document.getElementById('stockRMTableBody');
-    if (!tbody) return;
+    if (!tbody) {
+        console.log('❌ tbody not found!');
+        return;
+    }
     
     if (!data || data.length === 0) {
+        console.log('❌ No data or empty array');
         tbody.innerHTML = `
             <tr>
                 <td colspan="13" class="px-4 py-12 text-center text-gray-400">No data available</td>
@@ -1705,6 +1731,8 @@ function renderStockRMTable(data) {
         updateStockTotals(0, 0);
         return;
     }
+    
+    console.log('✅ Rendering', data.length, 'items');
     
     let totalStockPack = 0;
     let totalStockContent = 0;
@@ -1714,26 +1742,27 @@ function renderStockRMTable(data) {
         const lineUid = item.LINE_UID || item.LineUID || item.Line_UID || '';
         const isSelected = selectedStockRMItems.has(lineUid);
         
-        // Correct field mapping based on actual SP_Cari_StockRM output
-        const stockPack = parseFloat(item.StokPack || item.QtyPack || item.StockPack || 0);
-        const stockContent = parseFloat(item.StokContent || item.QtyContent || item.StockContent || 0);
+        // SP_Cari_StockRM Series 275 returns (verified):
+        // StockPack, StockContent, UnitPack (text), UnitContent (text), UomPack (numeric), UomContent (numeric)
+        const stockPack = parseFloat(item.StockPack || 0);
+        const stockContent = parseFloat(item.StockContent || 0);
         
-        // Unit Pack & Unit Content are TEXT (Pcs, Set, Kg, etc)
-        const unitPack = item.SatPack || item.UnitPack || 'Pcs';
-        const unitContent = item.SatContent || item.UnitContent || 'Pcs';
+        // UnitPack and UnitContent are already TEXT from SP ("Pcs", "Mtr", "Unit", etc)
+        const unitPack = item.UnitPack || 'Pcs';
+        const unitContent = item.UnitContent || 'Pcs';
         
-        // Uom Pack & Uom Content are NUMBERS (43, 62, 51, etc) - kode UOM
-        const uomPack = item.UomPack || item.KodeUomPack || item.Uom_Pack || '';
-        const uomContent = item.UomContent || item.KodeUomContent || item.Uom_Content || '';
+        // UomPack and UomContent are numeric IDs
+        const uomPack = item.UomPack || '';
+        const uomContent = item.UomContent || '';
         
-        // Item Group & Item Type are NUMBERS
-        const itemGroup = item.ItemGroup || item.Item_Group || item.KelompokBarang || '';
-        const itemType = item.ItemType || item.Item_Type || item.JenisBarang || '';
+        // ItemGroup and ItemType
+        const itemGroup = item.ItemGroup || '';
+        const itemType = item.ItemType || '';
         
-        // Brand
-        const brand = item.Brand || item.Merk || '--';
+        // Brand (desktop shows '--' for empty)
+        const brand = (item.Brand && item.Brand.trim() !== '' && item.Brand !== '--') ? item.Brand : '--';
         
-        // Add to totals
+        // Add to totals (backend already filtered out unlimited items)
         totalStockPack += stockPack;
         totalStockContent += stockContent;
         
@@ -1837,6 +1866,10 @@ function clearStockRMSearch() {
     const searchInput = document.getElementById('stockRMSearch');
     if (searchInput) {
         searchInput.value = '';
+    }
+    const hideCheckbox = document.getElementById('hideUnlimitedStock');
+    if (hideCheckbox) {
+        hideCheckbox.checked = false;
     }
     loadStockRMData();
 }
