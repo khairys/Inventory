@@ -41,7 +41,7 @@ body.modal-open {
 .glass-card, .glass-panel {
     background: var(--glass-bg);
     border: 1px solid var(--glass-border); 
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); 
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); 
     border-radius: 12px; 
     color: var(--text-color);
     position: relative; 

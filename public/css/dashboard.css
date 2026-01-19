@@ -2,11 +2,6 @@
    DASHBOARD PAGE STYLES
    ======================================================= */
 
-/* Fix Shadow Border Radius */
-.glass-panel {
-    overflow: hidden !important;
-}
-
 /* Layout */
 .dashboard-container { 
     display: flex; 

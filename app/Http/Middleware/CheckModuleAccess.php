@@ -28,44 +28,65 @@ class CheckModuleAccess
         }
 
         // Jika tidak ada moduleId di-specify, allow access (route tidak butuh permission)
-        if ($moduleId === null) {
+        if ($moduleId === null || $moduleId === '') {
             return $next($request);
         }
 
         $user = Session::get('user');
         $userId = $user['UserId'] ?? null;
 
-        // SuperAdmin (UserId=1) always has access to all modules
-        if ($userId == 1) {
-            return $next($request);
-        }
-
-        // Check AUTH_ENABLED config
-        $authEnabled = config('app.auth_enabled', false);
+        // ✅ CRITICAL FIX: AUTH_ENABLED check FIRST (for global testing)
+        $authEnabled = config('app.auth_enabled', true);
         if (!$authEnabled) {
-            // Testing mode - allow all access
+            // Testing mode - ALLOW ALL access
             return $next($request);
         }
 
-        // Get user's module permissions from session
-        $userModules = Session::get('user_modules', []);
+        // ✅ SuperAdmin bypass
+        $superadminBypass = config('app.superadmin_bypass', false);
+        if ($userId == 1 && $superadminBypass) {
+            return $next($request); // SuperAdmin bypass enabled
+        }
 
-        // Check if user has access to this module (Choice=1)
-        $hasAccess = false;
-        foreach ($userModules as $module) {
-            if ($module->Id == $moduleId && $module->Choice == 1) {
-                $hasAccess = true;
-                break;
+        // ✅ STRICT MODE: DENY by default, only allow with explicit permissions
+        $userActions = Session::get('user_actions', []);
+        
+        // If session empty, DENY
+        if (empty($userActions)) {
+            \Log::warning("CheckModuleAccess: user_actions empty for userId={$userId}, DENYING access to module {$moduleId}");
+            return redirect()->route('dashboard')
+                ->withErrors(['error' => 'Anda tidak memiliki akses ke modul ini.']);
+        }
+
+        // If module not found, DENY
+        if (!isset($userActions[$moduleId])) {
+            \Log::info("CheckModuleAccess: Module {$moduleId} not found for userId={$userId}, DENYING access");
+            return redirect()->route('dashboard')
+                ->withErrors(['error' => 'Anda tidak memiliki akses ke modul ini.']);
+        }
+
+        // Module exists in actions - check if ANY action has Choice=1
+        $hasValidAction = false;
+        foreach ($userActions[$moduleId] as $action) {
+            if (isset($action['Choice']) && $action['Choice'] == 1) {
+                // Check ActiveUntil
+                $activeUntil = strtotime($action['ActiveUntil'] ?? '2999-12-31');
+                if ($activeUntil >= time()) {
+                    $hasValidAction = true;
+                    break;
+                }
             }
         }
 
-        if (!$hasAccess) {
-            // User does NOT have access - BLOCK entirely like desktop app (grayed out icon)
+        if (!$hasValidAction) {
+            // ALL actions have Choice=0 - user explicitly DENIED
+            \Log::info("CheckModuleAccess: Access DENIED for userId={$userId} to module {$moduleId} - all actions Choice=0");
             return redirect()->route('dashboard')
-                ->withErrors(['error' => 'Anda tidak memiliki akses ke modul ini. Silakan hubungi administrator untuk mendapatkan izin akses.']);
+                ->withErrors(['error' => 'Anda tidak memiliki akses ke modul ini.']);
         }
 
-        // User has access - allow
+        // User has valid action permissions - ALLOW
+        \Log::info("CheckModuleAccess: Access GRANTED for userId={$userId} to module {$moduleId}");
         return $next($request);
     }
 }

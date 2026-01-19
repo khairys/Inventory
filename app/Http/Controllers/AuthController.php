@@ -124,7 +124,32 @@ class AuthController extends Controller
     }
 
     /**
-     * Load user module & action authorization menggunakan SP_ZUserAuthGive
+     * Load user module & action authorization
+     * 
+     * CRITICAL FIX (15 Jan 2026):
+     * - SP_ZUserAuthGive is BUGGY - returns ALL permissions for ALL users!
+     * - Changed to query V_ZPRIV_MainActionUser VIEW directly with UserId filter
+     * - Compute Choice from ActiveUntil (>= NOW = 1, < NOW = 0)
+     * 
+     * ALTERNATIVE SOLUTION (if you must use SP):
+     * You can fix SP_ZUserAuthGive by adding proper WHERE clause in the stored procedure:
+     * 
+     * ALTER PROCEDURE SP_ZUserAuthGive
+     *     @nUserId INT,
+     *     @nTypeGrid INT,
+     *     @cUsername VARCHAR(50)
+     * AS
+     * BEGIN
+     *     IF @nTypeGrid = 2 -- Actions
+     *     BEGIN
+     *         SELECT ... 
+     *         FROM ZPRIV_MainActionUser z
+     *         WHERE z.UserId = @nUserId  -- ADD THIS LINE!
+     *         ...
+     *     END
+     * END
+     * 
+     * Then you can use: DB::select("EXEC SP_ZUserAuthGive ?, ?, ?", [$userId, 2, $username])
      * 
      * @param int $userId
      * @param string $username
@@ -133,39 +158,58 @@ class AuthController extends Controller
     private function loadUserAuthorization($userId, $username)
     {
         try {
-            // Grid Type 1: Get module list yang boleh diakses user
-            $modules = DB::select("EXEC SP_ZUserAuthGive ?, ?, ?", [$userId, 1, $username]);
+            //  SP_ZUserAuthGive returns ALL permissions for ALL users
+            // Query V_ZPRIV_MainActionUser directly with UserId filter
             
-            // Grid Type 2: Get action details per module
-            $actions = DB::select("EXEC SP_ZUserAuthGive ?, ?, ?", [$userId, 2, $username]);
+            $actions = DB::select("
+                SELECT 
+                    ModuleId,
+                    ActionIndex,
+                    IdAction,
+                    ActionInitial,
+                    ActionDescription,
+                    ActionLineUID,
+                    ActiveUntil,
+                    UserId
+                FROM V_ZPRIV_MainActionUser
+                WHERE UserId = ?
+                ORDER BY ModuleId, ActionIndex
+            ", [$userId]);
 
-            // IMPORTANT: Store ALL modules with their Choice flags (don't filter Choice=1)
-            // Original application stores all modules and checks Choice flag when needed
-            // This matches the stored procedure design that returns ALL modules via LEFT JOIN
-            
-            // Format actions per module (store ALL actions with Choice flag)
+            // Compute Choice from ActiveUntil
+            // Choice = 1 if ActiveUntil >= NOW, else 0
             $authorizedActions = [];
             foreach ($actions as $action) {
                 $moduleId = $action->ModuleId;
+                
+                // Compute Choice
+                $activeUntil = strtotime($action->ActiveUntil);
+                $choice = ($activeUntil >= time()) ? 1 : 0;
+                
                 if (!isset($authorizedActions[$moduleId])) {
                     $authorizedActions[$moduleId] = [];
                 }
+                
                 $authorizedActions[$moduleId][] = [
                     'ActionIndex' => $action->ActionIndex,
                     'IdAction' => $action->IdAction,
                     'ActionInitial' => $action->ActionInitial,
                     'ActionDescription' => $action->ActionDescription,
+                    'ActionLineUID' => $action->ActionLineUID ?? null,
+                    'Choice' => $choice,                                // Computed from ActiveUntil
                     'ActiveUntil' => $action->ActiveUntil,
-                    'Choice' => $action->Choice, // Keep Choice flag for runtime checking
                 ];
             }
 
-            // Store ALL modules to session (including Choice=0)
-            // This allows the application to check permissions at runtime
-            Session::put('user_modules', array_values($modules));
+            // Store actions to session
             Session::put('user_actions', $authorizedActions);
+            
+            // Note: user_modules not needed for Material pages
+            // Material pages use ACTION permissions only
+            Session::put('user_modules', []);
 
         } catch (\Exception $e) {
+            \Log::error("loadUserAuthorization failed for userId={$userId}: " . $e->getMessage());
             // Jika error, set default kosong
             Session::put('user_modules', []);
             Session::put('user_actions', []);
@@ -185,10 +229,13 @@ class AuthController extends Controller
             // Grid Type 2: Get document series yang boleh diakses user (type 2 = specific user)
             $documents = DB::select("EXEC SP_ZUserAuthDOC ?, ?, ?", [$userId, 2, $username]);
 
-            // Format documents (filter hanya yang Active = 1)
+            // ✅ FIX: Format documents dengan validasi LENGKAP
+            // User harus punya: Recorded=1 AND Active=1
             $authorizedDocuments = [];
             foreach ($documents as $doc) {
-                if ($doc->Active == 1) {
+                // ✅ CRITICAL: Check Recorded=1 (user ada di ZPRIV_DocSetting)
+                //              AND Active=1 (series aktif untuk user)
+                if ($doc->Recorded == 1 && $doc->Active == 1) {
                     $moduleId = $doc->ModuleId;
                     if (!isset($authorizedDocuments[$moduleId])) {
                         $authorizedDocuments[$moduleId] = [];
@@ -197,10 +244,15 @@ class AuthController extends Controller
                         'DocSeries' => $doc->DocSeries,
                         'ProcessModule' => $doc->ProcessModule,
                         'DocDesc' => $doc->DocDesc,
+                        'DocLayoutFile' => $doc->DocLayoutFile ?? '',       // For printing
                         'DocPrefix' => $doc->DocPrefix,
                         'DocMidFix' => $doc->DocMidFix,
                         'DocSuffix' => $doc->DocSuffix,
+                        'DocNumRegFrom' => $doc->DocNumRegFrom ?? 1,        // Numbering range
+                        'DocNumRegUntil' => $doc->DocNumRegUntil ?? 9999,   // Numbering range
                         'ValidUntil' => $doc->ValidUntil,
+                        'Recorded' => $doc->Recorded,                       // For validation
+                        'Active' => $doc->Active,                           // For validation
                     ];
                 }
             }

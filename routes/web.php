@@ -14,9 +14,9 @@ Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::middleware(['user.session'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Halaman Material Issued - Module 8 - PROTECTED
+    // Halaman Material Issued - Module 84 - PROTECTED
     Route::prefix('material/issued')
-        ->middleware(['module.access:8'])
+        ->middleware(['module.access:84'])
         ->name('material.issued.')
         ->group(function () {
             Route::get('/', [IssuedController::class, 'index'])->name('index');
@@ -32,9 +32,9 @@ Route::middleware(['user.session'])->group(function () {
             Route::get('/{docNo}', [IssuedController::class, 'show'])->name('show');
         });
     
-    // Halaman Material Received - Module 7 - PROTECTED
+    // Halaman Material Received - Module 83 - PROTECTED
     Route::prefix('material/received')
-        ->middleware(['module.access:7'])
+        ->middleware(['module.access:83'])
         ->name('material.received.')
         ->group(function () {
             Route::get('/', [ReceivedController::class, 'index'])->name('index');
@@ -50,9 +50,9 @@ Route::middleware(['user.session'])->group(function () {
             Route::post('/save-period', [ReceivedController::class, 'savePeriod'])->name('save-period');
         });
     
-    // Halaman Material Stock - Module 6 - PROTECTED
+    // Halaman Material Stock - Module 85 - PROTECTED
     Route::prefix('material/stock')
-        ->middleware(['module.access:6'])
+        ->middleware(['module.access:85'])
         ->name('material.stock.')
         ->group(function () {
             Route::get('/', [StockController::class, 'index'])->name('index');

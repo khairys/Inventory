@@ -56,6 +56,30 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | SuperAdmin Bypass Control
+    |--------------------------------------------------------------------------
+    |
+    | CRITICAL SETTING: Controls whether SuperAdmin (UserId=1) bypasses permissions
+    |
+    | FALSE (default, recommended): SuperAdmin RESPECTS Choice flag from SP
+    |   - Like desktop app: grayed icons = no access even for SuperAdmin
+    |   - SuperAdmin must have explicit permissions in ZPRIV_Main
+    |   - More secure: follows principle of least privilege
+    |
+    | TRUE (legacy/emergency): SuperAdmin IGNORES Choice flag  
+    |   - SuperAdmin can access ALL modules regardless of permissions
+    |   - Useful when database permissions are empty/corrupted
+    |   - Security risk: one compromised account = full access
+    |
+    | Desktop App Behavior: Respects Choice flag (FALSE)
+    | Recommendation: Keep FALSE unless emergency access needed
+    |
+    */
+
+    'superadmin_bypass' => (bool) env('SUPERADMIN_BYPASS', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application URL
     |--------------------------------------------------------------------------
     |

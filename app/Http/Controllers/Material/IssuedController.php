@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Material;
 
 use App\Http\Controllers\Controller;
+use App\Helpers\DocumentNumberHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -14,11 +16,16 @@ use PhpOffice\PhpSpreadsheet\Style\{Border, Fill, Alignment};
 class IssuedController extends Controller
 {
     // Module ID untuk Material Issued (sesuaikan dengan database Anda)
-    const MODULE_ID = 8;
+    const MODULE_ID = 84; // Material Issued
     
     // Index page
     public function index(Request $request)
     {
+        // Check OPEN permission (VIEW action doesn't exist, use Open instead)
+        if (!can_perform_action(self::MODULE_ID, 'Open')) {
+            return redirect()->route('dashboard')->with('error', 'You do not have permission to access Material Issued module');
+        }
+        
         $user = Session::get('user');
         $dateFrom = $request->input('date_from', date('Y-m-01'));
         $dateTo = $request->input('date_to', date('Y-m-d'));
@@ -54,7 +61,7 @@ class IssuedController extends Controller
     public function show($docNo)
     {
         // Check VIEW permission
-        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+        if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
                 'message' => 'You do not have permission to view this document'
@@ -95,7 +102,7 @@ class IssuedController extends Controller
     public function getDepartments()
     {
         // Check VIEW permission
-        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+        if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
                 'message' => 'You do not have permission to access this resource'
@@ -118,7 +125,7 @@ class IssuedController extends Controller
     public function getShipTo(Request $request)
     {
         // Check VIEW permission
-        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+        if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
                 'message' => 'You do not have permission to access this resource'
@@ -144,7 +151,7 @@ class IssuedController extends Controller
     public function getVehicles(Request $request)
     {
         // Check VIEW permission
-        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+        if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
                 'message' => 'You do not have permission to access this resource'
@@ -170,7 +177,7 @@ class IssuedController extends Controller
     public function getDrivers(Request $request)
     {
         // Check VIEW permission
-        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+        if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
                 'message' => 'You do not have permission to access this resource'
@@ -195,7 +202,7 @@ class IssuedController extends Controller
     public function searchStock(Request $request)
     {
         // Check VIEW permission
-        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+        if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
                 'message' => 'You do not have permission to search stock items'
@@ -243,6 +250,25 @@ class IssuedController extends Controller
             
             $series = $seriesMap[$docType] ?? 235; // Default to MEI series
             $date = $request->input('date', date('Y-m-d'));
+            
+            // ⚠️ CRITICAL: Validate user punya akses ke document series ini
+            // Triple validation: Recorded=1, Active=1, ValidUntil >= TODAY
+            if (!can_use_document_series(self::MODULE_ID, $series)) {
+                \Log::warning('User tidak punya akses ke doc series', [
+                    'userId' => session('user')['UserId'] ?? null,
+                    'moduleId' => self::MODULE_ID,
+                    'series' => $series,
+                    'docType' => $docType
+                ]);
+                
+                return response()->json([
+                    'success' => false,
+                    'message' => "You do not have permission to use document series {$series} ({$docType}). Please contact administrator to grant access.",
+                    'code' => 'DOC_SERIES_ACCESS_DENIED',
+                    'series' => $series,
+                    'docType' => $docType
+                ], 403);
+            }
             
             \Log::info('Generating DocNo', [
                 'type' => $docType,
@@ -317,7 +343,7 @@ class IssuedController extends Controller
     public function getDetailItems($trxUid)
     {
         // Check VIEW permission
-        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+        if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
                 'message' => 'You do not have permission to view detail items'
@@ -342,12 +368,12 @@ class IssuedController extends Controller
 
     public function export(Request $request)
     {
-        // Check permission EXPORT
-        if (!can_perform_action(self::MODULE_ID, 'EXPORT')) {
+        // Check permission PRINT (Print = Export in desktop app)
+        if (!can_perform_action(self::MODULE_ID, 'Print')) {
             return response()->json([
                 'success' => false,
                 'message' => 'You do not have permission to export data',
-                'action' => 'EXPORT'
+                'action' => 'Print'
             ], 403);
         }
         
@@ -426,8 +452,8 @@ class IssuedController extends Controller
      */
     public function exportDetail($docNo)
     {
-        // Check EXPORT permission
-        if (!can_perform_action(self::MODULE_ID, 'EXPORT')) {
+        // Check PRINT permission (Print = Export in desktop app)
+        if (!can_perform_action(self::MODULE_ID, 'Print')) {
             return response()->json([
                 'success' => false,
                 'message' => 'You do not have permission to export document details'
@@ -540,6 +566,485 @@ class IssuedController extends Controller
             exit;
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Store new Material Issued document
+     * 
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function store(Request $request)
+    {
+        // Check ADD permission
+        if (!can_perform_action(self::MODULE_ID, 'ADD')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to create new documents',
+                'code' => 'PERMISSION_DENIED'
+            ], 403);
+        }
+
+        try {
+            DB::beginTransaction();
+
+            $user = Session::get('user');
+            $userId = $user['UserId'] ?? null;
+
+            // Validate required fields
+            $request->validate([
+                'doc_series' => 'required|integer',
+                'doc_no' => 'required|string',
+                'trx_date' => 'required|date',
+                'dept_from' => 'required|integer',
+                'dept_to' => 'required|integer',
+                'items' => 'required|array|min:1',
+                'items.*.item_code' => 'required|string',
+                'items.*.qty_out' => 'required|numeric|min:0'
+            ]);
+
+            $docSeries = $request->input('doc_series');
+            $docNo = $request->input('doc_no');
+            $trxDate = $request->input('trx_date');
+
+            // ⚠️ CRITICAL: Validate user punya akses ke document series
+            if (!can_use_document_series(self::MODULE_ID, $docSeries)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "You do not have permission to use document series {$docSeries}",
+                    'code' => 'DOC_SERIES_ACCESS_DENIED'
+                ], 403);
+            }
+
+            // Check if DocNo already exists
+            $exists = DB::selectOne(
+                "SELECT COUNT(*) as count FROM IM_RMOUT_Header WHERE DocNo = ?",
+                [$docNo]
+            );
+
+            if ($exists && $exists->count > 0) {
+                DB::rollBack();
+                return response()->json([
+                    'success' => false,
+                    'message' => "Document number {$docNo} already exists",
+                    'code' => 'DUPLICATE_DOCNO'
+                ], 422);
+            }
+
+            // Generate TRX_UID
+            $trxUid = DB::selectOne("SELECT NEWID() as uid")->uid;
+
+            // Insert header
+            $headerData = [
+                'TRX_UID' => $trxUid,
+                'DocSeries' => $docSeries,
+                'DocNo' => $docNo,
+                'TRX_Date' => $trxDate,
+                'DeptIdFrom' => $request->input('dept_from'),
+                'DeptIdTo' => $request->input('dept_to'),
+                'VehicleNo' => $request->input('vehicle_no'),
+                'DriverName' => $request->input('driver_name'),
+                'ShipTo' => $request->input('ship_to'),
+                'Location' => $user['Location'] ?? 'SKI',
+                'Remarks' => $request->input('remarks'),
+                'LastDocStatus' => 1, // Draft
+                'CreatedBy' => $userId,
+                'CreatedDate' => now(),
+                'ModifiedBy' => $userId,
+                'ModifiedDate' => now()
+            ];
+
+            // Build INSERT query
+            $fields = array_keys($headerData);
+            $placeholders = array_fill(0, count($fields), '?');
+
+            DB::insert(
+                "INSERT INTO IM_RMOUT_Header (" . implode(', ', $fields) . ") VALUES (" . implode(', ', $placeholders) . ")",
+                array_values($headerData)
+            );
+
+            // Insert detail items
+            $lineNo = 1;
+            foreach ($request->input('items') as $item) {
+                $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
+
+                $detailData = [
+                    'LINE_UID' => $lineUid,
+                    'TRX_UID' => $trxUid,
+                    'LineNo' => $lineNo++,
+                    'ItemCode' => $item['item_code'],
+                    'ItemName' => $item['item_name'] ?? null,
+                    'Brand' => $item['brand'] ?? null,
+                    'QtyOut' => $item['qty_out'],
+                    'UnitContent' => $item['unit'] ?? 'PCS',
+                    'LineRemark' => $item['line_remark'] ?? null,
+                    'JobOrder' => $item['job_order'] ?? null
+                ];
+
+                $detailFields = array_keys($detailData);
+                $detailPlaceholders = array_fill(0, count($detailFields), '?');
+
+                DB::insert(
+                    "INSERT INTO IM_RMOUT_Detail (" . implode(', ', $detailFields) . ") VALUES (" . implode(', ', $detailPlaceholders) . ")",
+                    array_values($detailData)
+                );
+            }
+
+            // ✅ CRITICAL: Register document number
+            $registered = DocumentNumberHelper::registerDocumentNumber(
+                self::MODULE_ID,
+                $docSeries,
+                $docNo,
+                $userId,
+                $trxDate,
+                $user['Location'] ?? 'SKI'
+            );
+
+            if (!$registered) {
+                Log::warning('Document saved but number registration failed', [
+                    'docNo' => $docNo,
+                    'series' => $docSeries
+                ]);
+            }
+
+            DB::commit();
+
+            Log::info('Material Issued document created', [
+                'docNo' => $docNo,
+                'userId' => $userId,
+                'itemCount' => count($request->input('items'))
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Document created successfully',
+                'data' => [
+                    'trx_uid' => $trxUid,
+                    'doc_no' => $docNo,
+                    'items_count' => count($request->input('items'))
+                ]
+            ]);
+
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            DB::rollBack();
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed',
+                'errors' => $e->errors()
+            ], 422);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Error creating Material Issued document', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Error creating document: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Update existing Material Issued document
+     * 
+     * @param Request $request
+     * @param string $trxUid
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function update(Request $request, $trxUid)
+    {
+        // Check EDIT permission
+        if (!can_perform_action(self::MODULE_ID, 'EDIT')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to edit documents',
+                'code' => 'PERMISSION_DENIED'
+            ], 403);
+        }
+
+        try {
+            DB::beginTransaction();
+
+            $user = Session::get('user');
+            $userId = $user['UserId'] ?? null;
+
+            // Get existing document
+            $existing = DB::selectOne(
+                "SELECT DocNo, DocSeries FROM IM_RMOUT_Header WHERE TRX_UID = ?",
+                [$trxUid]
+            );
+
+            if (!$existing) {
+                DB::rollBack();
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Document not found'
+                ], 404);
+            }
+
+            $oldDocNo = $existing->DocNo;
+            $newDocNo = $request->input('doc_no', $oldDocNo);
+            $docSeries = $request->input('doc_series', $existing->DocSeries);
+
+            // If DocNo changed, validate new number
+            if ($newDocNo !== $oldDocNo) {
+                // Validate doc series access
+                if (!can_use_document_series(self::MODULE_ID, $docSeries)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => "You do not have permission to use document series {$docSeries}",
+                        'code' => 'DOC_SERIES_ACCESS_DENIED'
+                    ], 403);
+                }
+
+                // Check if new DocNo already exists
+                $exists = DB::selectOne(
+                    "SELECT COUNT(*) as count FROM IM_RMOUT_Header WHERE DocNo = ? AND TRX_UID != ?",
+                    [$newDocNo, $trxUid]
+                );
+
+                if ($exists && $exists->count > 0) {
+                    DB::rollBack();
+                    return response()->json([
+                        'success' => false,
+                        'message' => "Document number {$newDocNo} already exists",
+                        'code' => 'DUPLICATE_DOCNO'
+                    ], 422);
+                }
+            }
+
+            // Update header
+            $updateFields = [];
+            $updateValues = [];
+
+            if ($request->has('trx_date')) {
+                $updateFields[] = 'TRX_Date = ?';
+                $updateValues[] = $request->input('trx_date');
+            }
+            if ($request->has('dept_from')) {
+                $updateFields[] = 'DeptIdFrom = ?';
+                $updateValues[] = $request->input('dept_from');
+            }
+            if ($request->has('dept_to')) {
+                $updateFields[] = 'DeptIdTo = ?';
+                $updateValues[] = $request->input('dept_to');
+            }
+            if ($request->has('vehicle_no')) {
+                $updateFields[] = 'VehicleNo = ?';
+                $updateValues[] = $request->input('vehicle_no');
+            }
+            if ($request->has('driver_name')) {
+                $updateFields[] = 'DriverName = ?';
+                $updateValues[] = $request->input('driver_name');
+            }
+            if ($request->has('ship_to')) {
+                $updateFields[] = 'ShipTo = ?';
+                $updateValues[] = $request->input('ship_to');
+            }
+            if ($request->has('remarks')) {
+                $updateFields[] = 'Remarks = ?';
+                $updateValues[] = $request->input('remarks');
+            }
+            if ($newDocNo !== $oldDocNo) {
+                $updateFields[] = 'DocNo = ?';
+                $updateValues[] = $newDocNo;
+                $updateFields[] = 'DocSeries = ?';
+                $updateValues[] = $docSeries;
+            }
+
+            $updateFields[] = 'ModifiedBy = ?';
+            $updateValues[] = $userId;
+            $updateFields[] = 'ModifiedDate = ?';
+            $updateValues[] = now();
+
+            $updateValues[] = $trxUid;
+
+            if (!empty($updateFields)) {
+                DB::update(
+                    "UPDATE IM_RMOUT_Header SET " . implode(', ', $updateFields) . " WHERE TRX_UID = ?",
+                    $updateValues
+                );
+            }
+
+            // If DocNo changed, register new number
+            if ($newDocNo !== $oldDocNo) {
+                $registered = DocumentNumberHelper::registerDocumentNumber(
+                    self::MODULE_ID,
+                    $docSeries,
+                    $newDocNo,
+                    $userId,
+                    $request->input('trx_date', date('Y-m-d')),
+                    $user['Location'] ?? 'SKI'
+                );
+
+                if (!$registered) {
+                    Log::warning('Document updated but new number registration failed', [
+                        'oldDocNo' => $oldDocNo,
+                        'newDocNo' => $newDocNo
+                    ]);
+                }
+            }
+
+            DB::commit();
+
+            Log::info('Material Issued document updated', [
+                'trxUid' => $trxUid,
+                'docNo' => $newDocNo,
+                'userId' => $userId
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Document updated successfully',
+                'data' => [
+                    'trx_uid' => $trxUid,
+                    'doc_no' => $newDocNo
+                ]
+            ]);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Error updating Material Issued document', [
+                'error' => $e->getMessage(),
+                'trxUid' => $trxUid
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Error updating document: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Delete Material Issued document
+     * 
+     * @param string $trxUid
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function destroy($trxUid)
+    {
+        // Check DELETE permission
+        if (!can_perform_action(self::MODULE_ID, 'DELETE')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to delete documents',
+                'code' => 'PERMISSION_DENIED'
+            ], 403);
+        }
+
+        try {
+            DB::beginTransaction();
+
+            // Check if document exists
+            $document = DB::selectOne(
+                "SELECT DocNo FROM IM_RMOUT_Header WHERE TRX_UID = ?",
+                [$trxUid]
+            );
+
+            if (!$document) {
+                DB::rollBack();
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Document not found'
+                ], 404);
+            }
+
+            // Delete detail items first (foreign key constraint)
+            DB::delete("DELETE FROM IM_RMOUT_Detail WHERE TRX_UID = ?", [$trxUid]);
+
+            // Delete header
+            DB::delete("DELETE FROM IM_RMOUT_Header WHERE TRX_UID = ?", [$trxUid]);
+
+            DB::commit();
+
+            Log::info('Material Issued document deleted', [
+                'trxUid' => $trxUid,
+                'docNo' => $document->DocNo,
+                'userId' => Session::get('user')['UserId'] ?? null
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Document deleted successfully'
+            ]);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Error deleting Material Issued document', [
+                'error' => $e->getMessage(),
+                'trxUid' => $trxUid
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Error deleting document: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Print Material Issued document
+     * 
+     * @param string $docNo
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function print($docNo)
+    {
+        // Check PRINT permission
+        if (!can_perform_action(self::MODULE_ID, 'PRINT')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to print documents',
+                'code' => 'PERMISSION_DENIED'
+            ], 403);
+        }
+
+        try {
+            // Get document data
+            $document = DB::selectOne(
+                "SELECT * FROM IM_RMOUT_Header WHERE DocNo = ?",
+                [$docNo]
+            );
+
+            if (!$document) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Document not found'
+                ], 404);
+            }
+
+            // Get detail items
+            $items = DB::select(
+                "SELECT * FROM IM_RMOUT_Detail WHERE TRX_UID = ? ORDER BY LineNo",
+                [$document->TRX_UID]
+            );
+
+            Log::info('Material Issued document printed', [
+                'docNo' => $docNo,
+                'userId' => Session::get('user')['UserId'] ?? null
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'document' => $document,
+                'items' => $items
+            ]);
+
+        } catch (\Exception $e) {
+            Log::error('Error printing Material Issued document', [
+                'error' => $e->getMessage(),
+                'docNo' => $docNo
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Error printing document: ' . $e->getMessage()
+            ], 500);
         }
     }
 }

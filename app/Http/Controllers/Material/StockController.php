@@ -15,11 +15,16 @@ use PhpOffice\PhpSpreadsheet\Style\{Border, Fill, Alignment, NumberFormat};
 class StockController extends Controller
 {
     // Module ID untuk Material Stock (sesuaikan dengan database Anda)
-    const MODULE_ID = 6;
+    const MODULE_ID = 85; // Material Monitoring Stock
     
     // Index page
     public function index(Request $request)
     {
+        // Check OPEN permission (VIEW action doesn't exist, use Open instead)
+        if (!can_perform_action(self::MODULE_ID, 'Open')) {
+            return redirect()->route('dashboard')->with('error', 'You do not have permission to access Material Stock module');
+        }
+        
         $user = Session::get('user');
         $dateFrom = $request->get('date_from', date('Y-m-01'));
         $dateTo = $request->get('date_to', date('Y-m-d'));
@@ -42,8 +47,8 @@ class StockController extends Controller
     // Get stock data via AJAX
     public function getData(Request $request)
     {
-        // Check VIEW permission
-        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+        // Check OPEN permission
+        if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
                 'message' => 'You do not have permission to view stock data'
@@ -140,12 +145,12 @@ class StockController extends Controller
     // Export to Excel
     public function export(Request $request)
     {
-        // Check permission EXPORT
-        if (!can_perform_action(self::MODULE_ID, 'EXPORT')) {
+        // Check permission PRINT (Print = Export in desktop app)
+        if (!can_perform_action(self::MODULE_ID, 'Print')) {
             return response()->json([
                 'success' => false,
                 'message' => 'You do not have permission to export data',
-                'action' => 'EXPORT'
+                'action' => 'Print'
             ], 403);
         }
         
@@ -257,7 +262,7 @@ class StockController extends Controller
     public function getStockCard(Request $request)
     {
         // Check VIEW permission
-        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+        if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
                 'message' => 'You do not have permission to view stock card data'
@@ -315,7 +320,7 @@ class StockController extends Controller
     public function getPriceHistory(Request $request)
     {
         // Check VIEW permission
-        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+        if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
                 'message' => 'You do not have permission to view price history'

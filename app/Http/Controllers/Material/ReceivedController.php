@@ -15,11 +15,16 @@ use PhpOffice\PhpSpreadsheet\Style\{Border, Fill, Alignment};
 class ReceivedController extends Controller
 {
     // Module ID untuk Material Received (sesuaikan dengan database Anda)
-    const MODULE_ID = 7;
+    const MODULE_ID = 83; // Material Received
     
     // Index page
     public function index(Request $request)
     {
+        // Check OPEN permission (VIEW action doesn't exist, use Open instead)
+        if (!can_perform_action(self::MODULE_ID, 'Open')) {
+            return redirect()->route('dashboard')->with('error', 'You do not have permission to access Material Received module');
+        }
+        
         $user = Session::get('user');
         
         $periode = Session::get('selected_period');
@@ -77,7 +82,7 @@ class ReceivedController extends Controller
     public function getDetails($trxUid)
     {
         // Check VIEW permission
-        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+        if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
                 'message' => 'You do not have permission to view details'
@@ -100,12 +105,12 @@ class ReceivedController extends Controller
     // Export to Excel
     public function export(Request $request)
     {
-        // Check permission EXPORT
-        if (!can_perform_action(self::MODULE_ID, 'EXPORT')) {
+        // Check permission PRINT (Print = Export in desktop app)
+        if (!can_perform_action(self::MODULE_ID, 'Print')) {
             return response()->json([
                 'success' => false,
                 'message' => 'You do not have permission to export data',
-                'action' => 'EXPORT'
+                'action' => 'Print'
             ], 403);
         }
         
@@ -225,7 +230,7 @@ class ReceivedController extends Controller
     public function show($docNo)
     {
         // Check VIEW permission
-        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+        if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
                 'message' => 'You do not have permission to view this document'
@@ -257,7 +262,7 @@ class ReceivedController extends Controller
     public function getDepartments()
     {
         // Check VIEW permission
-        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+        if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
                 'message' => 'You do not have permission to access this resource'
@@ -283,7 +288,7 @@ class ReceivedController extends Controller
     public function searchItems(Request $request)
     {
         // Check VIEW permission
-        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+        if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
                 'message' => 'You do not have permission to search items'
@@ -323,20 +328,57 @@ class ReceivedController extends Controller
         
         try {
             $user = Session::get('user');
-            $userId = $user['Id'] ?? 1;
+            $userId = $user['UserId'] ?? 1;
             
-            $result = DB::select(
-                'EXEC SP_ZDocNumbering @nSeriesId=?, @nUserId=?',
-                [274, $userId]
+            // Default series untuk Material Received
+            $series = 274; // Sesuaikan dengan database
+            $date = date('Y-m-d');
+            
+            // ⚠️ CRITICAL: Validate user punya akses ke document series ini
+            // Triple validation: Recorded=1, Active=1, ValidUntil >= TODAY
+            if (!can_use_document_series(self::MODULE_ID, $series)) {
+                \Log::warning('User tidak punya akses ke doc series', [
+                    'userId' => $userId,
+                    'moduleId' => self::MODULE_ID,
+                    'series' => $series
+                ]);
+                
+                return response()->json([
+                    'success' => false,
+                    'message' => "You do not have permission to use document series {$series}. Please contact administrator to grant access.",
+                    'code' => 'DOC_SERIES_ACCESS_DENIED',
+                    'series' => $series
+                ], 403);
+            }
+            
+            // Call SP_ZDocNumbering dengan parameter yang benar
+            $result = DB::selectOne(
+                'EXEC SP_ZDocNumbering ?, ?',
+                [$date, $series]
             );
             
-            $docNo = $result[0]->DocNo ?? null;
+            $docNo = $result->DocNo ?? null;
+            
+            if (!$docNo) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Failed to generate document number'
+                ], 500);
+            }
+            
+            \Log::info('DocNo generated for Material Received', [
+                'docNo' => $docNo,
+                'series' => $series,
+                'userId' => $userId
+            ]);
             
             return response()->json([
                 'success' => true,
-                'doc_no' => $docNo
+                'doc_no' => trim($docNo),
+                'series' => $series
             ]);
         } catch (\Exception $e) {
+            \Log::error('Error generating DocNo', ['error' => $e->getMessage()]);
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage()
@@ -348,7 +390,7 @@ class ReceivedController extends Controller
     public function getSuppliers(Request $request)
     {
         // Check VIEW permission
-        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+        if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
                 'message' => 'You do not have permission to access supplier list'
@@ -483,7 +525,7 @@ class ReceivedController extends Controller
     public function getPeriods(Request $request)
     {
         // Check VIEW permission
-        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+        if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
                 'message' => 'You do not have permission to access periods'

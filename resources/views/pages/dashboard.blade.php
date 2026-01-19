@@ -27,11 +27,13 @@
         <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-1 pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0 overflow-y-auto lg:overflow-hidden lg:min-h-0">
             
             <!-- Header -->
-            <header class="bg-white rounded-2xl border border-gray-200 px-4 sm:px-6 py-3.5 shadow-lg flex-shrink-0">
+            <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2 shadow-md flex-shrink-0">
                 <div class="flex justify-between items-start gap-3">
                     <div class="flex-1 min-w-0">
-                        <h3 class="text-base sm:text-lg font-semibold text-gray-800">Dashboard IM MEI</h3>
-                        <p class="text-xs text-gray-500 mt-0.5">Inventory Management Material Equipment Industry • {{ date('d M Y, H:i') }}</p>
+                        <h3 class="text-sm sm:text-base font-semibold text-gray-800 page-title">
+                            Dashboard IM MEI
+                        </h3>
+                        <p class="text-xs text-gray-500">Inventory Management Material Equipment Industry • {{ date('d M Y, H:i') }}</p>
                     </div>
                     <div class="flex items-center gap-3 flex-shrink-0">
                         <div class="hidden sm:flex flex-col items-end">
@@ -116,9 +118,9 @@
                 </section>
 
                 <!-- Stok Rendah -->
-                <section class="bg-white rounded-2xl border border-gray-200 shadow-lg flex-1 flex flex-col overflow-hidden">
-                    <div class="border-b border-gray-200 px-4 sm:px-6 py-3 bg-gray-50 flex items-center justify-between">
-                        <h4 class="text-base font-semibold text-gray-800">Low Stock Item List</h4>
+                <section class="bg-white rounded-xl border border-gray-200 shadow-md flex-1 flex flex-col overflow-hidden">
+                    <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between">
+                        <h4 class="text-sm font-semibold text-gray-800">Low Stock Item List</h4>
                         <div class="flex items-center gap-2">
                             <span class="px-2.5 py-1 bg-red-100 text-red-800 rounded-full text-xs font-semibold">{{ count($lowStockItems) }} Critical</span>
                         </div>
@@ -169,9 +171,9 @@
                 </section>
 
                 <!-- Item Keluar Terbanyak -->
-                <section class="bg-white rounded-2xl border border-gray-200 shadow-lg lg:col-span-2">
-                    <div class="border-b border-gray-200 px-4 sm:px-6 py-3 bg-gray-50 flex items-center justify-between">
-                        <h4 class="text-base font-semibold text-gray-800">Most Outgoing Item ({{ date('F Y') }})</h4>
+                <section class="bg-white rounded-xl border border-gray-200 shadow-md lg:col-span-2">
+                    <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between">
+                        <h4 class="text-sm font-semibold text-gray-800">Most Outgoing Item ({{ date('F Y') }})</h4>
                         <div class="flex items-center gap-2">
                             <span class="px-2.5 py-1 bg-green-100 text-green-800 rounded-full text-xs font-semibold">{{ count($mostIssuedItems) }} Items</span>
                         </div>

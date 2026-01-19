@@ -1,0 +1,177 @@
+Login : SP_ZLoginAuthUserWeb
+BEGIN
+	DECLARE @cResult NVARCHAR(10)
+	DECLARE @cNamaUser NVARCHAR(100)
+	DECLARE @nDept smallint
+	DECLARE @cDeptName NVARCHAR(50)
+	DECLARE @cLogonStatus NVARCHAR(2)
+	DECLARE @cPassStatus NVARCHAR(2)
+	DECLARE @cPassEncrypt NVARCHAR(20)
+	
+	SET @cPassEncrypt = (dbo.EnkriptWeb(@cPassword))
+	
+  IF @cType = 1
+  BEGIN
+	SELECT 
+		@cNamaUser = RTRIM(B.FirstName)+' '+rtrim(B.LastName),
+		@nDept = ISNULL(B.DeptId,0),
+		@cDeptName  = ISNULL(C.Department,''),
+		@cLogonStatus = (CASE WHEN A.UserLogon IS NULL THEN 'NO' ELSE 'OK' END),
+		--@cPassStatus = (CASE WHEN @cPassword=A.UserPassCode THEN 'OK' ELSE 'NO' END)
+		@cPassStatus = (CASE WHEN @cPassEncrypt=A.UserPassCode THEN 'OK' ELSE 'NO' END)
+		FROM ZOPR AS A
+		LEFT JOIN HR_Employee AS B ON A.LinkToEmployee=B.EmployeeNo 
+		LEFT JOIN HR_mOrganization AS C ON B.DeptId = C.Id
+		WHERE A.UserLogon = @cUserLogon and a.UserPassCode=@cPassEncrypt
+		
+	SELECT 
+		B.UserId, 
+		@cUserLogon as UserLogon,
+		@cNamaUser as NamaUser,
+	 	@nDept as DeptId,
+		@cDeptName  as DeptName,
+		@cPassStatus as PasswordStatus,
+		@cLogonStatus as LogonStatus,
+		B.UserPassCode as Passwords,
+		@cPassEncrypt as PasswordsEnc,
+		B.LinkDashboard as WebDashboard,
+		B.Skin as Skin,
+		B.Location as Location				
+		FROM ZOPR AS B 
+		WHERE B.UserLogon = @cUserLogon and b.UserPassCode=@cPassEncrypt
+	END 
+	else if @cType = 2
+  BEGIN
+  SELECT
+  a.UserID,
+  a.UserLogon,
+  a.Location,
+  b.EmployeeNo,
+  b.FirstName as NamaUser,
+  b.DeptId,
+  c.Department as DeptName
+  FROM ZOPR a
+  LEFT JOIN HR_Employee b ON a.LinkToEmployee=b.EmployeeNo
+  LEFT JOIN HR_mOrganization c ON b.DeptId=c.Id
+  WHERE a.UserLogon = @cUserLogon
+  END
+
+	--SELECT 
+	--	@cNamaUser = RTRIM(B.FirstName)+' '+rtrim(B.LastName),
+	--	@nDept = ISNULL(B.DeptId,0),
+	--	@cDeptName  = ISNULL(C.Department,''),
+	--	@cLogonStatus = (CASE WHEN A.UserLogon IS NULL THEN 'NO' ELSE 'OK' END),
+	--	@cPassStatus = (CASE WHEN @cPassword=DBO.Dekript(A.UserPassCode) THEN 'OK' ELSE 'NO' END)
+	--	FROM ZOPR AS A
+	--	LEFT JOIN HR_Employee AS B ON A.LinkToEmployee=B.EmployeeNo 
+	--	LEFT JOIN HR_mOrganization AS C ON B.DeptId = C.Id
+	--	WHERE A.UserLogon = @cUserLogon 
+END
+
+Role Access (Sidebar) : SP_ZUserAuthGive
+
+BEGIN
+	
+	IF @nTypeGrid = 1  -- Type Grid Utama
+		BEGIN
+			SELECT 
+				AA.*
+				FROM (SELECT 
+							CAST((CASE WHEN B.ActiveUntil IS NULL THEN 0 ELSE 1 END) as bit) AS Choice,
+							A.Id,
+							A.ParentId,
+							A.ModSequence, 
+							replicate('        ',(len(rtrim(A.ModSequence))-1)/4)+A.ModTitle as ModTitle,
+							ISNULL(B.ActiveUntil,CAST('1900-01-01' as date)) ActiveUntil,	 							
+							(case when @nUserId=1 then 'SuperAdmin' else ISNULL(C.FullName,@cUserName) end) AS UserName,
+							'' as _Add,
+							'' as _Del
+						FROM ZMODULE AS A 
+						LEFT JOIN ZPRIV_Main AS B ON A.Id=B.ModuleId AND B.UserId = @nUserId  						
+						LEFT JOIN V_ZOpr AS C ON B.UserId = C.UserId 
+						) AS AA
+				ORDER BY AA.ModSequence 
+		END
+	ELSE					-- grid detail 1
+		BEGIN
+			SELECT * FROM
+			(
+			SELECT 
+				CAST((CASE WHEN CC.UserId IS NULL THEN 0 ELSE 1 END) as bit) AS Choice,
+				BB.ModuleId, 
+				BB.ActionIndex,
+				BB.IdAction,
+				AA.ActionInitial,
+				AA.ActionDescription,
+				CC.ActionLineUID,
+				cast(CC.ActiveUntil as datetime) as ActiveUntil,
+				@nUserId as UserId,
+				cast(0 as tinyint) as statrec				
+			FROM ZMODULE_ListAction AS BB 
+			LEFT JOIN ZPRIV_MainActionUser AS CC ON BB.LineUID = CC.LinkModuleAction 
+			LEFT JOIN ZMODULE_RecordAction AS AA ON BB.IdAction = AA.Id 			
+			) AS curSP
+			ORDER BY curSP.ModuleId,curSP.ActionIndex 
+		END
+END
+
+
+Doc. Series Access : SP_ZUserAuthDOC
+BEGIN
+	
+	IF @nTypeGrid = 1  -- Type Grid Utama
+		BEGIN
+			SELECT 
+				cast(1 as bit) as Active,
+				A.ModuleId,
+				C.ModTitle as ProcessModule,
+				A.SeriesNum as DocSeries,
+				A.DocDesc,
+				A.DocLayoutFile,
+				A.DocPrefix,
+				A.DocMidFix,
+				A.DocSuffix,
+				A.DocNumRegFrom,
+				A.DocNumRegUntil,
+				cast('12-31-2999 23:59:000' as datetime) as ValidUntil,
+				cast(1 as smallint) as UserId,
+				cast(0 as tinyint) as Recorded,
+				cast(0 as bit) as statrec  
+				FROM ZDOC_SettingNumber AS A	
+				LEFT JOIN ZMODULE AS C ON A.ModuleId = C.Id 
+				ORDER BY a.ModuleId, a.SeriesNum
+		END
+	ELSE					-- grid detail 1 untuk Add Document Series Otorisasi
+		BEGIN
+			SELECT 
+				cast((case when B.Active IS NULL then 0 else B.Active end) as bit) as Active,
+				A.ModuleId,
+				C.ModTitle as ProcessModule,
+				A.SeriesNum as DocSeries,
+				A.DocDesc,
+				A.DocLayoutFile,
+				A.DocPrefix,
+				A.DocMidFix,
+				A.DocSuffix,
+				A.DocNumRegFrom,
+				A.DocNumRegUntil,
+				ISNULL(B.ValidUntil,cast('12-31-2999 23:59:000' as datetime)) as ValidUntil, 
+				@nUserId as UserId,
+				cast((case when B.Active is null then 0 else 1 end ) as tinyint) as Recorded,
+				cast(0 as bit) as statrec			
+				FROM ZDOC_SettingNumber AS A
+				LEFT JOIN (SELECT * FROM ZPRIV_DocSetting AS BB WHERE BB.UserId = @nUserId) AS B ON A.ModuleId = B.ModuleId AND a.SeriesNum = B.SeriesNum 
+				LEFT JOIN ZMODULE AS C ON A.ModuleId = C.Id 
+				ORDER BY a.ModuleId, a.SeriesNum
+		END
+END
+
+DocNo Regis. : SP_ZDOC_SaveRegisterNumber
+BEGIN
+	DECLARE @nMonth SMALLINT = MONTH(GETDATE())
+	INSERT INTO ZDOC_RegisterNumber VALUES(@nYear,@nSeriesNum,@nDocNum,1,@nUserId,@nMonth)
+END
+
+
+
+
