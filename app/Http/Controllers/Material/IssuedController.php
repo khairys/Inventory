@@ -286,6 +286,51 @@ class IssuedController extends Controller
         }
     }
 
+    // Get Stock RM list using SP_Cari_StockRM
+    public function getStockRM(Request $request)
+    {
+        // Check VIEW permission
+        if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to access this resource'
+            ], 403);
+        }
+        
+        try {
+            $user = Session::get('user');
+            $search = $request->input('search', '');
+            $deptId = $request->input('dept_id', $user['DeptId'] ?? 0);
+            $location = $request->input('location', 'SKI');
+            $series = $request->input('series', 235); // Default MEI series
+            
+            // Call SP_Cari_StockRM with parameters
+            // Parameters: @Cari (search term), @Dept (dept ID), @Lokasi (location), @DocSeries (series number)
+            $stockItems = DB::select("EXEC SP_Cari_StockRM ?, ?, ?, ?", [
+                $search,
+                $deptId,
+                $location,
+                $series
+            ]);
+            
+            return response()->json([
+                'success' => true, 
+                'data' => $stockItems,
+                'count' => count($stockItems)
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('Error getting Stock RM', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return response()->json([
+                'success' => false, 
+                'message' => 'Error loading stock data: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
     // Search stock items
     public function searchStock(Request $request)
     {

@@ -1382,51 +1382,19 @@ function doSearch() {
                             
                             result.items.forEach((item, index) => {
                                 const rowClass = index % 2 === 0 ? 'bg-white hover:bg-gray-50' : 'bg-gray-50 hover:bg-gray-100';
+                                const formattedDate = item.TRX_Date ? new Date(item.TRX_Date).toLocaleDateString('id-ID', {day: '2-digit', month: '2-digit', year: 'numeric'}) : '';
                                 tableHtml += `
                                     <tr class="${rowClass} border-b border-gray-200 transition-colors">
-                                        <td class="px-2 py-1.5">
-                                            <input type="date" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs" 
-                                                   value="${item.TRX_Date ? item.TRX_Date.split('T')[0] : ''}" 
-                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'TRX_Date', this.value)">
-                                        </td>
+                                        <td class="px-2 py-1.5 text-gray-700">${formattedDate}</td>
                                         <td class="px-2 py-1.5"><span class="font-medium text-gray-700">${item.ItemCode || ''}</span></td>
                                         <td class="px-2 py-1.5 text-gray-700">${item.ItemName || ''}</td>
-                                        <td class="px-2 py-1.5">
-                                            <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs" 
-                                                   value="${item.Brand || ''}" 
-                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'Brand', this.value)">
-                                        </td>
-                                        <td class="px-2 py-1.5">
-                                            <input type="number" step="0.01" class="w-24 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs text-right font-semibold" 
-                                                   value="${parseFloat(item.QtyOut || 0).toFixed(2)}" 
-                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'QtyOut', this.value)">
-                                        </td>
-                                        <td class="px-2 py-1.5">
-                                            <input type="text" class="w-20 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs" 
-                                                   value="${item.UnitContent || 'Pcs'}" 
-                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'UnitContent', this.value)">
-                                        </td>
-                                        <td class="px-2 py-1.5">
-                                            <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs" 
-                                                   value="${item.LineRemark || ''}" 
-                                                   placeholder="Add remark..."
-                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'LineRemark', this.value)">
-                                        </td>
-                                        <td class="px-2 py-1.5 text-center">
-                                            <input type="number" class="w-20 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs text-center" 
-                                                   value="${item.LastDocStatus || ''}" 
-                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'LastDocStatus', this.value)">
-                                        </td>
-                                        <td class="px-2 py-1.5 text-center">
-                                            <input type="text" class="w-24 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs text-center" 
-                                                   value="${item.Period || ''}" 
-                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'Period', this.value)">
-                                        </td>
-                                        <td class="px-2 py-1.5 text-center">
-                                            <input type="number" class="w-20 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs text-center" 
-                                                   value="${item.DeptIdFrom || ''}" 
-                                                   onchange="markDetailChanged('${trxUid}', ${index}, 'DeptIdFrom', this.value)">
-                                        </td>
+                                        <td class="px-2 py-1.5 text-gray-700">${item.Brand || ''}</td>
+                                        <td class="px-2 py-1.5 text-right font-semibold text-gray-700">${parseFloat(item.QtyOut || 0).toFixed(2)}</td>
+                                        <td class="px-2 py-1.5 text-gray-700">${item.UnitContent || 'Pcs'}</td>
+                                        <td class="px-2 py-1.5 text-gray-700">${item.LineRemark || ''}</td>
+                                        <td class="px-2 py-1.5 text-center text-gray-700">${item.LastDocStatus || ''}</td>
+                                        <td class="px-2 py-1.5 text-center text-gray-700">${item.Period || ''}</td>
+                                        <td class="px-2 py-1.5 text-center text-gray-700">${item.DeptIdFrom || ''}</td>
                                     </tr>`;
                             });
                             
@@ -1555,6 +1523,410 @@ window.toggleDocTypeDropdown = toggleDocTypeDropdown;
 window.selectDocumentType = selectDocumentType;
 window.openDetailWithDocType = openDetailWithDocType;
 
+// ===== Stock RM Lookup Functions =====
+let stockRMData = [];
+let selectedStockRMItems = new Set();
+
+// Helper function - Show Custom Alert
+function showCustomAlert(message, type = 'info') {
+    // Use existing customAlert function
+    customAlert(message, type === 'success' ? 'Success' : type === 'warning' ? 'Warning' : 'Alert');
+}
+
+// Helper function - Add Item to Detail Table
+function addItemToDetailTable(item) {
+    const tbody = document.getElementById('itemTableBody');
+    if (!tbody) {
+        console.error('Item table body not found');
+        return;
+    }
+    
+    // Create new row
+    const tr = document.createElement('tr');
+    tr.className = 'border-b border-gray-200 hover:bg-gray-50';
+    
+    const lineUid = item.LINE_UID || item.LineUID || generateUID();
+    tr.dataset.lineUid = lineUid;
+    
+    tr.innerHTML = `
+        <td class="px-3 py-2 text-center border-r border-gray-200">
+            <button class="w-6 h-6 flex items-center justify-center text-blue-600 hover:text-blue-800 transition-colors" onclick="addNewRow(this)" title="Add Row">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+            </button>
+        </td>
+        <td class="px-3 py-2 text-center border-r border-gray-200">
+            <button class="w-6 h-6 flex items-center justify-center text-red-600 hover:text-red-800 transition-colors" onclick="deleteRow(this)" title="Delete Row">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </td>
+        <td class="px-3 py-2 text-center border-r border-gray-200">
+            <button class="w-6 h-6 flex items-center justify-center text-gray-600 hover:text-blue-600 transition-colors" onclick="openItemLookup(this)" title="Lookup Item">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            </button>
+        </td>
+        <td class="px-3 py-2 border-r border-gray-200">
+            <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500" value="" placeholder="Job Order">
+        </td>
+        <td class="px-3 py-2 border-r border-gray-200">
+            <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded text-xs bg-gray-50" value="${item.ItemCode || ''}" readonly>
+        </td>
+        <td class="px-3 py-2 border-r border-gray-200">
+            <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded text-xs bg-gray-50" value="${item.ItemName || ''}" readonly>
+        </td>
+        <td class="px-3 py-2 border-r border-gray-200">
+            <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded text-xs" value="${item.Brand || ''}">
+        </td>
+        <td class="px-3 py-2 border-r border-gray-200">
+            <input type="number" step="0.01" class="w-full px-2 py-1 border border-gray-300 rounded text-xs text-right" value="0.00" min="0">
+        </td>
+        <td class="px-3 py-2 border-r border-gray-200">
+            <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded text-xs" value="${item.UnitContent || 'Pcs'}">
+        </td>
+        <td class="px-3 py-2">
+            <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded text-xs" value="" placeholder="Line remark...">
+        </td>
+    `;
+    
+    tbody.appendChild(tr);
+}
+
+// Helper function - Generate UID
+function generateUID() {
+    return 'UID-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+}
+
+// Open Stock RM Modal
+async function openStockRMLookup() {
+    const modal = document.getElementById('stockRMModal');
+    if (!modal) {
+        console.error('Stock RM Modal not found');
+        return;
+    }
+    
+    modal.style.display = 'flex';
+    selectedStockRMItems.clear();
+    updateStockRMSelectedCount();
+    
+    // Load stock data
+    await loadStockRMData();
+}
+
+// Close Stock RM Modal
+function closeStockRMLookup() {
+    const modal = document.getElementById('stockRMModal');
+    if (modal) {
+        modal.style.display = 'none';
+        selectedStockRMItems.clear();
+        updateStockRMSelectedCount();
+    }
+}
+
+// Load Stock RM Data from API
+async function loadStockRMData(search = '') {
+    try {
+        const tbody = document.getElementById('stockRMTableBody');
+        if (!tbody) return;
+        
+        // Show loading
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="13" class="px-4 py-8 text-center text-gray-400">
+                    <div class="flex items-center justify-center gap-2">
+                        <svg class="animate-spin h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span>Loading stock data...</span>
+                    </div>
+                </td>
+            </tr>`;
+        
+        const url = window.APP_ROUTES.materialIssuedStockRM + '?search=' + encodeURIComponent(search);
+        const response = await fetch(url, {
+            headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                'Accept': 'application/json'
+            }
+        });
+        
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        
+        const result = await response.json();
+        
+        if (result.success && result.data && result.data.length > 0) {
+            stockRMData = result.data;
+            renderStockRMTable(stockRMData);
+        } else {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="13" class="px-4 py-12 text-center text-gray-400">
+                        <div class="flex flex-col items-center justify-center gap-3">
+                            <svg class="w-16 h-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+                            </svg>
+                            <p class="text-sm font-medium text-gray-500">No stock data found</p>
+                            <p class="text-xs text-gray-400">Try adjusting your search criteria</p>
+                        </div>
+                    </td>
+                </tr>`;
+        }
+    } catch (error) {
+        console.error('Error loading Stock RM data:', error);
+        const tbody = document.getElementById('stockRMTableBody');
+        if (tbody) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="13" class="px-4 py-8 text-center text-red-500">
+                        <div class="flex flex-col items-center justify-center gap-2">
+                            <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <p class="font-medium">Failed to load stock data</p>
+                            <p class="text-xs text-gray-500">${error.message}</p>
+                        </div>
+                    </td>
+                </tr>`;
+        }
+    }
+}
+
+// Render Stock RM Table
+function renderStockRMTable(data) {
+    const tbody = document.getElementById('stockRMTableBody');
+    if (!tbody) return;
+    
+    if (!data || data.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="13" class="px-4 py-12 text-center text-gray-400">No data available</td>
+            </tr>`;
+        updateStockTotals(0, 0);
+        return;
+    }
+    
+    let totalStockPack = 0;
+    let totalStockContent = 0;
+    
+    tbody.innerHTML = data.map((item, index) => {
+        const rowClass = index % 2 === 0 ? 'bg-white hover:bg-blue-50' : 'bg-gray-50 hover:bg-blue-50';
+        const lineUid = item.LINE_UID || item.LineUID || item.Line_UID || '';
+        const isSelected = selectedStockRMItems.has(lineUid);
+        
+        // Correct field mapping based on actual SP_Cari_StockRM output
+        const stockPack = parseFloat(item.StokPack || item.QtyPack || item.StockPack || 0);
+        const stockContent = parseFloat(item.StokContent || item.QtyContent || item.StockContent || 0);
+        
+        // Unit Pack & Unit Content are TEXT (Pcs, Set, Kg, etc)
+        const unitPack = item.SatPack || item.UnitPack || 'Pcs';
+        const unitContent = item.SatContent || item.UnitContent || 'Pcs';
+        
+        // Uom Pack & Uom Content are NUMBERS (43, 62, 51, etc) - kode UOM
+        const uomPack = item.UomPack || item.KodeUomPack || item.Uom_Pack || '';
+        const uomContent = item.UomContent || item.KodeUomContent || item.Uom_Content || '';
+        
+        // Item Group & Item Type are NUMBERS
+        const itemGroup = item.ItemGroup || item.Item_Group || item.KelompokBarang || '';
+        const itemType = item.ItemType || item.Item_Type || item.JenisBarang || '';
+        
+        // Brand
+        const brand = item.Brand || item.Merk || '--';
+        
+        // Add to totals
+        totalStockPack += stockPack;
+        totalStockContent += stockContent;
+        
+        return `
+            <tr class="${rowClass} transition-colors cursor-pointer" onclick="toggleStockRMSelection('${lineUid}')">
+                <td class="px-2 py-1.5 text-center border border-gray-200">
+                    <input type="checkbox" ${isSelected ? 'checked' : ''} 
+                           class="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                           onclick="event.stopPropagation(); toggleStockRMSelection('${lineUid}')">
+                </td>
+                <td class="px-2 py-1.5 text-center font-medium text-gray-700 border border-gray-200">${item.ItemCode || ''}</td>
+                <td class="px-2 py-1.5 text-left text-gray-700 border border-gray-200">${item.ItemName || ''}</td>
+                <td class="px-2 py-1.5 text-center text-gray-700 border border-gray-200">${brand}</td>
+                <td class="px-2 py-1.5 text-right text-gray-700 border border-gray-200">${stockPack.toFixed(2)}</td>
+                <td class="px-2 py-1.5 text-center text-gray-600 border border-gray-200">${unitPack}</td>
+                <td class="px-2 py-1.5 text-right text-gray-700 border border-gray-200">${stockContent.toFixed(2)}</td>
+                <td class="px-2 py-1.5 text-center text-gray-600 border border-gray-200">${unitContent}</td>
+                <td class="px-2 py-1.5 text-center text-gray-600 border border-gray-200">${uomPack}</td>
+                <td class="px-2 py-1.5 text-center text-gray-600 border border-gray-200">${uomContent}</td>
+                <td class="px-2 py-1.5 text-center text-gray-600 border border-gray-200">${itemGroup}</td>
+                <td class="px-2 py-1.5 text-center text-gray-600 border border-gray-200">${itemType}</td>
+                <td class="px-2 py-1.5 text-center text-xs text-gray-400 border border-gray-200">${lineUid}</td>
+            </tr>`;
+    }).join('');
+    
+    updateStockTotals(totalStockPack, totalStockContent);
+}
+
+// Update Stock Totals
+function updateStockTotals(totalPack, totalContent) {
+    const totalPackElement = document.getElementById('totalStockPack');
+    const totalContentElement = document.getElementById('totalStockContent');
+    
+    if (totalPackElement) {
+        // Format with thousand separator
+        totalPackElement.textContent = totalPack.toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+    if (totalContentElement) {
+        // Format with thousand separator
+        totalContentElement.textContent = totalContent.toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+}
+
+// Toggle Stock RM Selection
+function toggleStockRMSelection(lineUid) {
+    if (!lineUid) return;
+    
+    if (selectedStockRMItems.has(lineUid)) {
+        selectedStockRMItems.delete(lineUid);
+    } else {
+        selectedStockRMItems.add(lineUid);
+    }
+    
+    updateStockRMSelectedCount();
+    renderStockRMTable(stockRMData);
+}
+
+// Select All Stock RM
+function selectAllStockRM() {
+    if (selectedStockRMItems.size === stockRMData.length) {
+        // Unselect all
+        selectedStockRMItems.clear();
+    } else {
+        // Select all
+        stockRMData.forEach(item => {
+            const lineUid = item.LINE_UID || item.LineUID || '';
+            if (lineUid) {
+                selectedStockRMItems.add(lineUid);
+            }
+        });
+    }
+    
+    updateStockRMSelectedCount();
+    renderStockRMTable(stockRMData);
+}
+
+// Update Selected Count
+function updateStockRMSelectedCount() {
+    const countElement = document.getElementById('stockRMSelectedCount');
+    if (countElement) {
+        const count = selectedStockRMItems.size;
+        countElement.innerHTML = `Selected: <strong class="text-blue-500">${count}</strong> items`;
+    }
+}
+
+// Filter Stock RM
+async function filterStockRM() {
+    const searchInput = document.getElementById('stockRMSearch');
+    const search = searchInput ? searchInput.value.trim() : '';
+    await loadStockRMData(search);
+}
+
+// Clear Stock RM Search
+function clearStockRMSearch() {
+    const searchInput = document.getElementById('stockRMSearch');
+    if (searchInput) {
+        searchInput.value = '';
+    }
+    loadStockRMData();
+}
+
+// Add Selected Stock RM to Detail Items
+function addSelectedStockRM() {
+    if (selectedStockRMItems.size === 0) {
+        showCustomAlert('Please select at least one item', 'warning');
+        return;
+    }
+    
+    // Get selected items data
+    const selectedItems = stockRMData.filter(item => {
+        const lineUid = item.LINE_UID || item.LineUID || '';
+        return selectedStockRMItems.has(lineUid);
+    });
+    
+    // Add to detail items table
+    const tbody = document.getElementById('itemTableBody');
+    if (!tbody) {
+        console.error('Item table body not found');
+        return;
+    }
+    
+    selectedItems.forEach(item => {
+        addItemToDetailTable(item);
+    });
+    
+    showCustomAlert(`Successfully added ${selectedItems.length} item(s) to detail`, 'success');
+    closeStockRMLookup();
+}
+
+// Sort Stock RM Table
+let stockRMSortDirection = {};
+function sortStockRMTable(columnIndex) {
+    if (!stockRMSortDirection[columnIndex]) {
+        stockRMSortDirection[columnIndex] = true;
+    }
+    
+    const ascending = stockRMSortDirection[columnIndex];
+    const columnMap = ['', 'ItemCode', 'ItemName', 'Brand', 'StockPack', 'UnitPack', 'StockContent'];
+    const field = columnMap[columnIndex];
+    
+    if (!field) return;
+    
+    stockRMData.sort((a, b) => {
+        let valA = a[field] || '';
+        let valB = b[field] || '';
+        
+        // Convert to numbers if numeric field
+        if (['StockPack', 'StockContent'].includes(field)) {
+            valA = parseFloat(valA) || 0;
+            valB = parseFloat(valB) || 0;
+        } else {
+            valA = String(valA).toLowerCase();
+            valB = String(valB).toLowerCase();
+        }
+        
+        if (valA < valB) return ascending ? -1 : 1;
+        if (valA > valB) return ascending ? 1 : -1;
+        return 0;
+    });
+    
+    stockRMSortDirection[columnIndex] = !ascending;
+    renderStockRMTable(stockRMData);
+}
+
+// Add Stock RM functions to global scope
+window.openStockRMLookup = openStockRMLookup;
+window.closeStockRMLookup = closeStockRMLookup;
+window.filterStockRM = filterStockRM;
+window.clearStockRMSearch = clearStockRMSearch;
+window.selectAllStockRM = selectAllStockRM;
+window.addSelectedStockRM = addSelectedStockRM;
+window.toggleStockRMSelection = toggleStockRMSelection;
+window.sortStockRMTable = sortStockRMTable;
+window.exportStockRMToExcel = exportStockRMToExcel;
+window.showAttachmentInfo = showAttachmentInfo;
+
+// Export Stock RM to Excel
+function exportStockRMToExcel() {
+    showCustomAlert('Export to Excel feature will be implemented soon', 'info');
+}
+
+// Show Attachment Info
+function showAttachmentInfo() {
+    showCustomAlert('Attachment Show feature will be implemented soon', 'info');
+}
+
 // Debug: Log to confirm script is loaded
 console.log('Material Issued JS loaded successfully');
 console.log('toggleDocTypeDropdown available:', typeof window.toggleDocTypeDropdown);
+console.log('openStockRMLookup available:', typeof window.openStockRMLookup);

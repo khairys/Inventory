@@ -1311,43 +1311,32 @@
                     
                     data.details.forEach((item, index) => {
                         const rowClass = index % 2 === 0 ? 'bg-white hover:bg-gray-50' : 'bg-gray-50 hover:bg-gray-100';
+                        const formattedDate = item.TRX_Date ? new Date(item.TRX_Date).toLocaleDateString('id-ID', {day: '2-digit', month: '2-digit', year: 'numeric'}) : '';
                         html += `<tr class="${rowClass} border-b border-gray-200 transition-colors" data-line-uid="${item.LINE_UID || ''}">`;
                         
-                        // TRX Date - Editable
-                        html += `<td class="px-2 py-1.5 text-center">`;
-                        html += `<input type="date" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs text-center" value="${item.TRX_Date ? item.TRX_Date.split('T')[0] : ''}" data-field="TRX_Date">`;
-                        html += `</td>`;
+                        // TRX Date - Read only
+                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${formattedDate}</td>`;
                         
-                        // Item Code - Read only (display)
+                        // Item Code - Read only
                         html += `<td class="px-2 py-1.5 text-center"><span class="font-medium text-gray-700">${item.ItemCode || ''}</span></td>`;
                         
                         // Item Name - Read only
                         html += `<td class="px-2 py-1.5 text-center text-gray-700">${item.ItemName || ''}</td>`;
                         
-                        // Brand - Editable
-                        html += `<td class="px-2 py-1.5 text-center">`;
-                        html += `<input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs text-center" value="${item.Brand || ''}" data-field="Brand">`;
-                        html += `</td>`;
+                        // Brand - Read only
+                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${item.Brand || ''}</td>`;
                         
-                        // Qty Total - Editable
-                        html += `<td class="px-2 py-1.5 text-center">`;
-                        html += `<input type="number" step="0.01" class="w-24 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs text-center font-semibold" value="${item.QtyTotal || 0}" data-field="QtyTotal">`;
-                        html += `</td>`;
+                        // Qty Total - Read only
+                        html += `<td class="px-2 py-1.5 text-center font-semibold text-gray-700">${parseFloat(item.QtyTotal || 0).toFixed(2)}</td>`;
                         
-                        // Unit - Editable
-                        html += `<td class="px-2 py-1.5 text-center">`;
-                        html += `<input type="text" class="w-20 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs text-center" value="${item.UnitContent || ''}" data-field="UnitContent">`;
-                        html += `</td>`;
+                        // Unit - Read only
+                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${item.UnitContent || ''}</td>`;
                         
-                        // Line Remark - Editable
-                        html += `<td class="px-2 py-1.5 text-center">`;
-                        html += `<input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs text-center" value="${item.LineRemark || ''}" data-field="LineRemark" placeholder="Add remark...">`;
-                        html += `</td>`;
+                        // Line Remark - Read only
+                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${item.LineRemark || ''}</td>`;
                         
-                        // Ref No - Editable
-                        html += `<td class="px-2 py-1.5 text-center">`;
-                        html += `<input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs text-center" value="${item.RefNo || ''}" data-field="RefNo" placeholder="Ref number...">`;
-                        html += `</td>`;
+                        // Ref No - Read only
+                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${item.RefNo || ''}</td>`;
                         
                         html += '</tr>';
                     });
