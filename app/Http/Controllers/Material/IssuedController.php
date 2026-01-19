@@ -12,16 +12,27 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\{Border, Fill, Alignment};
 
-// Material Issued Controller
+/**
+ * Material Issued Controller
+ * Mengelola operasi CRUD untuk modul Material Issued (Pengeluaran Material)
+ * 
+ * @package App\Http\Controllers\Material
+ * @author  Inventory Management System
+ */
 class IssuedController extends Controller
 {
-    // Module ID untuk Material Issued (sesuaikan dengan database Anda)
-    const MODULE_ID = 84; // Material Issued
+    // ID Modul untuk Material Issued
+    const MODULE_ID = 84;
     
-    // Index page
+    /**
+     * Menampilkan halaman utama Material Issued
+     * 
+     * @param Request $request
+     * @return \Illuminate\View\View
+     */
     public function index(Request $request)
     {
-        // Check OPEN permission (VIEW action doesn't exist, use Open instead)
+        // Cek permission OPEN untuk modul Material Issued
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return redirect()->route('dashboard')->with('error', 'You do not have permission to access Material Issued module');
         }
@@ -57,7 +68,12 @@ class IssuedController extends Controller
         }
     }
 
-    // Get document series untuk dropdown
+    /**
+     * Mengambil daftar document series untuk dropdown
+     * 
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function getDocumentSeries(Request $request)
     {
         try {
@@ -71,7 +87,7 @@ class IssuedController extends Controller
                 ], 401);
             }
             
-            // Call SP_ZOpenDocSeries dengan parameter UserId dan ModulId
+            // Panggil SP_ZOpenDocSeries dengan parameter UserId dan ModulId
             $series = DB::select('EXEC dbo.SP_ZOpenDocSeries ?, ?', [
                 $userId,
                 self::MODULE_ID_FOR_SERIES
@@ -108,7 +124,9 @@ class IssuedController extends Controller
         }
     }
     
-    // Generate code dari description untuk Issued
+    /**
+     * Generate kode dari description untuk Issued
+     */
     private function generateCodeFromDesc($desc)
     {
         $descToCode = [
@@ -116,7 +134,6 @@ class IssuedController extends Controller
             'Adjustment RM Stock OUT (MEI)' => 'MEI-ADJ',
             'Pengeluaran Barang Non Pembelian' => 'NON-PO',
             'Pengeluaran Barang (Retur/Dll)' => 'RETUR',
-            // Fallback untuk series lain yang mungkin ada
             'Bon Keluar Pemakaian Barang (SKI)' => 'SKI-BON',
             'Pemakaian Antar Gudang (SKI)' => 'SKI-GDG',
             'Pemakaian Antar Plant (Dari SKI)' => 'SKI-PLANT',
@@ -130,7 +147,9 @@ class IssuedController extends Controller
         return $descToCode[$desc] ?? strtoupper(str_replace(' ', '-', substr($desc, 0, 10)));
     }
     
-    // Helper function untuk assign icon berdasarkan series code
+    /**
+     * Fungsi helper untuk assign icon berdasarkan series code
+     */
     private function getIconForSeries($code)
     {
         $iconMap = [
@@ -151,7 +170,12 @@ class IssuedController extends Controller
         return $iconMap[$code] ?? '📄';
     }
 
-    // Show single document
+    /**
+     * Tampilkan detail dokumen tunggal
+     * 
+     * @param string $docNo
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function show($docNo)
     {
         // Check VIEW permission
@@ -192,7 +216,11 @@ class IssuedController extends Controller
         }
     }
 
-    // Get departments list
+    /**
+     * Mengambil daftar departemen
+     * 
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function getDepartments()
     {
         // Check VIEW permission
@@ -215,7 +243,12 @@ class IssuedController extends Controller
         }
     }
 
-    // Get ship to / business partner list
+    /**
+     * Mengambil daftar ship to / business partner
+     * 
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function getShipTo(Request $request)
     {
         // Check VIEW permission
@@ -241,7 +274,12 @@ class IssuedController extends Controller
         }
     }
 
-    // Get vehicles list
+    /**
+     * Mengambil daftar kendaraan
+     * 
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function getVehicles(Request $request)
     {
         // Check VIEW permission
@@ -267,7 +305,12 @@ class IssuedController extends Controller
         }
     }
 
-    // Get drivers list
+    /**
+     * Mengambil daftar driver
+     * 
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function getDrivers(Request $request)
     {
         // Check VIEW permission
@@ -292,7 +335,12 @@ class IssuedController extends Controller
         }
     }
 
-    // Get Stock RM list using SP_Cari_StockRM
+    /**
+     * Mengambil daftar Stock RM menggunakan SP_Cari_StockRM
+     * 
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function getStockRM(Request $request)
     {
         // Check VIEW permission
@@ -308,36 +356,16 @@ class IssuedController extends Controller
             $search = $request->input('search', '');
             $location = $request->input('location', 'SKI');
             
-            // FINAL FIX: Use SP_Cari_StockRM with Series 275 - MATCHES desktop app exactly!
-            // Desktop app uses Series 275 (Retur Pembelian logic) which:
-            //   - Filters ItemGroup<>9 (unwanted catalog items)
-            //   - Returns StockPack = 1.00 for all items
-            //   - Combines MR + FG transactions
-            //   - Only shows ItemType = 1
-            // Test results: 438 items (vs desktop 445), NO ItemGroup 9, StockPack ALL 1.00
-            // First 10 items IDENTICAL to PencarianInternship.txt
-            
-            // CRITICAL FIX: Desktop app uses DeptId 14 (not user's DeptId!)
-            // Stock RM modal should show ALL available stock (not filtered by user's department)
-            // Test results: DeptId 14 = 438 items, DeptId 9 = 0 items
-            $deptId = 14; // Hardcoded to 14 to match desktop app behavior (show all stock)
-            $series = 275; // Series 275 = Retur Pembelian (used by desktop app for stock lookup)
+            // Menggunakan SP_Cari_StockRM dengan Series 275 untuk mendapatkan stock RM
+            // DeptId 14 (fixed) untuk menampilkan semua stock yang tersedia
+            $deptId = 14;
+            $series = 275;
             
             $stockItems = DB::select("EXEC SP_Cari_StockRM ?, ?, ?, ?", [
                 $search,
                 $deptId,
                 $location,
                 $series
-            ]);
-            
-            // DEBUG: Log response
-            \Log::info('Stock RM Query Result', [
-                'search' => $search,
-                'deptId' => $deptId,
-                'location' => $location,
-                'series' => $series,
-                'count' => count($stockItems),
-                'first_item' => count($stockItems) > 0 ? $stockItems[0] : null
             ]);
             
             return response()->json([
@@ -358,7 +386,12 @@ class IssuedController extends Controller
         }
     }
 
-    // Search stock items
+    /**
+     * Pencarian item stock
+     * 
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function searchStock(Request $request)
     {
         // Check VIEW permission
@@ -383,7 +416,12 @@ class IssuedController extends Controller
         }
     }
 
-    // Generate document number
+    /**
+     * Generate nomor dokumen baru
+     * 
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function generateDocNo(Request $request)
     {
         // Check ADD permission (untuk create new document)
@@ -499,7 +537,12 @@ class IssuedController extends Controller
         }
     }
 
-    // Get detail items
+    /**
+     * Mengambil detail items dari dokumen
+     * 
+     * @param string $trxUid
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function getDetailItems($trxUid)
     {
         // Check VIEW permission
@@ -526,6 +569,12 @@ class IssuedController extends Controller
         }
     }
 
+    /**
+     * Export data Material Issued ke Excel
+     * 
+     * @param Request $request
+     * @return \Symfony\Component\HttpFoundation\StreamedResponse
+     */
     public function export(Request $request)
     {
         // Check permission PRINT (Print = Export in desktop app)
@@ -609,6 +658,12 @@ class IssuedController extends Controller
     /**
      * Export detail items dari dokumen tertentu ke Excel
      * Khusus untuk export dari halaman detail view
+     */
+    /**
+     * Export detail items dari dokumen tertentu ke Excel
+     * 
+     * @param string $docNo
+     * @return \Symfony\Component\HttpFoundation\StreamedResponse
      */
     public function exportDetail($docNo)
     {
@@ -731,6 +786,12 @@ class IssuedController extends Controller
 
     /**
      * Store new Material Issued document
+     * 
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    /**
+     * Simpan dokumen Material Issued baru
      * 
      * @param Request $request
      * @return \Illuminate\Http\JsonResponse
@@ -915,6 +976,13 @@ class IssuedController extends Controller
      * @param string $trxUid
      * @return \Illuminate\Http\JsonResponse
      */
+    /**
+     * Update dokumen Material Issued yang sudah ada
+     * 
+     * @param Request $request
+     * @param string $trxUid
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function update(Request $request, $trxUid)
     {
         // Check EDIT permission
@@ -1086,6 +1154,12 @@ class IssuedController extends Controller
      * @param string $trxUid
      * @return \Illuminate\Http\JsonResponse
      */
+    /**
+     * Hapus dokumen Material Issued
+     * 
+     * @param string $trxUid
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function destroy($trxUid)
     {
         // Check DELETE permission
@@ -1152,6 +1226,12 @@ class IssuedController extends Controller
      * 
      * @param string $docNo
      * @return \Illuminate\Http\JsonResponse
+     */
+    /**
+     * Print dokumen Material Issued
+     * 
+     * @param string $docNo
+     * @return \Illuminate\View\View
      */
     public function print($docNo)
     {

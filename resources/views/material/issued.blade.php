@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
     <link rel="stylesheet" href="{{ asset('css/material-issued.css') }}?v={{ time() }}">
     
-    <!-- Routes -->
+    <!-- Konfigurasi Routes untuk JavaScript -->
     <script>
         window.APP_ROUTES = {
             materialIssuedIndex: '{{ route("material.issued.index") }}',
@@ -35,7 +35,7 @@
             materialIssuedGenerateDocNo: '/material/issued/generate-docno'
         };
         
-        // User session data
+        // Data User Session
         window.APP_USER = {
             deptId: '{{ $user["DeptId"] ?? "" }}',
             deptName: '{{ $user["Department"] ?? "" }}',

@@ -1,12 +1,13 @@
-// Material Issued - Version Check
-console.log('=== Material Issued JS Loaded ===');
-console.log('Timestamp:', new Date().toISOString());
-console.log('File version: 2025-01-XX with Stock RM Series 275 fix + Debug logging');
+/**
+ * Material Issued - JavaScript Handler
+ * Mengelola fungsi-fungsi untuk halaman Material Issued
+ * Termasuk: Document Types, Form Management, Stock RM Lookup, Detail Items
+ */
 
 let alertCallback = null;
 
-// Document Types Definition
-// Series numbers sesuai dengan konfigurasi database (ZDOC_SettingNumber)
+// Definisi Tipe Dokumen
+// Nomor series sesuai konfigurasi database (ZDOC_SettingNumber)
 const documentTypes = [
     {
         id: 'MEI',
@@ -59,9 +60,9 @@ const documentTypes = [
     }
 ];
 
-// Toggle document type dropdown
+// Tampilkan/Sembunyikan dropdown tipe dokumen
 function toggleDocTypeDropdown(event) {
-    // Prevent event propagation to avoid immediate close
+    // Mencegah event propagation agar tidak langsung tertutup
     if (event) {
         event.stopPropagation();
     }
@@ -125,7 +126,7 @@ function closeDropdownOnClickOutside(event) {
     }
 }
 
-// Select document type and open form
+// Pilih tipe dokumen dan buka form
 async function selectDocumentType(docTypeId) {
     // Close dropdown
     const dropdownMobile = document.getElementById('docTypeDropdown');
@@ -148,7 +149,7 @@ async function selectDocumentType(docTypeId) {
     await openDetailWithDocType(selectedDocType);
 }
 
-// Modified openDetail function to support document types
+// Fungsi openDetail yang dimodifikasi untuk mendukung tipe dokumen
 async function openDetailWithDocType(docType = null) {
     try {
         const viewList = document.getElementById('view-list');
@@ -202,7 +203,7 @@ async function openDetailWithDocType(docType = null) {
     }
 }
 
-// Generate DocNo for specific document type
+// Generate nomor dokumen untuk tipe dokumen tertentu
 async function generateDocNoForType(docType) {
     try {
         const today = new Date();
@@ -1511,7 +1512,7 @@ function doSearch() {
             rows.forEach(row => tbody.appendChild(row));
         }
     
-// Ensure functions are in global scope
+// Pastikan fungsi tersedia di global scope
 window.openDetail = openDetail;
 window.toggleDetail = toggleDetail;
 window.doSearch = doSearch;
@@ -1527,17 +1528,17 @@ window.toggleDocTypeDropdown = toggleDocTypeDropdown;
 window.selectDocumentType = selectDocumentType;
 window.openDetailWithDocType = openDetailWithDocType;
 
-// ===== Stock RM Lookup Functions =====
+// ===== Fungsi Stock RM Lookup =====
 let stockRMData = [];
 let selectedStockRMItems = new Set();
 
-// Helper function - Show Custom Alert
+// Fungsi Helper - Tampilkan Custom Alert
 function showCustomAlert(message, type = 'info') {
     // Use existing customAlert function
     customAlert(message, type === 'success' ? 'Success' : type === 'warning' ? 'Warning' : 'Alert');
 }
 
-// Helper function - Add Item to Detail Table
+// Fungsi Helper - Tambah Item ke Tabel Detail
 function addItemToDetailTable(item) {
     const tbody = document.getElementById('itemTableBody');
     if (!tbody) {
@@ -1594,12 +1595,12 @@ function addItemToDetailTable(item) {
     tbody.appendChild(tr);
 }
 
-// Helper function - Generate UID
+// Fungsi Helper - Generate UID
 function generateUID() {
     return 'UID-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
 }
 
-// Open Stock RM Modal
+// Buka Modal Stock RM
 async function openStockRMLookup() {
     const modal = document.getElementById('stockRMModal');
     if (!modal) {
@@ -1615,7 +1616,7 @@ async function openStockRMLookup() {
     await loadStockRMData();
 }
 
-// Close Stock RM Modal
+// Tutup Modal Stock RM
 function closeStockRMLookup() {
     const modal = document.getElementById('stockRMModal');
     if (modal) {
@@ -1625,7 +1626,7 @@ function closeStockRMLookup() {
     }
 }
 
-// Load Stock RM Data from API
+// Muat Data Stock RM dari API
 async function loadStockRMData(search = '') {
     try {
         const tbody = document.getElementById('stockRMTableBody');
@@ -1659,19 +1660,7 @@ async function loadStockRMData(search = '') {
         
         const result = await response.json();
         
-        // DEBUG: Log response to console
-        console.log('=== Stock RM API Response ===');
-        console.log('Success:', result.success);
-        console.log('Count:', result.count);
-        console.log('Data length:', result.data ? result.data.length : 'undefined');
-        console.log('Data type:', typeof result.data);
-        console.log('Is Array:', Array.isArray(result.data));
-        if (result.data && result.data.length > 0) {
-            console.log('First item:', result.data[0]);
-        }
-        
         if (result.success && result.data && result.data.length > 0) {
-            console.log('✅ Calling renderStockRMTable with', result.data.length, 'items');
             stockRMData = result.data;
             renderStockRMTable(stockRMData);
         } else {
@@ -1710,7 +1699,7 @@ async function loadStockRMData(search = '') {
     }
 }
 
-// Render Stock RM Table
+// Render Tabel Stock RM
 function renderStockRMTable(data) {
     console.log('=== renderStockRMTable called ===');
     console.log('Data:', data);
@@ -1791,7 +1780,7 @@ function renderStockRMTable(data) {
     updateStockTotals(totalStockPack, totalStockContent);
 }
 
-// Update Stock Totals
+// Update Total Stock
 function updateStockTotals(totalPack, totalContent) {
     const totalPackElement = document.getElementById('totalStockPack');
     const totalContentElement = document.getElementById('totalStockContent');
@@ -1812,7 +1801,7 @@ function updateStockTotals(totalPack, totalContent) {
     }
 }
 
-// Toggle Stock RM Selection
+// Toggle Pilihan Stock RM
 function toggleStockRMSelection(lineUid) {
     if (!lineUid) return;
     
@@ -1826,7 +1815,7 @@ function toggleStockRMSelection(lineUid) {
     renderStockRMTable(stockRMData);
 }
 
-// Select All Stock RM
+// Pilih Semua Stock RM
 function selectAllStockRM() {
     if (selectedStockRMItems.size === stockRMData.length) {
         // Unselect all
@@ -1845,7 +1834,7 @@ function selectAllStockRM() {
     renderStockRMTable(stockRMData);
 }
 
-// Update Selected Count
+// Update Jumlah Item Terpilih
 function updateStockRMSelectedCount() {
     const countElement = document.getElementById('stockRMSelectedCount');
     if (countElement) {
@@ -1861,7 +1850,7 @@ async function filterStockRM() {
     await loadStockRMData(search);
 }
 
-// Clear Stock RM Search
+// Bersihkan Pencarian Stock RM
 function clearStockRMSearch() {
     const searchInput = document.getElementById('stockRMSearch');
     if (searchInput) {
@@ -1874,7 +1863,7 @@ function clearStockRMSearch() {
     loadStockRMData();
 }
 
-// Add Selected Stock RM to Detail Items
+// Tambahkan Stock RM Terpilih ke Detail Items
 function addSelectedStockRM() {
     if (selectedStockRMItems.size === 0) {
         showCustomAlert('Please select at least one item', 'warning');
@@ -1902,7 +1891,7 @@ function addSelectedStockRM() {
     closeStockRMLookup();
 }
 
-// Sort Stock RM Table
+// Urutkan Tabel Stock RM
 let stockRMSortDirection = {};
 function sortStockRMTable(columnIndex) {
     if (!stockRMSortDirection[columnIndex]) {
@@ -1937,7 +1926,7 @@ function sortStockRMTable(columnIndex) {
     renderStockRMTable(stockRMData);
 }
 
-// Add Stock RM functions to global scope
+// Tambahkan fungsi Stock RM ke global scope
 window.openStockRMLookup = openStockRMLookup;
 window.closeStockRMLookup = closeStockRMLookup;
 window.filterStockRM = filterStockRM;
@@ -1949,17 +1938,12 @@ window.sortStockRMTable = sortStockRMTable;
 window.exportStockRMToExcel = exportStockRMToExcel;
 window.showAttachmentInfo = showAttachmentInfo;
 
-// Export Stock RM to Excel
+// Export Stock RM ke Excel
 function exportStockRMToExcel() {
     showCustomAlert('Export to Excel feature will be implemented soon', 'info');
 }
 
-// Show Attachment Info
+// Tampilkan Info Attachment
 function showAttachmentInfo() {
     showCustomAlert('Attachment Show feature will be implemented soon', 'info');
 }
-
-// Debug: Log to confirm script is loaded
-console.log('Material Issued JS loaded successfully');
-console.log('toggleDocTypeDropdown available:', typeof window.toggleDocTypeDropdown);
-console.log('openStockRMLookup available:', typeof window.openStockRMLookup);
