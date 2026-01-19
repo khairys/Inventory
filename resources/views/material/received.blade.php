@@ -19,6 +19,104 @@
     <!-- CSS Lokal -->
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
+    
+    <style>
+        /* Document Type Dropdown Styles */
+        .doc-type-dropdown {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1), 0 0 1px rgba(0, 0, 0, 0.1);
+            animation: dropdownSlideDown 0.15s ease-out;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .doc-type-dropdown::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .doc-type-dropdown::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        .doc-type-dropdown::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        .doc-type-dropdown::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        @keyframes dropdownSlideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .doc-type-item {
+            padding: 10px 14px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            border-left: 3px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: white;
+        }
+
+        .doc-type-item:hover {
+            background-color: #eff6ff;
+            border-left-color: #3b82f6;
+        }
+
+        .doc-type-item:active {
+            background-color: #dbeafe;
+            transform: scale(0.98);
+        }
+
+        .doc-type-icon {
+            width: 36px;
+            height: 36px;
+            min-width: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
+        }
+
+        .doc-type-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .doc-type-title {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 3px;
+            line-height: 1.2;
+            display: block;
+        }
+
+        .doc-type-code {
+            font-size: 10.5px;
+            color: #6b7280;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
+
+        .doc-type-divider {
+            height: 1px;
+            background-color: #e5e7eb;
+            margin: 0;
+        }
+    </style>
 </head>
 <body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
 
@@ -54,7 +152,7 @@
             <div class="flex flex-col gap-2 flex-1" style="min-height: 0;">
                 
                 <!-- Bagian Filter & Pencarian -->
-                <section class="bg-white rounded-xl border border-gray-200 shadow-md flex-shrink-0">
+                <section id="filter-section" class="bg-white rounded-xl border border-gray-200 shadow-md flex-shrink-0">
                     <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between">
                         <h4 class="text-sm font-semibold text-gray-800">Filter & Search</h4>
                         <span class="text-xs text-gray-600">Period: <strong class="text-blue-600" id="activePeriodDisplay">{{ $periode ?? date('Ym') }}</strong></span>
@@ -113,11 +211,16 @@
                                     </button>
                                 </div>
                                 
-                                <!-- New (Full Width) -->
-                                @if(can_perform_action(7, 'ADD'))
-                                <button type="button" id="btnNew" class="w-full px-3 py-2 bg-blue-600 text-white rounded-lg border border-blue-600 hover:bg-blue-700 hover:border-blue-700 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1">
+<!-- New (Full Width) with Dropdown -->
+                            @if(can_perform_action(7, 'ADD'))
+                            <div class="relative w-full" id="newButtonWrapper" style="z-index: 50;">
+                                <button type="button" class="w-full px-3 py-2 bg-blue-600 text-white rounded-lg border border-blue-600 hover:bg-blue-700 hover:border-blue-700 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1" onclick="window.toggleReceivedDocTypeDropdown(event)">
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> New
                                 </button>
+                                <div id="docTypeDropdown" class="doc-type-dropdown hidden absolute left-0 right-0 mt-2 bg-white border border-gray-200 shadow-lg" style="max-height: 380px; overflow-y: auto; z-index: 9999;">
+                                    <!-- Dropdown content will be populated by JavaScript -->
+                                </div>
+                            </div>
                                 @else
                                 <button type="button" class="w-full px-3 py-2 bg-gray-100 border border-gray-300 text-gray-400 rounded-lg cursor-not-allowed text-xs font-medium flex items-center justify-center gap-1" disabled>
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg> New (No Permission)
@@ -171,11 +274,17 @@
                                     Period
                                 </button>
                                 
-                                @if(can_perform_action(7, 'ADD'))
-                                <button type="button" id="btnNew" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg border border-blue-600 hover:bg-blue-700 hover:border-blue-700 text-xs font-medium transition-all duration-300 flex items-center gap-1">
+<!-- New Button with Dropdown -->
+                            @if(can_perform_action(7, 'ADD'))
+                            <div class="relative" id="newButtonWrapperDesktop" style="z-index: 50;">
+                                <button type="button" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg border border-blue-600 hover:bg-blue-700 hover:border-blue-700 text-xs font-medium transition-all duration-300 flex items-center gap-1" onclick="window.toggleReceivedDocTypeDropdown(event)">
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                                     New
                                 </button>
+                                <div id="docTypeDropdownDesktop" class="doc-type-dropdown hidden absolute left-0 mt-2 bg-white border border-gray-200 shadow-lg" style="min-width: 400px; max-height: 450px; overflow-y: auto; z-index: 9999;">
+                                    <!-- Dropdown content will be populated by JavaScript -->
+                                </div>
+                            </div>
                                 @else
                                 <button type="button" class="px-3 py-1.5 bg-gray-100 border border-gray-300 text-gray-400 rounded-lg cursor-not-allowed text-xs font-medium flex items-center gap-1" disabled>
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
@@ -222,6 +331,8 @@
                     </div>
                 </section>
 
+                <!-- List View Wrapper -->
+                <div id="view-list" class="flex flex-col gap-2 flex-1" style="min-height: 0;">
                 <!-- Bagian Tabel Data -->
                 <section class="bg-white rounded-xl border border-gray-200 shadow-md flex-1 content-section-scrollable">
                     <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between flex-shrink-0">
@@ -311,100 +422,127 @@
                         </table>
                     </div>
                 </section>
+                </div>
+                <!-- End List View Wrapper -->
 
                 <!-- Form Edit -->
                 <section id="view-detail" class="bg-white rounded-2xl border border-gray-200 shadow-lg flex-1 flex flex-col overflow-hidden" style="display: none;">
                     <!-- Toolbar -->
-                    <div class="border-b border-gray-200 p-3 sm:p-4 bg-gray-50 flex-shrink-0">
-                        <div class="flex flex-wrap gap-2">
-                            <button class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 text-sm font-medium transition-colors flex items-center gap-1" onclick="handleBack()">
+                    <div class="border-b border-gray-200 p-2.5 sm:p-3 bg-gray-50 flex-shrink-0">
+                        <div class="flex flex-wrap gap-1.5">
+                            <button class="px-3 py-1.5 bg-gray-600 text-white rounded-lg hover:bg-gray-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="handleBack()">
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg> <span>Back</span>
                             </button>
-                            <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors flex items-center gap-1" onclick="handleSave()">
+                            <button class="px-3 py-1.5 bg-blue-600 text-white rounded-lg border border-blue-600 hover:bg-blue-700 hover:border-blue-700 text-xs font-medium transition-all duration-300 flex items-center gap-1" onclick="handleSave()">
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg> <span>Save</span>
                             </button>
-                            <button class="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-sm font-medium text-gray-700 transition-colors flex items-center gap-1" onclick="handleCancel()">
+                            <button class="px-3 py-1.5 bg-red-50 border border-red-300 text-red-600 rounded-lg hover:bg-red-100 hover:text-red-700 hover:border-red-400 text-xs font-medium transition-all duration-300 flex items-center gap-1" onclick="handleCancel()">
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> <span>Cancel</span>
                             </button>
+                            
+                            @if(can_perform_action(7, 'EXPORT'))
+                            <a id="btnExcelDetail" href="{{ route('material.received.export', ['search' => $search ?? '', 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" 
+                               class="px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg hover:bg-emerald-100 hover:border-emerald-300 text-xs font-medium transition-all duration-300 flex items-center gap-1">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> <span>To Excel</span>
+                            </a>
+                            @else
+                            <button class="px-3 py-1.5 bg-gray-100 border border-gray-300 text-gray-400 rounded-lg cursor-not-allowed text-xs font-medium flex items-center gap-1" disabled>
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg> <span>Export</span>
+                            </button>
+                            @endif
                         </div>
                     </div>
 
                     <!-- Badge Status -->
-                    <div class="px-4 py-2 bg-gray-50 border-b border-gray-200 flex-shrink-0">
-                        <span id="statusBadge" class="inline-block px-3 py-1.5 bg-green-100 text-green-700 border border-green-300 rounded-lg text-sm font-semibold">Status: Draft</span>
+                    <div class="px-3 py-1.5 bg-gray-50 border-b border-gray-200 flex-shrink-0 flex items-center justify-between gap-2">
+                        <span id="statusBadge" class="inline-block px-2.5 py-1 bg-emerald-100 text-emerald-700 border border-emerald-300 rounded text-xs font-semibold">Status: Open Data</span>
+                        <div id="docTypeInfo" class="flex-shrink-0"></div>
                     </div>
 
-                    <!-- Form Content -->
-                    <div class="flex-1 overflow-y-auto p-4 sm:p-6">
-                        <!-- Form Fields -->
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+                    <!-- Konten Form -->
+                    <div class="flex-1 overflow-y-auto scrollbar-thin px-3 py-2.5">
+                        <!-- Field Form -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-4">
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Doc No:</label>
-                                <input type="text" id="docNoInput" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-700" disabled>
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Doc No: <span class="text-blue-600 text-[10px]">(Auto Generated)</span></label>
+                                <input type="text" id="docNoInput" class="w-full px-2 py-1.5 border border-gray-300 rounded bg-gray-100 text-gray-700 text-xs cursor-not-allowed" value="" disabled readonly>
                             </div>
 
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Doc Date:</label>
-                                <input type="date" id="docDateInput" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Doc Date:</label>
+                                <input type="date" id="docDateInput" class="w-full px-2 py-1.5 border border-gray-300 rounded bg-white text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500" value="">
                             </div>
 
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Ref Number:</label>
-                                <input type="text" id="refNumberInput" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter reference number">
-                            </div>
-
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">From Dept:</label>
-                                <select id="fromDeptSelect" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                                    <option value="">- Select Dept -</option>
+                                <label class="block text-xs font-medium text-gray-700 mb-1">From Dept:</label>
+                                <select id="fromDeptSelect" class="w-full px-2 py-1.5 border border-gray-300 rounded bg-white text-gray-700 text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                    <option value="">- Pilih Dept -</option>
                                 </select>
                             </div>
 
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">To Dept:</label>
-                                <select id="toDeptSelect" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                                    <option value="">- Select Dept -</option>
+                                <label class="block text-xs font-medium text-gray-700 mb-1">To Dept:</label>
+                                <select id="toDeptSelect" class="w-full px-2 py-1.5 border border-gray-300 rounded bg-white text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                    <option value="">- Pilih Dept -</option>
                                 </select>
                             </div>
 
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Supplier:</label>
-                                <div class="flex gap-2">
-                                    <input type="text" id="supplierInput" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" disabled>
-                                    <button id="btnSupplier" class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors" onclick="openSupplierLookup()"><svg class="w-3 h-3" fill="currentColor" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg></button>
+                            <div class="lg:col-span-2">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Ref No:</label>
+                                <div class="flex gap-1.5">
+                                    <input type="text" id="refNumberInput" class="flex-1 px-2 py-1.5 border border-gray-300 rounded bg-white text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter reference number">
+                                    <button type="button" class="px-2.5 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors text-xs" onclick="openRefLookup()">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                    </button>
                                 </div>
                             </div>
                         </div>
 
                         <!-- Items Table -->
-                        <div class="mb-6">
-                            <h4 class="text-sm font-semibold text-gray-700 mb-2">Detail Items</h4>
-                            <div class="overflow-x-auto border border-gray-200 rounded-lg">
-                                <table class="w-full text-xs sm:text-sm">
-                                    <thead class="bg-gray-100 border-b border-gray-200">
-                                        <tr>
-                                            <th class="px-2 sm:px-3 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">+</th>
-                                            <th class="px-2 sm:px-3 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">X</th>
-                                            <th class="px-2 sm:px-3 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Item Code</th>
-                                            <th class="px-2 sm:px-3 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Item Name</th>
-                                            <th class="px-2 sm:px-3 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden sm:table-cell">Brand</th>
-                                            <th class="px-2 sm:px-3 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Qty Received</th>
-                                            <th class="px-2 sm:px-3 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Unit</th>
-                                            <th class="px-2 sm:px-3 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Line Remark</th>
+                        <div class="mb-4">
+                            <h4 class="text-xs font-semibold text-gray-700 mb-2">Detail Items</h4>
+                            <div class="overflow-x-auto rounded-lg border border-gray-300 bg-white shadow-sm">
+                                <table class="w-full text-xs border-collapse">
+                                    <thead class="bg-gray-50">
+                                        <tr class="border-b border-gray-300">
+                                            <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-12">+</th>
+                                            <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-12">X</th>
+                                            <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-12">L</th>
+                                            <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[120px]">Job Order</th>
+                                            <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[120px]">Item Code</th>
+                                            <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[200px]">Item Name</th>
+                                            <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[100px]">Brand</th>
+                                            <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-24">Qty Received</th>
+                                            <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-20">Unit</th>
+                                            <th class="px-3 py-2.5 text-center font-semibold text-gray-700 whitespace-nowrap min-w-[150px]">Line Remark</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="itemTableBody" class="divide-y divide-gray-100">
+                                    <tbody id="itemTableBody" class="divide-y divide-gray-200">
                                         <!-- Items will be populated dynamically -->
                                     </tbody>
                                 </table>
                             </div>
                         </div>
 
-                        <!-- Remarks Section -->
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <!-- Bagian Catatan -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-sm font-semibold text-gray-700 mb-2">Remark:</label>
-                                <textarea id="remarkTextarea" placeholder="Add notes here..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none" rows="4"></textarea>
+                                <label class="block text-xs font-semibold text-gray-700 mb-1.5">Remark:</label>
+                                <textarea id="remarkTextarea" placeholder="Add notes here..." class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500 resize-none" rows="4" onkeydown="handleRemarkEnter(event)"></textarea>
+                                <div class="flex gap-1.5 mt-1.5">
+                                    <button type="button" class="px-3 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="addRemarkNote()">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> <span>Add Note</span>
+                                    </button>
+                                    <button type="button" class="px-3 py-1.5 bg-gray-300 text-gray-700 rounded hover:bg-gray-400 text-xs font-medium transition-colors flex items-center gap-1" onclick="clearRemarkTextarea()">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> <span>Clear</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 mb-1.5">Notes History:</label>
+                                <div id="notesItems" class="border border-gray-200 rounded p-2 bg-gray-50 min-h-[120px] max-h-[180px] overflow-y-auto scrollbar-thin">
+                                    <p class="text-gray-400 italic text-xs">No notes yet. Press Enter to add from Remark.</p>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -488,6 +626,122 @@
         </div>
     </div>
 
+    <!-- Item Lookup Modal (Ref No Lookup) -->
+    <div id="itemLookupModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col">
+            <!-- Header -->
+            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
+                <h3 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+                    </svg>
+                    <span id="itemLookupTitle">Find dan choice Item Goods for Document : Loading...</span>
+                </h3>
+            </div>
+            
+            
+            <!-- Search Bar -->
+            <div class="p-3 flex-1 overflow-hidden flex flex-col">
+                <div class="flex flex-wrap gap-1.5 mb-3 p-2 bg-gray-50 rounded-lg">
+                    <input 
+                        type="text" 
+                        id="itemLookupSearch" 
+                        placeholder="Enter text to search..." 
+                        class="flex-1 min-w-[180px] px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                        onkeypress="if(event.key === 'Enter') searchItemsLookup()">
+                    <button 
+                        class="px-3 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 text-xs font-medium transition-colors flex items-center gap-1"
+                        onclick="searchItemsLookup()">
+                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
+                        </svg>
+                        Find
+                    </button>
+                    <button 
+                        class="px-3 py-1.5 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 text-xs font-medium transition-colors flex items-center gap-1"
+                        onclick="clearItemLookupSearch()">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                        Clear
+                    </button>
+                    <button 
+                        class="px-3 py-1.5 bg-green-600 text-white rounded hover:bg-green-700 text-xs font-medium transition-colors flex items-center gap-1"
+                        onclick="choiceAllItems()">
+                        <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                        </svg>
+                        Choice All
+                    </button>
+                </div>
+            
+                <!-- Table Content -->
+                <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
+                    <table class="w-full text-xs">
+                        <thead class="bg-gray-100 sticky top-0 z-10">
+                            <tr>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Choice</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Code</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700">Item Name</th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemLookupBody" class="divide-y divide-gray-100">
+                            <tr>
+                                <td colspan="3" class="px-4 py-8 text-center text-gray-400">Loading items...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            
+                
+                <!-- Footer with counter and buttons -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t border-gray-200">
+                    <div class="flex items-center gap-2 px-2 py-1 bg-white border border-gray-300 rounded text-xs">
+                        <svg class="w-3 h-3 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                        </svg>
+                        <span class="text-gray-600">Selected:</span>
+                        <span id="itemLookupCounter" class="font-semibold text-blue-600">0</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button 
+                            class="px-3 py-1.5 bg-green-600 text-white rounded hover:bg-green-700 text-xs font-medium transition-colors flex items-center gap-1"
+                            onclick="confirmItemSelection()">
+                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                            </svg>
+                            OK
+                        </button>
+                        <button 
+                            class="px-3 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 text-xs font-medium transition-colors flex items-center gap-1"
+                            onclick="exportItemsToExcel()">
+                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                            </svg>
+                            To Excel
+                        </button>
+                        <button 
+                            class="px-3 py-1.5 bg-purple-600 text-white rounded hover:bg-purple-700 text-xs font-medium transition-colors flex items-center gap-1"
+                            onclick="showAttachments()">
+                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M8 4a3 3 0 00-3 3v4a5 5 0 0010 0V7a1 1 0 112 0v4a7 7 0 11-14 0V7a5 5 0 0110 0v4a3 3 0 11-6 0V7a1 1 0 012 0v4a1 1 0 102 0V7a3 3 0 00-3-3z" clip-rule="evenodd"/>
+                            </svg>
+                            Attachment Show
+                        </button>
+                        <button 
+                            class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors flex items-center gap-1"
+                            onclick="closeItemLookupModal()">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                            Close
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Confirmation Modal -->
     <div id="confirmModal" class="fixed inset-0 bg-black bg-opacity-50 z-[60] flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-xl shadow-2xl max-w-md w-full">
@@ -500,6 +754,27 @@
             <div class="px-3 py-2 bg-gray-50 rounded-b-xl flex justify-end gap-2 border-t border-gray-200">
                 <button class="px-4 py-1.5 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 text-xs font-medium transition-colors" onclick="closeConfirmModal()">Cancel</button>
                 <button class="px-4 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 text-xs font-medium transition-colors" id="confirmModalBtn" onclick="confirmModalAction()">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Alert Modal (Same as Material Issued) -->
+    <div id="customAlert" class="fixed inset-0 bg-black bg-opacity-50 z-[9999] flex items-center justify-center p-4" style="display: none;">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-3 sm:px-4 py-2 bg-gradient-to-r from-gray-600 to-gray-700 border-b border-gray-800">
+                <h3 id="alertTitle" class="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                    Alert
+                </h3>
+            </div>
+            <div class="p-4">
+                <p id="alertMessage" class="text-gray-700 text-sm leading-relaxed"></p>
+            </div>
+            <div class="px-3 py-2 bg-gray-50 border-t border-gray-200 flex justify-end gap-2">
+                <button id="alertBtnCancel" class="px-4 py-1.5 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 font-medium text-xs transition-colors" onclick="closeCustomAlert(false)" style="display: none;">Cancel</button>
+                <button id="alertBtnOk" class="px-4 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 font-semibold text-xs transition-colors" onclick="closeCustomAlert(true)">OK</button>
             </div>
         </div>
     </div>
@@ -651,6 +926,263 @@
     </style>
 
     <script>
+        // Document types akan diload dari server
+        let receivedDocumentTypes = [];
+        let currentDocType = null; // Track currently selected document type
+        let alertCallback = null; // For custom alert callback
+        let hasFormChanged = false; // Track if form has been modified
+        let originalFormData = {}; // Store original form data for comparison
+        
+        // Custom Alert Functions (Same as Material Issued)
+        function customAlert(message, title = 'Alert') {
+            return new Promise((resolve) => {
+                document.getElementById('alertTitle').innerHTML = `
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                    ${title}
+                `;
+                document.getElementById('alertMessage').innerHTML = message;
+                document.getElementById('alertBtnCancel').style.display = 'none';
+                document.getElementById('alertBtnOk').textContent = 'OK';
+                document.getElementById('customAlert').style.display = 'flex';
+                document.body.classList.add('modal-open');
+                alertCallback = () => {
+                    resolve(true);
+                };
+            });
+        }
+
+        function customConfirm(message, title = 'Confirmation') {
+            return new Promise((resolve) => {
+                document.getElementById('alertTitle').innerHTML = `
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    ${title}
+                `;
+                document.getElementById('alertMessage').innerHTML = message;
+                document.getElementById('alertBtnCancel').style.display = 'inline-block';
+                document.getElementById('alertBtnOk').textContent = 'Yes';
+                document.getElementById('customAlert').style.display = 'flex';
+                document.body.classList.add('modal-open');
+                alertCallback = (result) => {
+                    resolve(result);
+                };
+            });
+        }
+
+        function closeCustomAlert(result) {
+            document.getElementById('customAlert').style.display = 'none';
+            document.body.classList.remove('modal-open');
+            if (alertCallback) {
+                alertCallback(result);
+                alertCallback = null;
+            }
+        }
+        
+        // Load document series dari server saat page load
+        async function loadDocumentSeries() {
+            try {
+                const response = await fetch('/material/received/document-series');
+                const data = await response.json();
+                
+                if (data.success) {
+                    receivedDocumentTypes = data.series;
+                    console.log('Loaded document series:', receivedDocumentTypes);
+                } else {
+                    console.error('Failed to load document series:', data.message);
+                    // Fallback ke empty array jika gagal
+                    receivedDocumentTypes = [];
+                }
+            } catch (error) {
+                console.error('Error loading document series:', error);
+                receivedDocumentTypes = [];
+            }
+        }
+
+        // Toggle document type dropdown for received
+        function toggleReceivedDocTypeDropdown(event) {
+            // Prevent event propagation to avoid immediate close
+            if (event) {
+                event.stopPropagation();
+            }
+            
+            const dropdownMobile = document.getElementById('docTypeDropdown');
+            const dropdownDesktop = document.getElementById('docTypeDropdownDesktop');
+            
+            // Determine which dropdown to show based on screen size
+            const isMobile = window.innerWidth < 768;
+            const dropdown = isMobile ? dropdownMobile : dropdownDesktop;
+            
+            if (!dropdown) {
+                console.error('Dropdown element not found');
+                return;
+            }
+            
+            if (dropdown.classList.contains('hidden')) {
+                // Check if series loaded
+                if (receivedDocumentTypes.length === 0) {
+                    dropdown.innerHTML = `
+                        <div style="padding: 20px; text-align: center;">
+                            <div style="color: #6b7280; font-size: 12px; margin-bottom: 8px;">Loading document types...</div>
+                            <div class="animate-spin inline-block w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full"></div>
+                        </div>
+                    `;
+                    dropdown.classList.remove('hidden');
+                    
+                    // Reload series if not loaded
+                    loadDocumentSeries().then(() => {
+                        if (receivedDocumentTypes.length > 0) {
+                            toggleReceivedDocTypeDropdown(event);
+                        } else {
+                            dropdown.innerHTML = `
+                                <div style="padding: 20px; text-align: center;">
+                                    <div style="color: #ef4444; font-size: 12px;">No document types available</div>
+                                    <div style="color: #9ca3af; font-size: 11px; margin-top: 4px;">Please contact administrator</div>
+                                </div>
+                            `;
+                        }
+                    });
+                    return;
+                }
+                
+                // Populate dropdown content with header
+                const dropdownHTML = `
+                    <div style="padding: 10px 14px; background: linear-gradient(to right, #059669, #10b981); border-bottom: 1px solid #e5e7eb;">
+                        <div style="color: white; font-size: 11px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase;">Select Document Type</div>
+                        <div style="color: #d1fae5; font-size: 10px; margin-top: 2px;">Choose the type of material received document</div>
+                    </div>
+                    ${receivedDocumentTypes.map((docType, index) => `
+                        ${index > 0 ? '<div class="doc-type-divider"></div>' : ''}
+                        <div class="doc-type-item" onclick="window.selectReceivedDocumentType('${docType.id}')">
+                            <div class="doc-type-icon">
+                                <span style="font-size: 20px;">${docType.icon}</span>
+                            </div>
+                            <div class="doc-type-content">
+                                <div class="doc-type-title">${docType.name}</div>
+                                <div class="doc-type-code">Series: ${docType.series} | Code: ${docType.code}</div>
+                            </div>
+                        </div>
+                    `).join('')}
+                `;
+                
+                dropdown.innerHTML = dropdownHTML;
+                dropdown.classList.remove('hidden');
+                
+                // Close dropdown when clicking outside
+                setTimeout(() => {
+                    document.addEventListener('click', closeReceivedDropdownOnClickOutside);
+                }, 100);
+            } else {
+                dropdown.classList.add('hidden');
+                document.removeEventListener('click', closeReceivedDropdownOnClickOutside);
+            }
+        }
+
+        function closeReceivedDropdownOnClickOutside(event) {
+            const dropdownMobile = document.getElementById('docTypeDropdown');
+            const dropdownDesktop = document.getElementById('docTypeDropdownDesktop');
+            const wrapperMobile = document.getElementById('newButtonWrapper');
+            const wrapperDesktop = document.getElementById('newButtonWrapperDesktop');
+            
+            if (!wrapperMobile?.contains(event.target) && !wrapperDesktop?.contains(event.target)) {
+                dropdownMobile?.classList.add('hidden');
+                dropdownDesktop?.classList.add('hidden');
+                document.removeEventListener('click', closeReceivedDropdownOnClickOutside);
+            }
+        }
+
+        // Select document type and open form
+        async function selectReceivedDocumentType(docTypeId) {
+            // Close dropdown
+            const dropdownMobile = document.getElementById('docTypeDropdown');
+            const dropdownDesktop = document.getElementById('docTypeDropdownDesktop');
+            dropdownMobile?.classList.add('hidden');
+            dropdownDesktop?.classList.add('hidden');
+            document.removeEventListener('click', closeReceivedDropdownOnClickOutside);
+            
+            // Find selected document type
+            const selectedDocType = receivedDocumentTypes.find(dt => dt.id === docTypeId);
+            
+            if (!selectedDocType) {
+                alert('Document type not found!');
+                return;
+            }
+            
+            console.log('Selected received document type:', selectedDocType);
+            
+            // Store selected doc type for later use
+            window.selectedReceivedDocType = selectedDocType;
+            currentDocType = selectedDocType; // Also store in currentDocType for consistency
+            
+            // Open detail form with selected document type
+            openDetail(null, selectedDocType);
+        }
+
+        // Add remark note to history
+        function addRemarkNote() {
+            const textarea = document.getElementById('remarkTextarea');
+            const notesItems = document.getElementById('notesItems');
+            const noteText = textarea.value.trim();
+            
+            if (!noteText) {
+                alert('Please enter a note before adding.');
+                return;
+            }
+            
+            // Remove "no notes" message if it exists
+            if (notesItems.querySelector('.text-gray-400')) {
+                notesItems.innerHTML = '';
+            }
+            
+            // Create note element with timestamp
+            const timestamp = new Date().toLocaleString('id-ID', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            
+            const noteDiv = document.createElement('div');
+            noteDiv.className = 'mb-2 p-2 bg-white border border-gray-200 rounded text-xs';
+            noteDiv.innerHTML = `
+                <div class="flex justify-between items-start mb-1">
+                    <span class="font-semibold text-blue-700">${timestamp}</span>
+                    <button onclick="this.parentElement.parentElement.remove()" class="text-red-500 hover:text-red-700">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+                <div class="text-gray-700">${noteText}</div>
+            `;
+            
+            notesItems.appendChild(noteDiv);
+            
+            // Clear textarea
+            textarea.value = '';
+            textarea.focus();
+        }
+
+        // Clear remark textarea
+        function clearRemarkTextarea() {
+            const textarea = document.getElementById('remarkTextarea');
+            textarea.value = '';
+            textarea.focus();
+        }
+
+        // Handle Enter key in remark textarea
+        function handleRemarkEnter(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                addRemarkNote();
+            }
+        }
+
+        // Make functions globally available
+        window.toggleReceivedDocTypeDropdown = toggleReceivedDocTypeDropdown;
+        window.selectReceivedDocumentType = selectReceivedDocumentType;
+        
         const loadedDetails = new Set();
         let confirmModalCallback = null;
 
@@ -779,43 +1311,32 @@
                     
                     data.details.forEach((item, index) => {
                         const rowClass = index % 2 === 0 ? 'bg-white hover:bg-gray-50' : 'bg-gray-50 hover:bg-gray-100';
+                        const formattedDate = item.TRX_Date ? new Date(item.TRX_Date).toLocaleDateString('id-ID', {day: '2-digit', month: '2-digit', year: 'numeric'}) : '';
                         html += `<tr class="${rowClass} border-b border-gray-200 transition-colors" data-line-uid="${item.LINE_UID || ''}">`;
                         
-                        // TRX Date - Editable
-                        html += `<td class="px-2 py-1.5 text-center">`;
-                        html += `<input type="date" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs text-center" value="${item.TRX_Date ? item.TRX_Date.split('T')[0] : ''}" data-field="TRX_Date">`;
-                        html += `</td>`;
+                        // TRX Date - Read only
+                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${formattedDate}</td>`;
                         
-                        // Item Code - Read only (display)
+                        // Item Code - Read only
                         html += `<td class="px-2 py-1.5 text-center"><span class="font-medium text-gray-700">${item.ItemCode || ''}</span></td>`;
                         
                         // Item Name - Read only
                         html += `<td class="px-2 py-1.5 text-center text-gray-700">${item.ItemName || ''}</td>`;
                         
-                        // Brand - Editable
-                        html += `<td class="px-2 py-1.5 text-center">`;
-                        html += `<input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs text-center" value="${item.Brand || ''}" data-field="Brand">`;
-                        html += `</td>`;
+                        // Brand - Read only
+                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${item.Brand || ''}</td>`;
                         
-                        // Qty Total - Editable
-                        html += `<td class="px-2 py-1.5 text-center">`;
-                        html += `<input type="number" step="0.01" class="w-24 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs text-center font-semibold" value="${item.QtyTotal || 0}" data-field="QtyTotal">`;
-                        html += `</td>`;
+                        // Qty Total - Read only
+                        html += `<td class="px-2 py-1.5 text-center font-semibold text-gray-700">${parseFloat(item.QtyTotal || 0).toFixed(2)}</td>`;
                         
-                        // Unit - Editable
-                        html += `<td class="px-2 py-1.5 text-center">`;
-                        html += `<input type="text" class="w-20 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs text-center" value="${item.UnitContent || ''}" data-field="UnitContent">`;
-                        html += `</td>`;
+                        // Unit - Read only
+                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${item.UnitContent || ''}</td>`;
                         
-                        // Line Remark - Editable
-                        html += `<td class="px-2 py-1.5 text-center">`;
-                        html += `<input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs text-center" value="${item.LineRemark || ''}" data-field="LineRemark" placeholder="Add remark...">`;
-                        html += `</td>`;
+                        // Line Remark - Read only
+                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${item.LineRemark || ''}</td>`;
                         
-                        // Ref No - Editable
-                        html += `<td class="px-2 py-1.5 text-center">`;
-                        html += `<input type="text" class="w-full px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-gray-500 focus:border-gray-500 text-xs text-center" value="${item.RefNo || ''}" data-field="RefNo" placeholder="Ref number...">`;
-                        html += `</td>`;
+                        // Ref No - Read only
+                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${item.RefNo || ''}</td>`;
                         
                         html += '</tr>';
                     });
@@ -928,13 +1449,7 @@
                 });
             });
 
-            // Tombol New
-            const btnNew = document.getElementById('btnNew');
-            if (btnNew) {
-                btnNew.addEventListener('click', function() {
-                    openDetail(); // Open for new document
-                });
-            }
+            // Note: New button now uses dropdown - no direct event listener needed
 
             // Tombol Edit
             const btnEdit = document.getElementById('btnEdit');
@@ -974,6 +1489,9 @@
                     }
                 });
             }
+            
+            // Load document series saat page load
+            loadDocumentSeries();
         });
 
         // Edit Form Functions
@@ -981,12 +1499,15 @@
         let currentDocument = null;
         let currentItems = [];
         let isEditMode = false;
+        let selectedDocType = null;
 
         // Open detail view
-        async function openDetail(docNo = null) {
+        async function openDetail(docNo = null, docType = null) {
             isEditMode = docNo !== null;
+            selectedDocType = docType;
             
-            // Hide list view, show detail view
+            // Hide list view and filter, show detail view
+            document.getElementById('filter-section').style.display = 'none';
             document.getElementById('view-list').style.display = 'none';
             document.getElementById('view-detail').style.display = 'flex';
             
@@ -1013,12 +1534,48 @@
                 // New document mode
                 currentDocument = null;
                 currentItems = [];
-                await generateNewDocNo();
+                
+                // Generate DocNo based on selected document type
+                if (selectedDocType) {
+                    console.log('Generating DocNo for type:', selectedDocType);
+                    await generateNewDocNo(selectedDocType.code);
+                } else {
+                    await generateNewDocNo();
+                }
+                
                 populateForm();
             }
             
             // Load departments
             await loadDepartments();
+        }
+
+        // Capture form data for change tracking
+        function captureFormData() {
+            originalFormData = {
+                docNo: document.getElementById('docNoInput').value,
+                docDate: document.getElementById('docDateInput').value,
+                refNumber: document.getElementById('refNumberInput').value,
+                remark: document.getElementById('remarkTextarea').value,
+                items: JSON.stringify(currentItems)
+            };
+            hasFormChanged = false;
+        }
+
+        // Mark form as changed
+        function markFormChanged() {
+            hasFormChanged = true;
+        }
+
+        // Attach change listeners to form inputs
+        function attachFormChangeListeners() {
+            const inputs = ['docDateInput', 'refNumberInput', 'remarkTextarea'];
+            inputs.forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.addEventListener('input', markFormChanged);
+                }
+            });
         }
 
         // Populate form with data
@@ -1030,7 +1587,7 @@
                 document.getElementById('remarkTextarea').value = currentDocument.Remarks || '';
                 
                 // Update status badge
-                updateStatusBadge(currentDocument.DataStatus || 'Draft');
+                updateStatusBadge(currentDocument.DataStatus || 'Open Data');
                 
                 // Populate items table
                 populateItemsTable();
@@ -1039,9 +1596,29 @@
                 document.getElementById('docDateInput').value = new Date().toISOString().split('T')[0];
                 document.getElementById('refNumberInput').value = '';
                 document.getElementById('remarkTextarea').value = '';
-                updateStatusBadge('Draft');
+                updateStatusBadge('Open Data');
+                
+                // Show document type info if selected
+                if (selectedDocType) {
+                    const docTypeInfo = document.getElementById('docTypeInfo');
+                    docTypeInfo.innerHTML = `
+                        <span class="inline-flex items-center px-2.5 py-1 bg-gradient-to-r from-emerald-50 to-green-50 text-emerald-700 border border-emerald-300 rounded text-xs font-medium shadow-sm">
+                            <span style="font-size: 14px; margin-right: 4px;">${selectedDocType.icon}</span>
+                            <span class="font-semibold">${selectedDocType.name}</span>
+                            <span class="mx-1.5 text-emerald-400">•</span>
+                            <span class="text-[10px] opacity-75">Series: ${selectedDocType.series}</span>
+                        </span>
+                    `;
+                } else {
+                    document.getElementById('docTypeInfo').innerHTML = '';
+                }
+                
                 populateItemsTable();
             }
+
+            // Capture initial form data and attach listeners
+            captureFormData();
+            attachFormChangeListeners();
         }
 
         // Populate items table
@@ -1050,29 +1627,39 @@
             tbody.innerHTML = '';
             
             if (currentItems.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-400">No items. Click + to add items.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="10" class="px-4 py-8 text-center text-gray-400 text-xs">No items. Click + to add items.</td></tr>';
                 return;
             }
             
             currentItems.forEach((item, index) => {
                 const row = document.createElement('tr');
-                row.className = 'hover:bg-gray-50';
+                row.className = 'hover:bg-gray-50 border-b border-gray-200';
                 row.innerHTML = `
-                    <td class="px-2 sm:px-3 py-2">
-                        <button class="text-blue-600 hover:text-blue-800" onclick="addNewItem()">+</button>
+                    <td class="px-3 py-2.5 text-center border-r border-gray-200">
+                        <button class="text-blue-600 hover:text-blue-800 font-bold" onclick="addNewItem()">+</button>
                     </td>
-                    <td class="px-2 sm:px-3 py-2">
-                        <button class="text-red-600 hover:text-red-800" onclick="removeItem(${index})"><svg class="w-3 h-3 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+                    <td class="px-3 py-2.5 text-center border-r border-gray-200">
+                        <button class="text-red-600 hover:text-red-800" onclick="removeItem(${index})">
+                            <svg class="w-3 h-3 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
                     </td>
-                    <td class="px-2 sm:px-3 py-2 text-gray-700">${item.ItemCode || ''}</td>
-                    <td class="px-2 sm:px-3 py-2 text-gray-700">${item.ItemName || ''}</td>
-                    <td class="px-2 sm:px-3 py-2 text-gray-700 hidden sm:table-cell">${item.Brand || ''}</td>
-                    <td class="px-2 sm:px-3 py-2 text-right">
-                        <input type="number" class="w-20 px-2 py-1 border rounded text-right" value="${item.QtyTotal || 0}" onchange="updateItemQty(${index}, this.value)">
+                    <td class="px-3 py-2.5 text-center border-r border-gray-200">
+                        <button class="text-gray-600 hover:text-gray-800 font-mono text-xs" onclick="viewItemLog(${index})">L</button>
                     </td>
-                    <td class="px-2 sm:px-3 py-2 text-gray-700">${item.UnitContent || ''}</td>
-                    <td class="px-2 sm:px-3 py-2 hidden md:table-cell">
-                        <input type="text" class="w-full px-2 py-1 border rounded" value="${item.LineRemark || ''}" onchange="updateItemRemark(${index}, this.value)">
+                    <td class="px-3 py-2.5 border-r border-gray-200">
+                        <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded text-xs bg-white" value="${item.JobOrder || ''}" placeholder="Job Order" onchange="updateItemJobOrder(${index}, this.value)">
+                    </td>
+                    <td class="px-3 py-2.5 border-r border-gray-200">
+                        <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded text-xs bg-gray-50" value="${item.ItemCode || ''}" placeholder="Item Code" disabled>
+                    </td>
+                    <td class="px-3 py-2.5 text-gray-700 border-r border-gray-200 text-xs">${item.ItemName || ''}</td>
+                    <td class="px-3 py-2.5 text-gray-700 border-r border-gray-200 text-xs">${item.Brand || ''}</td>
+                    <td class="px-3 py-2.5 text-right border-r border-gray-200">
+                        <input type="number" class="w-20 px-2 py-1 border border-gray-300 rounded text-right text-xs" value="${item.QtyTotal || 0}" step="0.01" onchange="updateItemQty(${index}, this.value)">
+                    </td>
+                    <td class="px-3 py-2.5 text-gray-700 border-r border-gray-200 text-xs text-center">${item.UnitContent || ''}</td>
+                    <td class="px-3 py-2.5">
+                        <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded text-xs" value="${item.LineRemark || ''}" placeholder="Remark" onchange="updateItemRemark(${index}, this.value)">
                     </td>
                 `;
                 tbody.appendChild(row);
@@ -1082,12 +1669,14 @@
         // Update status badge
         function updateStatusBadge(status) {
             const badge = document.getElementById('statusBadge');
-            let className = 'inline-block px-3 py-1.5 border rounded-lg text-sm font-semibold';
+            let className = 'inline-block px-2.5 py-1 border rounded text-xs font-semibold';
             
-            if (status === 'Draft') {
-                className += ' bg-yellow-100 text-yellow-700 border-yellow-300';
-            } else if (status.includes('Verified')) {
+            if (status === 'Draft' || status === 'Open Data') {
+                className += ' bg-emerald-100 text-emerald-700 border-emerald-300';
+            } else if (status.includes('Verified') || status.includes('Approved')) {
                 className += ' bg-green-100 text-green-700 border-green-300';
+            } else if (status.includes('Closed')) {
+                className += ' bg-gray-100 text-gray-700 border-gray-300';
             } else {
                 className += ' bg-blue-100 text-blue-700 border-blue-300';
             }
@@ -1097,16 +1686,29 @@
         }
 
         // Generate new document number
-        async function generateNewDocNo() {
+        async function generateNewDocNo(docTypeCode = null) {
             try {
                 const date = document.getElementById('docDateInput').value || new Date().toISOString().split('T')[0];
-                const response = await fetch(`/material/received/generate-docno?date=${date}`);
+                
+                // Build URL with optional type parameter
+                let url = `/material/received/generate-docno?date=${date}`;
+                if (docTypeCode) {
+                    url += `&type=${docTypeCode}`;
+                }
+                
+                const response = await fetch(url);
                 const data = await response.json();
                 
                 if (data.success) {
                     document.getElementById('docNoInput').value = data.docNo;
+                    
+                    // Show document type info if available
+                    if (selectedDocType) {
+                        console.log('Document Type:', selectedDocType.name);
+                        console.log('Series:', selectedDocType.series);
+                    }
                 } else {
-                    alert('Failed to generate document number');
+                    alert('Failed to generate document number: ' + (data.message || 'Unknown error'));
                 }
             } catch (error) {
                 console.error('Error generating doc number:', error);
@@ -1146,28 +1748,43 @@
         }
 
         // Handle back button
-        function handleBack() {
-            if (confirm('Are you sure you want to go back? Unsaved changes will be lost.')) {
-                document.getElementById('view-detail').style.display = 'none';
-                document.getElementById('view-list').style.display = 'flex';
-                currentDocument = null;
-                currentItems = [];
+        async function handleBack() {
+            // Only show confirmation if form has been changed
+            if (hasFormChanged) {
+                const confirmed = await customConfirm('Are you sure you want to go back? Unsaved changes will be lost.', 'Confirm Back');
+                if (!confirmed) return;
             }
+            
+            document.getElementById('view-detail').style.display = 'none';
+            document.getElementById('filter-section').style.display = 'block';
+            document.getElementById('view-list').style.display = 'flex';
+            currentDocument = null;
+            currentItems = [];
+            hasFormChanged = false;
+            originalFormData = {};
         }
 
         // Handle save button
         async function handleSave() {
-            if (!confirm('Save changes to this document?')) return;
+            const confirmed = await customConfirm('Save changes to this document?', 'Confirm Save');
+            if (!confirmed) return;
             
             // TODO: Implement save logic
             alert('Save functionality will be implemented here');
+            
+            // Reset change tracking after successful save
+            captureFormData();
         }
 
         // Handle cancel button
-        function handleCancel() {
-            if (confirm('Cancel editing? Unsaved changes will be lost.')) {
-                handleBack();
+        async function handleCancel() {
+            // Only show confirmation if form has been changed
+            if (hasFormChanged) {
+                const confirmed = await customConfirm('Cancel editing? Unsaved changes will be lost.', 'Confirm Cancel');
+                if (!confirmed) return;
             }
+            
+            await handleBack();
         }
 
         // Add new item
@@ -1181,17 +1798,36 @@
             if (confirm('Remove this item?')) {
                 currentItems.splice(index, 1);
                 populateItemsTable();
+                markFormChanged(); // Track change
             }
         }
 
         // Update item quantity
         function updateItemQty(index, qty) {
             currentItems[index].QtyTotal = parseFloat(qty) || 0;
+            markFormChanged(); // Track change
         }
 
         // Update item remark
         function updateItemRemark(index, remark) {
             currentItems[index].LineRemark = remark;
+            markFormChanged(); // Track change
+        }
+
+        // Update item job order
+        function updateItemJobOrder(index, jobOrder) {
+            if (!currentItems[index]) return;
+            currentItems[index].JobOrder = jobOrder;
+            markFormChanged(); // Track change
+        }
+
+        // View item log
+        function viewItemLog(index) {
+            const item = currentItems[index];
+            if (!item) return;
+            
+            alert(`Item Log for: ${item.ItemName}\n\nThis feature will show item transaction history.\n(Under development)`);
+            // TODO: Implement item log modal
         }
 
         // Search items
@@ -1240,6 +1876,7 @@
             });
             closeItemModal();
             populateItemsTable();
+            markFormChanged(); // Track change
         }
 
         // Close item modal
@@ -1251,6 +1888,173 @@
         function openSupplierLookup() {
             document.getElementById('supplierModal').style.display = 'flex';
             searchSuppliers();
+        }
+
+        // Open reference number lookup (for future implementation)
+        // Item Lookup Modal Functions (Ref No)
+        let selectedItems = [];
+        
+        async function openRefLookup() {
+            // Update modal title with current document type
+            let docTypeName = 'Material Received';
+            if (currentDocType && currentDocType.name) {
+                docTypeName = currentDocType.name;
+            } else if (window.selectedReceivedDocType && window.selectedReceivedDocType.name) {
+                docTypeName = window.selectedReceivedDocType.name;
+            }
+            document.getElementById('itemLookupTitle').textContent = `Find dan choice Item Goods for Document : ${docTypeName}`;
+            
+            // Clear previous selections
+            selectedItems = [];
+            
+            // Show modal
+            document.getElementById('itemLookupModal').style.display = 'flex';
+            
+            // Focus search input
+            setTimeout(() => {
+                document.getElementById('itemLookupSearch').focus();
+            }, 100);
+            
+            // Load items
+            await searchItemsLookup();
+        }
+        
+        async function searchItemsLookup() {
+            const searchText = document.getElementById('itemLookupSearch').value.trim();
+            const tbody = document.getElementById('itemLookupBody');
+            
+            tbody.innerHTML = '<tr><td colspan="3" class="px-4 py-8 text-center"><div class="flex flex-col items-center gap-3"><svg class="w-8 h-8 text-gray-300 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg><span class="text-gray-400 text-sm">Loading items...</span></div></td></tr>';
+            
+            try {
+                // Use empty string or '%' to get all items if no search keyword
+                const searchParam = searchText || '%';
+                console.log('Searching items with keyword:', searchParam);
+                
+                const response = await fetch(`/material/received/search-items?search=${encodeURIComponent(searchParam)}`);
+                const data = await response.json();
+                
+                console.log('API Response:', data);
+                
+                if (data.success && data.items && data.items.length > 0) {
+                    tbody.innerHTML = '';
+                    data.items.forEach((item, index) => {
+                        const row = document.createElement('tr');
+                        row.className = 'hover:bg-blue-50 transition-colors cursor-pointer';
+                        row.innerHTML = `
+                            <td class="px-2 py-2 text-center">
+                                <input type="checkbox" 
+                                    class="w-3.5 h-3.5 text-blue-600 border-gray-300 rounded focus:ring-blue-500 cursor-pointer"
+                                    onchange="toggleItemSelection('${item.ItemCode || ''}', '${(item.ItemName || '').replace(/'/g, "\\'")}', this.checked)"
+                                    id="item_${index}">
+                            </td>
+                            <td class="px-2 py-2 text-gray-700">${item.ItemCode || ''}</td>
+                            <td class="px-2 py-2 text-gray-600">${item.ItemName || ''}</td>
+                        `;
+                        tbody.appendChild(row);
+                    });
+                    
+                    updateItemCounter();
+                } else {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="3" class="px-4 py-12 text-center">
+                                <div class="flex flex-col items-center gap-3">
+                                    <svg class="w-16 h-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+                                    </svg>
+                                    <div class="text-center">
+                                        <p class="text-gray-500 font-medium mb-1">No items found</p>
+                                        <p class="text-gray-400 text-sm">Try searching with different keywords or use '%' to show all items</p>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error searching items:', error);
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="px-4 py-12 text-center">
+                            <div class="flex flex-col items-center gap-3">
+                                <svg class="w-16 h-16 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <div class="text-center">
+                                    <p class="text-red-500 font-medium mb-1">Error loading items</p>
+                                    <p class="text-gray-400 text-sm">${error.message || 'Please try again'}</p>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+        
+        function clearItemLookupSearch() {
+            document.getElementById('itemLookupSearch').value = '';
+            searchItemsLookup();
+        }
+        
+        function toggleItemSelection(itemCode, itemName, isChecked) {
+            if (isChecked) {
+                // Add to selected items if not already present
+                if (!selectedItems.find(item => item.code === itemCode)) {
+                    selectedItems.push({ code: itemCode, name: itemName });
+                }
+            } else {
+                // Remove from selected items
+                selectedItems = selectedItems.filter(item => item.code !== itemCode);
+            }
+            updateItemCounter();
+        }
+        
+        function choiceAllItems() {
+            const checkboxes = document.querySelectorAll('#itemLookupBody input[type="checkbox"]');
+            const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+            
+            checkboxes.forEach(cb => {
+                cb.checked = !allChecked;
+                cb.dispatchEvent(new Event('change'));
+            });
+        }
+        
+        function updateItemCounter() {
+            const counter = document.getElementById('itemLookupCounter');
+            counter.textContent = selectedItems.length;
+        }
+        
+        function confirmItemSelection() {
+            if (selectedItems.length === 0) {
+                alert('Please select at least one item');
+                return;
+            }
+            
+            // Set reference number to first selected item code
+            // Or combine multiple item codes
+            const refNo = selectedItems.map(item => item.code).join(', ');
+            document.getElementById('refNumberInput').value = refNo;
+            
+            // Optionally add selected items to the table
+            // addItemsToTable(selectedItems);
+            
+            closeItemLookupModal();
+            markFormChanged(); // Track change
+        }
+        
+        function closeItemLookupModal() {
+            document.getElementById('itemLookupModal').style.display = 'none';
+            selectedItems = [];
+        }
+        
+        function exportItemsToExcel() {
+            // TODO: Implement Excel export
+            alert('Excel export feature - Coming soon');
+        }
+        
+        function showAttachments() {
+            // TODO: Implement attachment viewer
+            alert('Attachment viewer - Coming soon');
         }
 
         // Search suppliers

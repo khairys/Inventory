@@ -23,10 +23,12 @@ Route::middleware(['user.session'])->group(function () {
             Route::get('/export', [IssuedController::class, 'export'])->name('export');
             Route::get('/export-detail/{docNo}', [IssuedController::class, 'exportDetail'])->name('export-detail');
             Route::get('/departments', [IssuedController::class, 'getDepartments'])->name('departments');
+            Route::get('/document-series', [IssuedController::class, 'getDocumentSeries'])->name('document-series');
             Route::get('/shipto', [IssuedController::class, 'getShipTo'])->name('shipto');
             Route::get('/vehicles', [IssuedController::class, 'getVehicles'])->name('vehicles');
             Route::get('/drivers', [IssuedController::class, 'getDrivers'])->name('drivers');
             Route::get('/search-stock', [IssuedController::class, 'searchStock'])->name('search-stock');
+            Route::get('/stock-rm', [IssuedController::class, 'getStockRM'])->name('stock-rm');
             Route::post('/generate-docno', [IssuedController::class, 'generateDocNo'])->name('generate-docno');
             Route::get('/detail-items/{trxUid}', [IssuedController::class, 'getDetailItems'])->name('detail-items');
             Route::get('/{docNo}', [IssuedController::class, 'show'])->name('show');
@@ -43,6 +45,7 @@ Route::middleware(['user.session'])->group(function () {
             Route::post('/update-details', [ReceivedController::class, 'updateDetails'])->name('update-details');
             Route::get('/export', [ReceivedController::class, 'export'])->name('export');
             Route::get('/departments', [ReceivedController::class, 'getDepartments'])->name('departments');
+            Route::get('/document-series', [ReceivedController::class, 'getDocumentSeries'])->name('document-series');
             Route::get('/search-items', [ReceivedController::class, 'searchItems'])->name('search-items');
             Route::get('/generate-docno', [ReceivedController::class, 'generateDocNo'])->name('generate-docno');
             Route::get('/suppliers', [ReceivedController::class, 'getSuppliers'])->name('suppliers');
