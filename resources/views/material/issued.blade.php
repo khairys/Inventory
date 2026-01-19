@@ -134,7 +134,7 @@
                             </div>
                             
                             <!-- New (Full Width) with Dropdown -->
-                            @if(can_perform_action(8, 'ADD'))
+                            @if(can_perform_action(84, 'ADD'))
                             <div class="relative w-full" id="newButtonWrapper" style="z-index: 50;">
                                 <button class="w-full px-3 py-2 bg-blue-600 text-white rounded-lg border border-blue-600 hover:bg-blue-700 hover:border-blue-700 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1" onclick="window.toggleDocTypeDropdown(event)">
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> New
@@ -170,7 +170,7 @@
                             </button>
                             
                             <!-- New Button with Dropdown -->
-                            @if(can_perform_action(8, 'ADD'))
+                            @if(can_perform_action(84, 'ADD'))
                             <div class="relative" id="newButtonWrapperDesktop" style="z-index: 50;">
                                 <button class="px-3 py-1.5 bg-blue-600 text-white rounded-lg border border-blue-600 hover:bg-blue-700 hover:border-blue-700 text-xs font-medium transition-all duration-300 flex items-center gap-1" onclick="window.toggleDocTypeDropdown(event)">
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> New
@@ -185,7 +185,7 @@
                             </button>
                             @endif
                             
-                            @if(can_perform_action(8, 'EDIT'))
+                            @if(can_perform_action(84, 'EDIT'))
                             <button class="px-3 py-1.5 bg-gray-100 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-200 hover:border-gray-400 text-xs font-medium transition-all duration-300 flex items-center gap-1" disabled>
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg> Edit
                             </button>

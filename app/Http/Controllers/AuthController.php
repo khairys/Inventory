@@ -8,11 +8,25 @@ use Illuminate\Support\Facades\Session;
 
 /**
  * Controller untuk autentikasi user (Login & Logout)
- * Menggunakan SP: SP_ZLoginAuthUserWeb
+ * 
+ * MIGRASI KE DB STORED PROCEDURES (Jan 19, 2026):
+ * ================================================
+ * 1. Login: SP_ZLoginAuthUserWeb
+ *    - Verify username & password
+ *    - Return user info (UserId, Name, Dept, etc)
+ * 
+ * 2. Role Access (Sidebar): SP_ZUserAuth
+ *    - Module-level authorization
+ *    - Return modules user dapat akses untuk sidebar
+ *    - SuperUser (UserId=1): All active modules
+ *    - Regular User: Modules WHERE EXISTS in V_ZPRIV_MainActionUser
+ * 
+ * 3. Document Series Access: SP_ZOpenDocSeries
+ *    - Return document series per module
+ *    - Parameters: @UserId, @ModuleId
  * 
  * Note: Password di-input dalam bentuk PLAIN TEXT oleh user
  * SP akan otomatis mengenkripsi password dengan dbo.EnkriptWeb()
- * kemudian membandingkan dengan password encrypted di database
  */
 class AuthController extends Controller
 {
@@ -73,11 +87,8 @@ class AuthController extends Controller
                         'WebDashboard' => $user->WebDashboard ?? '',
                     ]);
 
-                    // SP_ZUserAuthGive: Get module & action authorization
-                    $this->loadUserAuthorization($user->UserId, $username);
-
-                    // SP_ZUserAuthDOC: Get document series authorization  
-                    $this->loadDocumentAuthorization($user->UserId, $username);
+                    // SP_ZUserAuth: Load sidebar modules (DB native SP)
+                    $this->loadUserModules($user->UserId);
 
                     if ($request->filled('remember')) {
                         Session::put('remember_user', true);
@@ -115,8 +126,6 @@ class AuthController extends Controller
     {
         Session::forget('user');
         Session::forget('user_modules');
-        Session::forget('user_actions');
-        Session::forget('user_documents');
         Session::forget('remember_user');
         Session::flush();
         
@@ -126,143 +135,54 @@ class AuthController extends Controller
     /**
      * Load user module & action authorization
      * 
-     * CRITICAL FIX (15 Jan 2026):
-     * - SP_ZUserAuthGive is BUGGY - returns ALL permissions for ALL users!
-     * - Changed to query V_ZPRIV_MainActionUser VIEW directly with UserId filter
-     * - Compute Choice from ActiveUntil (>= NOW = 1, < NOW = 0)
+     * CRITICAL FIX (15s menggunakan SP_ZUserAuth (DB Native SP)
      * 
-     * ALTERNATIVE SOLUTION (if you must use SP):
-     * You can fix SP_ZUserAuthGive by adding proper WHERE clause in the stored procedure:
+     * MIGRASI KE DB STORED PROCEDURE (Jan 19, 2026):
+     * ==============================================
+     * Gunakan SP_ZUserAuth untuk load sidebar modules
      * 
-     * ALTER PROCEDURE SP_ZUserAuthGive
-     *     @nUserId INT,
-     *     @nTypeGrid INT,
-     *     @cUsername VARCHAR(50)
-     * AS
-     * BEGIN
-     *     IF @nTypeGrid = 2 -- Actions
-     *     BEGIN
-     *         SELECT ... 
-     *         FROM ZPRIV_MainActionUser z
-     *         WHERE z.UserId = @nUserId  -- ADD THIS LINE!
-     *         ...
-     *     END
-     * END
+     * Logic:
+     * - SuperUser (UserId=1): Return ALL active modules
+     * - Regular User: Return modules WHERE EXISTS in V_ZPRIV_MainActionUser
      * 
-     * Then you can use: DB::select("EXEC SP_ZUserAuthGive ?, ?, ?", [$userId, 2, $username])
+     * Return fields:
+     * - Id, ParentId, ModIcon, ModInitial, ModTitle
+     * - ObjectExection, WebExecution, ModSequence, UserId
      * 
      * @param int $userId
-     * @param string $username
      * @return void
      */
-    private function loadUserAuthorization($userId, $username)
+    private function loadUserModules($userId)
     {
         try {
-            //  SP_ZUserAuthGive returns ALL permissions for ALL users
-            // Query V_ZPRIV_MainActionUser directly with UserId filter
-            
-            $actions = DB::select("
-                SELECT 
-                    ModuleId,
-                    ActionIndex,
-                    IdAction,
-                    ActionInitial,
-                    ActionDescription,
-                    ActionLineUID,
-                    ActiveUntil,
-                    UserId
-                FROM V_ZPRIV_MainActionUser
-                WHERE UserId = ?
-                ORDER BY ModuleId, ActionIndex
-            ", [$userId]);
+            // ✅ NATIVE DB SP: SP_ZUserAuth
+            $modules = DB::select("EXEC SP_ZUserAuth ?", [$userId]);
 
-            // Compute Choice from ActiveUntil
-            // Choice = 1 if ActiveUntil >= NOW, else 0
-            $authorizedActions = [];
-            foreach ($actions as $action) {
-                $moduleId = $action->ModuleId;
-                
-                // Compute Choice
-                $activeUntil = strtotime($action->ActiveUntil);
-                $choice = ($activeUntil >= time()) ? 1 : 0;
-                
-                if (!isset($authorizedActions[$moduleId])) {
-                    $authorizedActions[$moduleId] = [];
-                }
-                
-                $authorizedActions[$moduleId][] = [
-                    'ActionIndex' => $action->ActionIndex,
-                    'IdAction' => $action->IdAction,
-                    'ActionInitial' => $action->ActionInitial,
-                    'ActionDescription' => $action->ActionDescription,
-                    'ActionLineUID' => $action->ActionLineUID ?? null,
-                    'Choice' => $choice,                                // Computed from ActiveUntil
-                    'ActiveUntil' => $action->ActiveUntil,
+            // Format untuk session storage
+            $userModules = [];
+            foreach ($modules as $mod) {
+                $userModules[$mod->Id] = [
+                    'Id' => $mod->Id,
+                    'ParentId' => $mod->ParentId,
+                    'ModIcon' => $mod->ModIcon ?? '',
+                    'ModInitial' => $mod->ModInitial,
+                    'ModTitle' => $mod->ModTitle,
+                    'ObjectExection' => $mod->ObjectExection ?? '',
+                    'WebExecution' => $mod->WebExecution ?? '',
+                    'ModSequence' => $mod->ModSequence ?? 0,
+                    'UserId' => $userId,
                 ];
             }
 
-            // Store actions to session
-            Session::put('user_actions', $authorizedActions);
-            
-            // Note: user_modules not needed for Material pages
-            // Material pages use ACTION permissions only
-            Session::put('user_modules', []);
-
-        } catch (\Exception $e) {
-            \Log::error("loadUserAuthorization failed for userId={$userId}: " . $e->getMessage());
-            // Jika error, set default kosong
-            Session::put('user_modules', []);
-            Session::put('user_actions', []);
-        }
-    }
-
-    /**
-     * Load document series authorization menggunakan SP_ZUserAuthDOC
-     * 
-     * @param int $userId
-     * @param string $username
-     * @return void
-     */
-    private function loadDocumentAuthorization($userId, $username)
-    {
-        try {
-            // Grid Type 2: Get document series yang boleh diakses user (type 2 = specific user)
-            $documents = DB::select("EXEC SP_ZUserAuthDOC ?, ?, ?", [$userId, 2, $username]);
-
-            // ✅ FIX: Format documents dengan validasi LENGKAP
-            // User harus punya: Recorded=1 AND Active=1
-            $authorizedDocuments = [];
-            foreach ($documents as $doc) {
-                // ✅ CRITICAL: Check Recorded=1 (user ada di ZPRIV_DocSetting)
-                //              AND Active=1 (series aktif untuk user)
-                if ($doc->Recorded == 1 && $doc->Active == 1) {
-                    $moduleId = $doc->ModuleId;
-                    if (!isset($authorizedDocuments[$moduleId])) {
-                        $authorizedDocuments[$moduleId] = [];
-                    }
-                    $authorizedDocuments[$moduleId][] = [
-                        'DocSeries' => $doc->DocSeries,
-                        'ProcessModule' => $doc->ProcessModule,
-                        'DocDesc' => $doc->DocDesc,
-                        'DocLayoutFile' => $doc->DocLayoutFile ?? '',       // For printing
-                        'DocPrefix' => $doc->DocPrefix,
-                        'DocMidFix' => $doc->DocMidFix,
-                        'DocSuffix' => $doc->DocSuffix,
-                        'DocNumRegFrom' => $doc->DocNumRegFrom ?? 1,        // Numbering range
-                        'DocNumRegUntil' => $doc->DocNumRegUntil ?? 9999,   // Numbering range
-                        'ValidUntil' => $doc->ValidUntil,
-                        'Recorded' => $doc->Recorded,                       // For validation
-                        'Active' => $doc->Active,                           // For validation
-                    ];
-                }
-            }
-
             // Store ke session
-            Session::put('user_documents', $authorizedDocuments);
+            Session::put('user_modules', $userModules);
+            
+            \Log::info("SP_ZUserAuth loaded for userId={$userId}: " . count($userModules) . " modules");
 
         } catch (\Exception $e) {
+            \Log::error("loadUserModules failed for userId={$userId}: " . $e->getMessage());
             // Jika error, set default kosong
-            Session::put('user_documents', []);
+            Session::put('user_modules', []);
         }
     }
 }
