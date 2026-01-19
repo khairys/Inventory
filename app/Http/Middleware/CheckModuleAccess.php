@@ -9,8 +9,15 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Middleware untuk check module access authorization
- * BLOCK PAGE ACCESS seperti aplikasi desktop - icon berwarna/tidak berwarna
- * Menggunakan data dari SP_ZUserAuthGive yang sudah di-load saat login
+ * 
+ * MIGRASI KE DB STORED PROCEDURES (Jan 19, 2026):
+ * ===============================================
+ * Menggunakan data dari SP_ZUserAuth yang loaded saat login
+ * 
+ * Logic:
+ * - Check if module exists in user_modules session
+ * - SP_ZUserAuth already filtered authorized modules
+ * - Module exists = Access granted
  */
 class CheckModuleAccess
 {
@@ -38,56 +45,35 @@ class CheckModuleAccess
         // ✅ CRITICAL FIX: AUTH_ENABLED check FIRST (for global testing)
         $authEnabled = config('app.auth_enabled', true);
         if (!$authEnabled) {
-            // Testing mode - ALLOW ALL access
             return $next($request);
         }
 
         // ✅ SuperAdmin bypass
         $superadminBypass = config('app.superadmin_bypass', false);
         if ($userId == 1 && $superadminBypass) {
-            return $next($request); // SuperAdmin bypass enabled
+            return $next($request);
         }
 
-        // ✅ STRICT MODE: DENY by default, only allow with explicit permissions
-        $userActions = Session::get('user_actions', []);
+        // ✅ SIMPLIFIED: Check if module exists in user_modules
+        // SP_ZUserAuth already filtered authorized modules
+        $userModules = Session::get('user_modules', []);
         
-        // If session empty, DENY
-        if (empty($userActions)) {
-            \Log::warning("CheckModuleAccess: user_actions empty for userId={$userId}, DENYING access to module {$moduleId}");
+        if (empty($userModules)) {
+            \Log::warning("CheckModuleAccess: user_modules empty for userId={$userId} - DENYING access to module {$moduleId}");
             return redirect()->route('dashboard')
                 ->withErrors(['error' => 'Anda tidak memiliki akses ke modul ini.']);
         }
 
-        // If module not found, DENY
-        if (!isset($userActions[$moduleId])) {
-            \Log::info("CheckModuleAccess: Module {$moduleId} not found for userId={$userId}, DENYING access");
-            return redirect()->route('dashboard')
-                ->withErrors(['error' => 'Anda tidak memiliki akses ke modul ini.']);
+        // Check if module exists (SP_ZUserAuth already filtered)
+        if (isset($userModules[$moduleId])) {
+            \Log::info("CheckModuleAccess: Access GRANTED for userId={$userId} to module {$moduleId}");
+            return $next($request);
         }
 
-        // Module exists in actions - check if ANY action has Choice=1
-        $hasValidAction = false;
-        foreach ($userActions[$moduleId] as $action) {
-            if (isset($action['Choice']) && $action['Choice'] == 1) {
-                // Check ActiveUntil
-                $activeUntil = strtotime($action['ActiveUntil'] ?? '2999-12-31');
-                if ($activeUntil >= time()) {
-                    $hasValidAction = true;
-                    break;
-                }
-            }
-        }
-
-        if (!$hasValidAction) {
-            // ALL actions have Choice=0 - user explicitly DENIED
-            \Log::info("CheckModuleAccess: Access DENIED for userId={$userId} to module {$moduleId} - all actions Choice=0");
-            return redirect()->route('dashboard')
-                ->withErrors(['error' => 'Anda tidak memiliki akses ke modul ini.']);
-        }
-
-        // User has valid action permissions - ALLOW
-        \Log::info("CheckModuleAccess: Access GRANTED for userId={$userId} to module {$moduleId}");
-        return $next($request);
+        // Module not found - DENY
+        \Log::info("CheckModuleAccess: Module {$moduleId} not found for userId={$userId} - DENYING access");
+        return redirect()->route('dashboard')
+            ->withErrors(['error' => 'Anda tidak memiliki akses ke modul ini.']);
     }
 }
 
