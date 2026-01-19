@@ -21,6 +21,19 @@
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
     
     <style>
+        /* Row Selection Styles */
+        .row-selectable {
+            transition: background-color 0.2s ease;
+        }
+
+        .row-selectable.selected-row {
+            background-color: #dbeafe !important;
+        }
+
+        .row-selectable.selected-row:hover {
+            background-color: #bfdbfe !important;
+        }
+
         /* Document Type Dropdown Styles */
         .doc-type-dropdown {
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1), 0 0 1px rgba(0, 0, 0, 0.1);
@@ -212,7 +225,7 @@
                                 </div>
                                 
 <!-- New (Full Width) with Dropdown -->
-                            @if(can_perform_action(7, 'ADD'))
+                            @if(can_perform_action(83, 'ADD'))
                             <div class="relative w-full" id="newButtonWrapper" style="z-index: 50;">
                                 <button type="button" class="w-full px-3 py-2 bg-blue-600 text-white rounded-lg border border-blue-600 hover:bg-blue-700 hover:border-blue-700 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1" onclick="window.toggleReceivedDocTypeDropdown(event)">
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> New
@@ -229,8 +242,8 @@
                                 
                                 <!-- Edit & To Excel -->
                                 <div class="flex gap-1.5">
-                                    @if(can_perform_action(7, 'EDIT'))
-                                    <button type="button" id="btnEdit" class="flex-1 px-3 py-2 bg-gray-100 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-200 hover:border-gray-400 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1">
+                                    @if(can_perform_action(83, 'EDIT'))
+                                    <button type="button" id="btnEditMobile" class="flex-1 px-3 py-2 bg-gray-100 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-200 hover:border-gray-400 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed" onclick="editSelectedRow()" disabled>
                                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg> Edit
                                     </button>
                                     @else
@@ -292,8 +305,8 @@
                                 </button>
                                 @endif
                                 
-                                @if(can_perform_action(7, 'EDIT'))
-                                <button type="button" id="btnEdit" class="px-3 py-1.5 bg-gray-100 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-200 hover:border-gray-400 text-xs font-medium transition-all duration-300 flex items-center gap-1">
+                                @if(can_perform_action(83, 'EDIT'))
+                                <button type="button" id="btnEdit" class="px-3 py-1.5 bg-gray-100 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-200 hover:border-gray-400 text-xs font-medium transition-all duration-300 flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed" onclick="editSelectedRow()" disabled>
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                     Edit
                                 </button>
@@ -359,10 +372,13 @@
                             </thead>
                             <tbody>
                                 @forelse($receivedItems as $item)
-                                <tr class="hover:bg-gray-50 border-b border-gray-100 cursor-pointer transition-colors" 
+                                <tr class="hover:bg-gray-50 border-b border-gray-100 cursor-pointer transition-colors row-selectable" 
+                                    id="row-{{ $item->TRX_UID }}"
                                     data-trx-uid="{{ $item->TRX_UID }}" 
                                     data-docno="{{ $item->DocNo }}"
-                                    ondblclick="openDetail('{{ $item->DocNo }}')">
+                                    data-status="{{ $item->DataStatus }}"
+                                    onclick="selectRow('{{ $item->TRX_UID }}', '{{ $item->DocNo }}', '{{ $item->DataStatus }}')"
+                                    ondblclick="openDetailWithStatusCheck('{{ $item->DocNo }}', '{{ $item->DataStatus }}')">
                                     <td class="px-2 py-1.5 text-center">
                                         <button class="w-5 h-5 flex items-center justify-center text-gray-600 hover:text-blue-600 transition-colors mx-auto" onclick="event.stopPropagation(); toggleDetails('{{ $item->TRX_UID }}')">
                                             <span class="icon-expand">▶</span>
@@ -1179,9 +1195,9 @@
             }
         }
 
-        // Make functions globally available
+        // Make functions globally available (setelah semua fungsi didefinisikan)
         window.toggleReceivedDocTypeDropdown = toggleReceivedDocTypeDropdown;
-        window.selectReceivedDocumentType = selectReceivedDocumentType;
+        // selectReceivedDocumentType akan diassign setelah openDetail didefinisikan
         
         const loadedDetails = new Set();
         let confirmModalCallback = null;
@@ -1451,14 +1467,71 @@
 
             // Note: New button now uses dropdown - no direct event listener needed
 
-            // Tombol Edit
-            const btnEdit = document.getElementById('btnEdit');
-            if (btnEdit) {
-                btnEdit.addEventListener('click', function() {
-                    alert('Feature "Edit Document" - under development');
-                    // TODO: Implementasi edit document
+            // Variable untuk menyimpan row yang dipilih
+            let selectedRowTrxUid = null;
+            let selectedRowDocNo = null;
+
+            // Fungsi untuk select row di grid (single click)
+            window.selectRow = function(trxUid, docNo, status) {
+                // Cek apakah status adalah Dept Verified
+                if (status && (status.includes('Verified') || status.includes('verified'))) {
+                    customAlert('Edit tidak diizinkan untuk data dengan status: ' + status, 'Warning');
+                    return;
+                }
+                
+                // Hapus selection dari semua row
+                document.querySelectorAll('.row-selectable').forEach(row => {
+                    row.classList.remove('bg-blue-100', 'selected-row');
                 });
-            }
+                
+                // Tambahkan selection ke row yang diklik
+                const selectedRow = document.getElementById('row-' + trxUid);
+                if (selectedRow) {
+                    selectedRow.classList.add('bg-blue-100', 'selected-row');
+                }
+                
+                // Simpan data row yang dipilih
+                selectedRowTrxUid = trxUid;
+                selectedRowDocNo = docNo;
+                
+                // Aktifkan tombol Edit (desktop)
+                const btnEdit = document.getElementById('btnEdit');
+                if (btnEdit) {
+                    btnEdit.disabled = false;
+                    btnEdit.classList.remove('opacity-50', 'cursor-not-allowed');
+                    btnEdit.classList.add('hover:bg-blue-50', 'hover:border-blue-400', 'hover:text-blue-700');
+                }
+                
+                // Aktifkan tombol Edit (mobile)
+                const btnEditMobile = document.getElementById('btnEditMobile');
+                if (btnEditMobile) {
+                    btnEditMobile.disabled = false;
+                    btnEditMobile.classList.remove('opacity-50', 'cursor-not-allowed');
+                    btnEditMobile.classList.add('hover:bg-blue-50', 'hover:border-blue-400', 'hover:text-blue-700');
+                }
+            };
+
+            // Wrapper untuk double click dengan validasi status
+            window.openDetailWithStatusCheck = function(docNo, status) {
+                // Cek apakah status adalah Dept Verified
+                if (status && (status.includes('Verified') || status.includes('verified'))) {
+                    customAlert('Edit tidak diizinkan untuk data dengan status: ' + status, 'Warning');
+                    return;
+                }
+                
+                openDetail(docNo);
+            };
+
+            // Fungsi untuk edit row yang dipilih (sama dengan double click)
+            window.editSelectedRow = function() {
+                if (!selectedRowDocNo) {
+                    customAlert('Silakan pilih data terlebih dahulu!', 'Warning');
+                    return;
+                }
+                
+                // Panggil fungsi openDetail yang sama dengan double click
+                openDetail(selectedRowDocNo);
+            };
 
             // Tombol Save
             const btnSave = document.getElementById('btnSave');
@@ -1549,6 +1622,9 @@
             // Load departments
             await loadDepartments();
         }
+
+        // Make selectReceivedDocumentType available globally (setelah openDetail didefinisikan)
+        window.selectReceivedDocumentType = selectReceivedDocumentType;
 
         // Capture form data for change tracking
         function captureFormData() {
@@ -1762,6 +1838,31 @@
             currentItems = [];
             hasFormChanged = false;
             originalFormData = {};
+            
+            // Reset selected row
+            selectedRowTrxUid = null;
+            selectedRowDocNo = null;
+            
+            // Hapus highlight dari semua row
+            document.querySelectorAll('.row-selectable').forEach(row => {
+                row.classList.remove('bg-blue-100', 'selected-row');
+            });
+            
+            // Disable tombol Edit lagi (desktop)
+            const btnEdit = document.getElementById('btnEdit');
+            if (btnEdit) {
+                btnEdit.disabled = true;
+                btnEdit.classList.add('opacity-50', 'cursor-not-allowed');
+                btnEdit.classList.remove('hover:bg-blue-50', 'hover:border-blue-400', 'hover:text-blue-700');
+            }
+            
+            // Disable tombol Edit lagi (mobile)
+            const btnEditMobile = document.getElementById('btnEditMobile');
+            if (btnEditMobile) {
+                btnEditMobile.disabled = true;
+                btnEditMobile.classList.add('opacity-50', 'cursor-not-allowed');
+                btnEditMobile.classList.remove('hover:bg-blue-50', 'hover:border-blue-400', 'hover:text-blue-700');
+            }
         }
 
         // Handle save button

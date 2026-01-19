@@ -185,8 +185,8 @@
                             </button>
                             @endif
                             
-                            @if(can_perform_action(8, 'EDIT'))
-                            <button class="px-3 py-1.5 bg-gray-100 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-200 hover:border-gray-400 text-xs font-medium transition-all duration-300 flex items-center gap-1" disabled>
+                            @if(can_perform_action(84, 'EDIT'))
+                            <button id="btn-edit" class="px-3 py-1.5 bg-gray-100 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-200 hover:border-gray-400 text-xs font-medium transition-all duration-300 flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed" onclick="editSelectedRow()" disabled>
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg> Edit
                             </button>
                             @else
@@ -256,25 +256,30 @@
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             @forelse($documents as $doc)
-                            <tr class="hover:bg-gray-50 transition-colors cursor-pointer" data-docno="{{ $doc->DocNo }}" data-trxuid="{{ $doc->TRX_UID }}">
+                            <tr class="hover:bg-gray-50 transition-colors cursor-pointer row-selectable" 
+                                id="row-{{ $doc->TRX_UID }}" 
+                                data-docno="{{ $doc->DocNo }}" 
+                                data-trxuid="{{ $doc->TRX_UID }}"
+                                data-status="{{ $doc->DataStatus }}"
+                                onclick="selectRow('{{ $doc->TRX_UID }}', '{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">
                                 <td class="px-2 py-1.5 text-center"><input type="checkbox" onclick="event.stopPropagation()" class="rounded border-gray-300"></td>
                                 <td class="px-2 py-1.5 text-center">
                                     <button class="w-5 h-5 flex items-center justify-center text-gray-600 hover:text-blue-600 transition-colors mx-auto" onclick="event.stopPropagation(); toggleDetail(event, '{{ $doc->TRX_UID }}')" title="Show/Hide Details">
                                         <span class="icon-expand">▶</span>
                                     </button>
                                 </td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 cursor-pointer" ondblclick="openDetail('{{ $doc->DocNo }}')">{{ date('d/m/Y', strtotime($doc->TRX_Date)) }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden lg:table-cell cursor-pointer" ondblclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DocSeriesName }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center font-medium text-blue-600 cursor-pointer hover:text-blue-800 hover:underline" ondblclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DocNo }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden md:table-cell cursor-pointer" ondblclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ReffNo ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-700 hidden lg:table-cell cursor-pointer" ondblclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptFrom ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-700 hidden lg:table-cell cursor-pointer" ondblclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DeptTo ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" ondblclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->VehicleNo ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" ondblclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->DriverName ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" ondblclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->ShipTo ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" ondblclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Location ?? 'SKI' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" ondblclick="openDetail('{{ $doc->DocNo }}')">{{ $doc->Remarks ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center cursor-pointer" ondblclick="openDetail('{{ $doc->DocNo }}')">
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ date('d/m/Y', strtotime($doc->TRX_Date)) }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden lg:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DocSeriesName }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center font-medium text-blue-600 cursor-pointer hover:text-blue-800 hover:underline" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DocNo }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden md:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->ReffNo ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-700 hidden lg:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DeptFrom ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-700 hidden lg:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DeptTo ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->VehicleNo ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DriverName ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->ShipTo ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->Location ?? 'SKI' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->Remarks ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">
                                     @if($doc->DataStatus == 'Open Data')
                                         <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border bg-green-100 text-green-800 border-green-200">{{ $doc->DataStatus }}</span>
                                     @elseif($doc->DataStatus == 'Draft')

@@ -6,6 +6,10 @@
 
 let alertCallback = null;
 
+// Variable untuk menyimpan row yang dipilih
+let selectedRowTrxUid = null;
+let selectedRowDocNo = null;
+
 // Definisi Tipe Dokumen
 // Nomor series sesuai konfigurasi database (ZDOC_SettingNumber)
 const documentTypes = [
@@ -147,6 +151,60 @@ async function selectDocumentType(docTypeId) {
     
     // Open detail form with selected document type
     await openDetailWithDocType(selectedDocType);
+}
+
+// Fungsi untuk select row di grid (single click)
+function selectRow(trxUid, docNo, status) {
+    // Cek apakah status adalah Dept Verified
+    if (status && (status.includes('Verified') || status.includes('verified'))) {
+        customAlert('Edit tidak diizinkan untuk data dengan status: ' + status, 'Warning');
+        return;
+    }
+    
+    // Hapus selection dari semua row
+    document.querySelectorAll('.row-selectable').forEach(row => {
+        row.classList.remove('bg-blue-100', 'selected-row');
+    });
+    
+    // Tambahkan selection ke row yang diklik
+    const selectedRow = document.getElementById('row-' + trxUid);
+    if (selectedRow) {
+        selectedRow.classList.add('bg-blue-100', 'selected-row');
+    }
+    
+    // Simpan data row yang dipilih
+    selectedRowTrxUid = trxUid;
+    selectedRowDocNo = docNo;
+    
+    // Aktifkan tombol Edit
+    const btnEdit = document.getElementById('btn-edit');
+    if (btnEdit) {
+        btnEdit.disabled = false;
+        btnEdit.classList.remove('opacity-50', 'cursor-not-allowed');
+        btnEdit.classList.add('hover:bg-blue-50', 'hover:border-blue-400', 'hover:text-blue-700');
+    }
+}
+
+// Fungsi untuk edit row yang dipilih (sama dengan double click)
+function editSelectedRow() {
+    if (!selectedRowDocNo) {
+        customAlert('Silakan pilih data terlebih dahulu!', 'Warning');
+        return;
+    }
+    
+    // Panggil fungsi openDetail yang sama dengan double click
+    openDetail(selectedRowDocNo);
+}
+
+// Wrapper untuk double click dengan validasi status
+function openDetailWithStatusCheck(docNo, status) {
+    // Cek apakah status adalah Dept Verified
+    if (status && (status.includes('Verified') || status.includes('verified'))) {
+        customAlert('Edit tidak diizinkan untuk data dengan status: ' + status, 'Warning');
+        return;
+    }
+    
+    openDetail(docNo);
 }
 
 // Fungsi openDetail yang dimodifikasi untuk mendukung tipe dokumen
@@ -304,6 +362,35 @@ async function generateDocNoForType(docType) {
 }
 
 let currentDocType = null; // Store current document type
+
+// Toast Notification (seperti Material Received)
+function showCustomAlert(message, type = 'info') {
+    const colors = {
+        success: 'bg-green-500',
+        error: 'bg-red-500',
+        warning: 'bg-yellow-500',
+        info: 'bg-blue-500'
+    };
+    
+    const notification = document.createElement('div');
+    notification.className = `fixed top-4 right-4 ${colors[type]} text-white px-6 py-3 rounded-lg shadow-lg z-50 transition-all transform`;
+    notification.innerHTML = `
+        <div class="flex items-center gap-3">
+            <span>${message}</span>
+            <button onclick="this.parentElement.parentElement.remove()" class="ml-2 text-white hover:text-gray-200">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+    `;
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.style.opacity = '0';
+        setTimeout(() => notification.remove(), 300);
+    }, 4000);
+}
 
 function customAlert(message, title = 'Alert') {
     return new Promise((resolve) => {
@@ -697,6 +784,23 @@ function doSearch() {
             formChanged = false;
             currentDocNo = null;
             updateExcelButton(); // Reset tombol Excel ke mode list
+            
+            // Reset selected row
+            selectedRowTrxUid = null;
+            selectedRowDocNo = null;
+            
+            // Hapus highlight dari semua row
+            document.querySelectorAll('.row-selectable').forEach(row => {
+                row.classList.remove('bg-blue-100', 'selected-row');
+            });
+            
+            // Disable tombol Edit lagi
+            const btnEdit = document.getElementById('btn-edit');
+            if (btnEdit) {
+                btnEdit.disabled = true;
+                btnEdit.classList.add('opacity-50', 'cursor-not-allowed');
+                btnEdit.classList.remove('hover:bg-blue-50', 'hover:border-blue-400', 'hover:text-blue-700');
+            }
         }
 
         // Mode Baru: Buka kunci input agar bisa dipilih
@@ -1931,6 +2035,9 @@ window.openStockRMLookup = openStockRMLookup;
 window.closeStockRMLookup = closeStockRMLookup;
 window.filterStockRM = filterStockRM;
 window.clearStockRMSearch = clearStockRMSearch;
+window.selectRow = selectRow;
+window.editSelectedRow = editSelectedRow;
+window.openDetailWithStatusCheck = openDetailWithStatusCheck;
 window.selectAllStockRM = selectAllStockRM;
 window.addSelectedStockRM = addSelectedStockRM;
 window.toggleStockRMSelection = toggleStockRMSelection;

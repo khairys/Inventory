@@ -1,5 +1,18 @@
 /* Material Issued Styles */
 
+/* Row Selection Styles */
+.row-selectable {
+    transition: background-color 0.2s ease;
+}
+
+.row-selectable.selected-row {
+    background-color: #dbeafe !important;
+}
+
+.row-selectable.selected-row:hover {
+    background-color: #bfdbfe !important;
+}
+
 /* Document Type Dropdown Styles */
 .doc-type-dropdown {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1), 0 0 1px rgba(0, 0, 0, 0.1);

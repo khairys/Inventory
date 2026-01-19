@@ -16,6 +16,101 @@ class ReceivedController extends Controller
 {
     // Module ID untuk Material Received (sesuaikan dengan database Anda)
     const MODULE_ID = 83; // Material Received
+    const MODULE_ID_FOR_SERIES = 83; // ID Module untuk SP_ZOpenDocSeries
+    
+    /**
+     * Mendapatkan daftar document series yang tersedia untuk Material Received
+     * 
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getDocumentSeries(Request $request)
+    {
+        try {
+            $user = Session::get('user');
+            $userId = $user['UserId'] ?? null;
+            
+            if (!$userId) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not authenticated'
+                ], 401);
+            }
+            
+            // Panggil SP_ZOpenDocSeries dengan parameter UserId dan ModulId
+            $series = DB::select('EXEC dbo.SP_ZOpenDocSeries ?, ?', [
+                $userId,
+                self::MODULE_ID_FOR_SERIES
+            ]);
+            
+            // Format response untuk frontend
+            $formattedSeries = array_map(function($item) {
+                $code = $this->generateCodeFromDesc($item->DocDesc ?? '');
+                
+                return [
+                    'id' => $code,
+                    'name' => $item->DocDesc ?? '',
+                    'code' => $code,
+                    'series' => $item->DocSeries ?? 0,
+                    'icon' => $this->getIconForSeries($code)
+                ];
+            }, $series);
+            
+            return response()->json([
+                'success' => true,
+                'series' => $formattedSeries
+            ]);
+            
+        } catch (\Exception $e) {
+            \Log::error('Error getting document series', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Error loading document series: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+    
+    /**
+     * Generate kode dari description untuk Received
+     */
+    private function generateCodeFromDesc($desc)
+    {
+        $descToCode = [
+            'Penerimaan Barang Antar Gudang (MEI)' => 'MEI-GDG',
+            'Adjustment RM Stock IN (MEI)' => 'MEI-ADJ',
+            'Penerimaan Barang Non Pembelian' => 'NON-PO',
+            'Penerimaan Barang (Retur/Dll)' => 'RETUR',
+            'Penerimaan Barang Antar Gudang (SKI)' => 'SKI-GDG',
+            'Penerimaan Antar Plant (Ke SKI)' => 'SKI-PLANT',
+            'Adjustment Stock IN (SKI)' => 'SKI-ADJ',
+            'Penerimaan Antar Plant (Ke MEI)' => 'MEI-PLANT'
+        ];
+        
+        return $descToCode[$desc] ?? strtoupper(str_replace(' ', '-', substr($desc, 0, 10)));
+    }
+    
+    /**
+     * Fungsi helper untuk assign icon berdasarkan series code
+     */
+    private function getIconForSeries($code)
+    {
+        $iconMap = [
+            'MEI-GDG' => '🏭',
+            'MEI-ADJ' => '⚙️',
+            'NON-PO' => '📦',
+            'RETUR' => '↩️',
+            'SKI-GDG' => '🏪',
+            'SKI-PLANT' => '🌐',
+            'SKI-ADJ' => '🔧',
+            'MEI-PLANT' => '🗺️'
+        ];
+        
+        return $iconMap[$code] ?? '📄';
+    }
     
     // Index page
     public function index(Request $request)
