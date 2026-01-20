@@ -504,7 +504,13 @@
 
                         <!-- Items Table -->
                         <div class="mb-4">
-                            <h4 class="text-xs font-semibold text-gray-700 mb-2">Detail Items</h4>
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="text-xs font-semibold text-gray-700">Detail Items</h4>
+                                <button id="btnAddItemPOPR" class="px-2.5 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors text-xs font-medium flex items-center gap-1" onclick="openItemPOPRLookup()" title="Add Item from PO/PR">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                                    <span>Add Items</span>
+                                </button>
+                            </div>
                             <div class="overflow-x-auto rounded-lg border border-gray-300 bg-white shadow-sm">
                                 <table class="w-full text-xs border-collapse">
                                     <thead class="bg-gray-50">
@@ -557,6 +563,90 @@
             @include('components.footer')
 
         </main>
+    </div>
+
+    <!-- Modal Item POPR Selection -->
+    <div id="itemPOPRModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-7xl max-h-[90vh] flex flex-col">
+            <div class="px-4 py-3 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                        </svg>
+                        Item PO/PR Selection
+                    </h3>
+                    <button onclick="closeItemPOPRLookup()" class="text-white hover:text-gray-200 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="p-3 flex-1 overflow-hidden flex flex-col">
+                <div class="flex flex-wrap gap-1.5 mb-3 p-2 bg-gray-50 rounded-lg">
+                    <input type="text" id="itemPOPRSearch" placeholder="Enter text to search..." class="flex-1 min-w-[200px] px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                    <button class="px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="filterItemPOPR()">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg> Find
+                    </button>
+                    <button class="px-3 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors" onclick="clearItemPOPRSearch()">Clear</button>
+                    <button class="px-3 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="selectAllItemPOPR()">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> Choice All
+                    </button>
+                </div>
+                <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
+                    <table id="itemPOPRTable" class="text-xs" style="width: max-content; min-width: 100%;">
+                        <thead class="bg-gray-100 sticky top-0 z-[1]">
+                            <tr>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap border border-gray-300" style="min-width: 60px;">Choice</th>
+                                <th onclick="sortItemPOPRTable(1)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap border border-gray-300" style="min-width: 120px;">Item Code ▲▼</th>
+                                <th onclick="sortItemPOPRTable(2)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap border border-gray-300" style="min-width: 250px;">Item Name ▲▼</th>
+                                <th onclick="sortItemPOPRTable(3)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap border border-gray-300" style="min-width: 100px;">Brand ▲▼</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap border border-gray-300" style="min-width: 150px;">Add Spec</th>
+                                <th onclick="sortItemPOPRTable(5)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap border border-gray-300" style="min-width: 100px;">Qty PO ▲▼</th>
+                                <th onclick="sortItemPOPRTable(6)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap border border-gray-300" style="min-width: 100px;">Qty Received ▲▼</th>
+                                <th onclick="sortItemPOPRTable(7)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap border border-gray-300" style="min-width: 100px;">Outstanding ▲▼</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap border border-gray-300" style="min-width: 80px;">Unit</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap border border-gray-300" style="min-width: 150px;">Vendor</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap border border-gray-300" style="min-width: 150px;">Doc Purchase</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap border border-gray-300" style="min-width: 150px;">Item Remarks</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap border border-gray-300" style="min-width: 80px;">Currency</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap border border-gray-300" style="min-width: 100px;">Price</th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemPOPRTableBody" class="divide-y divide-gray-100">
+                            <tr>
+                                <td colspan="14" class="px-4 py-8 text-center text-gray-400">
+                                    <div class="flex items-center justify-center gap-2">
+                                        <svg class="animate-spin h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 714 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                        </svg>
+                                        <span>Loading item data...</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="border-t border-gray-200 px-3 py-2 bg-gray-50 mt-2">
+                    <div class="flex justify-between items-center mb-2">
+                        <span id="itemPOPRSelectedCount" class="text-xs font-medium text-gray-700">Selected: <strong class="text-blue-500">0</strong> items</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 justify-end">
+                        <button class="px-4 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 font-semibold text-xs transition-colors flex items-center gap-1 shadow-sm" onclick="addSelectedItemPOPR()">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> OK
+                        </button>
+                        <button class="px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors flex items-center gap-1 shadow-sm" onclick="exportItemPOPRToExcel()">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> To Excel
+                        </button>
+                        <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="closeItemPOPRLookup()">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Close
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Modal Item -->
@@ -2550,6 +2640,288 @@
                 });
             }
         });
+
+        // ===== Item POPR Lookup Functions =====
+        let itemPOPRData = [];
+        let selectedItemPOPR = new Set();
+
+        // Open Item POPR Modal
+        async function openItemPOPRLookup() {
+            const modal = document.getElementById('itemPOPRModal');
+            if (!modal) {
+                console.error('Item POPR Modal not found');
+                return;
+            }
+            
+            // Check if document type is selected
+            if (!currentDocType || !currentDocType.series) {
+                await customAlert('Please select a document type first', 'Warning');
+                return;
+            }
+            
+            modal.style.display = 'flex';
+            selectedItemPOPR.clear();
+            updateItemPOPRSelectedCount();
+            
+            // Get department from form and current doc type series
+            const toDept = document.getElementById('toDeptSelect')?.value || '';
+            const docSeries = currentDocType.series || '';
+            await loadItemPOPRData('', toDept, docSeries);
+        }
+
+        // Close Item POPR Modal
+        function closeItemPOPRLookup() {
+            const modal = document.getElementById('itemPOPRModal');
+            if (modal) {
+                modal.style.display = 'none';
+                selectedItemPOPR.clear();
+                updateItemPOPRSelectedCount();
+            }
+        }
+
+        // Load Item POPR Data
+        async function loadItemPOPRData(search = '', deptId = '', docSeries = '') {
+            try {
+                const tbody = document.getElementById('itemPOPRTableBody');
+                if (!tbody) return;
+                
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="14" class="px-4 py-8 text-center text-gray-400">
+                            <div class="flex items-center justify-center gap-2">
+                                <svg class="animate-spin h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 714 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                                <span>Loading item data...</span>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                
+                const url = `/material/received/get-item-popr?search=${encodeURIComponent(search)}&dept_id=${deptId}&doc_series=${encodeURIComponent(docSeries)}`;
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.success && data.items) {
+                    itemPOPRData = data.items;
+                    displayItemPOPRData(itemPOPRData);
+                } else {
+                    tbody.innerHTML = `<tr><td colspan="14" class="px-4 py-8 text-center text-gray-400">No items found</td></tr>`;
+                }
+            } catch (error) {
+                console.error('Error loading item POPR data:', error);
+                const tbody = document.getElementById('itemPOPRTableBody');
+                if (tbody) {
+                    tbody.innerHTML = `<tr><td colspan="14" class="px-4 py-8 text-center text-red-500">Error loading data: ${error.message}</td></tr>`;
+                }
+            }
+        }
+
+        // Display Item POPR Data
+        function displayItemPOPRData(items) {
+            const tbody = document.getElementById('itemPOPRTableBody');
+            if (!tbody) return;
+            
+            if (!items || items.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="14" class="px-4 py-8 text-center text-gray-400">No items found</td></tr>`;
+                return;
+            }
+            
+            tbody.innerHTML = '';
+            items.forEach((item, index) => {
+                const row = document.createElement('tr');
+                row.className = index % 2 === 0 ? 'bg-white hover:bg-gray-50' : 'bg-gray-50 hover:bg-gray-100';
+                row.className += ' border-b border-gray-200 transition-colors';
+                
+                row.innerHTML = `
+                    <td class="px-2 py-1.5 text-center border border-gray-300">
+                        <input type="checkbox" class="item-popr-checkbox cursor-pointer w-4 h-4" data-item-code="${item.ItemCode}" onchange="toggleItemPOPRSelection('${item.ItemCode}')">
+                    </td>
+                    <td class="px-2 py-1.5 text-center text-gray-700 border border-gray-300">${item.ItemCode || ''}</td>
+                    <td class="px-2 py-1.5 text-left text-gray-700 border border-gray-300">${item.ItemName || ''}</td>
+                    <td class="px-2 py-1.5 text-center text-gray-700 border border-gray-300">${item.Brand || ''}</td>
+                    <td class="px-2 py-1.5 text-left text-gray-700 border border-gray-300">${item.AddSpecification || ''}</td>
+                    <td class="px-2 py-1.5 text-center text-gray-700 border border-gray-300">${parseFloat(item.QtyPO || 0).toFixed(2)}</td>
+                    <td class="px-2 py-1.5 text-center text-gray-700 border border-gray-300">${parseFloat(item.QtyReceived || 0).toFixed(2)}</td>
+                    <td class="px-2 py-1.5 text-center font-semibold text-blue-600 border border-gray-300">${parseFloat(item.Outstanding || 0).toFixed(2)}</td>
+                    <td class="px-2 py-1.5 text-center text-gray-700 border border-gray-300">${item.UnitPO || ''}</td>
+                    <td class="px-2 py-1.5 text-left text-gray-700 border border-gray-300">${item.Vendor || ''}</td>
+                    <td class="px-2 py-1.5 text-center text-gray-700 border border-gray-300">${item.DocPurchase || ''}</td>
+                    <td class="px-2 py-1.5 text-left text-gray-700 border border-gray-300">${item.ItemRemarks || ''}</td>
+                    <td class="px-2 py-1.5 text-center text-gray-700 border border-gray-300">${item.Cur || ''}</td>
+                    <td class="px-2 py-1.5 text-right text-gray-700 border border-gray-300">${parseFloat(item.Price || 0).toFixed(2)}</td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        // Toggle Item POPR Selection
+        function toggleItemPOPRSelection(itemCode) {
+            if (selectedItemPOPR.has(itemCode)) {
+                selectedItemPOPR.delete(itemCode);
+            } else {
+                selectedItemPOPR.add(itemCode);
+            }
+            updateItemPOPRSelectedCount();
+        }
+
+        // Update Selected Count
+        function updateItemPOPRSelectedCount() {
+            const countEl = document.getElementById('itemPOPRSelectedCount');
+            if (countEl) {
+                countEl.innerHTML = `Selected: <strong class="text-blue-500">${selectedItemPOPR.size}</strong> items`;
+            }
+        }
+
+        // Filter Item POPR
+        function filterItemPOPR() {
+            const search = document.getElementById('itemPOPRSearch')?.value || '';
+            const toDept = document.getElementById('toDeptSelect')?.value || '';
+            const docSeries = currentDocType?.series || '';
+            loadItemPOPRData(search, toDept, docSeries);
+        }
+
+        // Clear Search
+        function clearItemPOPRSearch() {
+            document.getElementById('itemPOPRSearch').value = '';
+            filterItemPOPR();
+        }
+
+        // Select All
+        function selectAllItemPOPR() {
+            const checkboxes = document.querySelectorAll('.item-popr-checkbox');
+            checkboxes.forEach(cb => {
+                cb.checked = true;
+                selectedItemPOPR.add(cb.getAttribute('data-item-code'));
+            });
+            updateItemPOPRSelectedCount();
+        }
+
+        // Add Selected Items to Detail Table
+        function addSelectedItemPOPR() {
+            if (selectedItemPOPR.size === 0) {
+                customAlert('Please select at least one item', 'Warning');
+                return;
+            }
+            
+            const tbody = document.getElementById('itemTableBody');
+            if (!tbody) return;
+            
+            selectedItemPOPR.forEach(itemCode => {
+                const item = itemPOPRData.find(i => i.ItemCode === itemCode);
+                if (item) {
+                    const tr = document.createElement('tr');
+                    tr.className = 'border-b border-gray-200 hover:bg-gray-50';
+                    
+                    tr.innerHTML = `
+                        <td class="px-3 py-2 text-center border-r border-gray-200">
+                            <button class="btn-icon-table" onclick="openItemPOPRLookup()" title="Add Item">
+                                <svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                            </button>
+                        </td>
+                        <td class="px-3 py-2 text-center border-r border-gray-200">
+                            <button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row">
+                                <svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </td>
+                        <td class="px-3 py-2 text-center border-r border-gray-200">
+                            <input type="checkbox" class="cursor-pointer w-4 h-4">
+                        </td>
+                        <td class="px-3 py-2 border-r border-gray-200">
+                            <input type="text" class="table-input w-full" value="" placeholder="Job Order">
+                        </td>
+                        <td class="px-3 py-2 text-center border-r border-gray-200">
+                            <span class="text-blue-600 font-medium">${item.ItemCode || ''}</span>
+                        </td>
+                        <td class="px-3 py-2 border-r border-gray-200">
+                            <span class="text-gray-700">${item.ItemName || ''}</span>
+                        </td>
+                        <td class="px-3 py-2 text-center border-r border-gray-200">
+                            <span class="text-gray-600">${item.Brand || ''}</span>
+                        </td>
+                        <td class="px-3 py-2 border-r border-gray-200">
+                            <input type="number" class="table-input w-full text-right" value="${parseFloat(item.Outstanding || 0).toFixed(2)}" step="0.01">
+                        </td>
+                        <td class="px-3 py-2 text-center border-r border-gray-200">
+                            <span class="text-gray-700">${item.UnitPO || ''}</span>
+                        </td>
+                        <td class="px-3 py-2">
+                            <input type="text" class="table-input w-full" value="${item.ItemRemarks || ''}" placeholder="Add remark...">
+                        </td>
+                    `;
+                    
+                    tbody.appendChild(tr);
+                }
+            });
+            
+            closeItemPOPRLookup();
+        }
+
+        // Sort Table
+        let itemPOPRSortState = {
+            column: -1,
+            ascending: true
+        };
+
+        function sortItemPOPRTable(colIndex) {
+            if (!itemPOPRData || itemPOPRData.length === 0) return;
+            
+            // Toggle sort direction if clicking same column
+            if (itemPOPRSortState.column === colIndex) {
+                itemPOPRSortState.ascending = !itemPOPRSortState.ascending;
+            } else {
+                itemPOPRSortState.column = colIndex;
+                itemPOPRSortState.ascending = true;
+            }
+            
+            // Map column index to data property
+            const columnMap = {
+                1: 'ItemCode',
+                2: 'ItemName',
+                3: 'Brand',
+                5: 'QtyPO',
+                6: 'QtyReceived',
+                7: 'Outstanding'
+            };
+            
+            const sortKey = columnMap[colIndex];
+            if (!sortKey) return;
+            
+            const isNumeric = [5, 6, 7].includes(colIndex);
+            
+            itemPOPRData.sort((a, b) => {
+                let valA = a[sortKey];
+                let valB = b[sortKey];
+                
+                if (isNumeric) {
+                    valA = parseFloat(valA) || 0;
+                    valB = parseFloat(valB) || 0;
+                } else {
+                    valA = (valA || '').toString().toLowerCase();
+                    valB = (valB || '').toString().toLowerCase();
+                }
+                
+                let comparison = 0;
+                if (valA > valB) comparison = 1;
+                if (valA < valB) comparison = -1;
+                
+                return itemPOPRSortState.ascending ? comparison : -comparison;
+            });
+            
+            displayItemPOPRData(itemPOPRData);
+        }
+
+        // Export to Excel
+        function exportItemPOPRToExcel() {
+            customAlert('Export to Excel feature will be implemented', 'Info');
+        }
     </script>
     
     <!-- Modal Not Permitted -->

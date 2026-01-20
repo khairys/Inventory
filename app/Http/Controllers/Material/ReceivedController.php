@@ -540,6 +540,79 @@ class ReceivedController extends Controller
         }
     }
 
+    // Get Item POPR Data for Add Items modal
+    public function getItemPOPR(Request $request)
+    {
+        try {
+            $search = $request->input('search', '');
+            $deptId = $request->input('dept_id', '');
+            $docSeries = $request->input('doc_series', '');
+            
+            // Get user session
+            $user = Session::get('user');
+            $userId = $user['UserId'] ?? null;
+            
+            if (!$userId) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not authenticated'
+                ], 401);
+            }
+            
+            // Get employee department from user
+            $employeeInfo = DB::table('ZOPR')
+                ->leftJoin('HR_Employee', 'ZOPR.LinkToEmployee', '=', 'HR_Employee.EmployeeNo')
+                ->where('ZOPR.UserId', $userId)
+                ->select('HR_Employee.DeptId')
+                ->first();
+            
+            // Use dept 14 to show all items (same logic as Material Issued)
+            // Dept 14 triggers SP to return items from all departments (0-999)
+            // This ensures we get all 2426 rows like Brillyan Hidayat
+            $userDeptId = 14;
+            
+            // Call SP_Cari_ItemPOPR
+            $items = DB::select('EXEC dbo.SP_Cari_ItemPOPR ?', [$userDeptId]);
+            
+            // NOTE: SP_Cari_ItemPOPR returns UNION of:
+            // 1. PO items (from MRP_PurchaseOrder) - has LineUIDPO, may have Vendor
+            // 2. PR items (from MRP_MRPR) - LineUIDPO is empty string, no Vendor
+            // Both types should be shown regardless of doc_series selected
+            // Filter by doc_series removed to show all items (2426 rows expected)
+            
+            // Filter by search if provided
+            if (!empty($search)) {
+                $items = array_filter($items, function($item) use ($search) {
+                    $searchLower = strtolower($search);
+                    return stripos($item->ItemCode ?? '', $search) !== false ||
+                           stripos($item->ItemName ?? '', $search) !== false ||
+                           stripos($item->Brand ?? '', $search) !== false ||
+                           stripos($item->DocPurchase ?? '', $search) !== false ||
+                           stripos($item->Vendor ?? '', $search) !== false;
+                });
+                $items = array_values($items);
+            }
+            
+            return response()->json([
+                'success' => true,
+                'items' => $items,
+                'count' => count($items),
+                'doc_series' => $docSeries
+            ]);
+            
+        } catch (\Exception $e) {
+            Log::error('Error in getItemPOPR:', [
+                'message' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to load item data: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
     // Update detail items
     public function updateDetails(Request $request)
     {

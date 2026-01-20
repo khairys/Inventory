@@ -54,6 +54,7 @@ Route::middleware(['user.session'])->group(function () {
             Route::get('/search-items', [ReceivedController::class, 'searchItems'])->name('search-items');
             Route::get('/generate-docno', [ReceivedController::class, 'generateDocNo'])->name('generate-docno');
             Route::get('/suppliers', [ReceivedController::class, 'getSuppliers'])->name('suppliers');
+            Route::get('/get-item-popr', [ReceivedController::class, 'getItemPOPR'])->name('get-item-popr');
             Route::get('/periods', [ReceivedController::class, 'getPeriods'])->name('periods');
             Route::post('/save-period', [ReceivedController::class, 'savePeriod'])->name('save-period');
             
