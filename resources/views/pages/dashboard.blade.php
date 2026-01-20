@@ -31,9 +31,9 @@
                 <div class="flex justify-between items-start gap-3">
                     <div class="flex-1 min-w-0">
                         <h3 class="text-sm sm:text-base font-semibold text-gray-800 page-title">
-                            Dashboard IM MEI
+                            Dashboard - IM MEI
                         </h3>
-                        <p class="text-xs text-gray-500">Inventory Management Material Equipment Industry • {{ date('d M Y, H:i') }}</p>
+                        <p class="text-xs text-gray-500">Dashboard Inventory Management • {{ date('d M Y, H:i') }}</p>
                     </div>
                     <div class="flex items-center gap-3 flex-shrink-0">
                         <div class="hidden sm:flex flex-col items-end">
