@@ -733,7 +733,7 @@ function doSearch() {
                             const newRow = tbody.insertRow();
                             newRow.className = 'hover:bg-gray-50 transition-colors';
                             newRow.innerHTML = `
-                                <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table" onclick="addNewRow(this)" title="Add Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
+                                <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table" onclick="openStockRMLookup()" title="Add Item from Stock RM"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
                                 <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></td>
                                 <td class="px-3 py-2 text-center border-r border-gray-200"><input type="checkbox" class="cursor-pointer w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"></td>
                                 <td class="px-3 py-2 border-r border-gray-200"><input type="text" class="table-input w-full" value="" placeholder="Job Order"></td>
@@ -750,7 +750,7 @@ function doSearch() {
                         const newRow = tbody.insertRow();
                         newRow.className = 'hover:bg-gray-50 transition-colors';
                         newRow.innerHTML = `
-                            <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table" onclick="addNewRow(this)" title="Add Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
+                            <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table" onclick="openStockRMLookup()" title="Add Item from Stock RM"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
                             <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></td>
                             <td class="px-3 py-2 text-center border-r border-gray-200"><input type="checkbox" class="cursor-pointer w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"></td>
                             <td class="px-3 py-2 border-r border-gray-200"><input type="text" class="table-input w-full" value="" placeholder="Job Order"></td>
@@ -1349,7 +1349,7 @@ function doSearch() {
 
         // Add new row to item table
         function addNewRow(button) {
-            openItemLookup();
+            openStockRMLookup();
         }
 
         // Delete row from item table
@@ -1381,7 +1381,7 @@ function doSearch() {
                 const newRow = tbody.insertRow();
                 newRow.className = 'hover:bg-gray-50 transition-colors';
                 newRow.innerHTML = `
-                    <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table" onclick="addNewRow(this)" title="Add Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
+                    <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table" onclick="openStockRMLookup()" title="Add Item from Stock RM"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
                     <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></td>
                     <td class="px-3 py-2 text-center border-r border-gray-200"><input type="checkbox" class="cursor-pointer w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"></td>
                     <td class="px-3 py-2 border-r border-gray-200"><input type="text" class="table-input w-full" value="" placeholder="Job Order"></td>
@@ -1485,39 +1485,34 @@ function doSearch() {
                             
                             if (result.success && result.items.length > 0) {
                             let tableHtml = `
-                                <div class="overflow-x-auto rounded-lg border border-gray-300">
-                                <table class="w-full text-xs" id="detailTable-${trxUid}">
-                                    <thead class="bg-gray-100 sticky top-0">
+                                <div class="overflow-x-auto">
+                                <table class="text-xs" id="detailTable-${trxUid}" style="width: max-content; min-width: 100%;">
+                                    <thead class="bg-gray-100">
                                         <tr>
-                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">TRX Date</th>
-                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Code</th>
-                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Name</th>
-                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Brand</th>
-                                            <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap">Qty Out</th>
-                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Unit</th>
-                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Line Remark</th>
-                                            <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Status</th>
-                                            <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Period</th>
-                                            <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Dept From</th>
+                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap" style="width: 120px; min-width: 120px;">Item Code</th>
+                                            <th class="px-2 py-2 text-left font-semibold text-gray-700" style="width: 280px; min-width: 280px;">Item Name</th>
+                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap" style="width: 80px; min-width: 80px;">Brand</th>
+                                            <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap" style="width: 80px; min-width: 80px;">Qty Out</th>
+                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap" style="width: 60px; min-width: 60px;">Unit</th>
+                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap" style="width: 150px; min-width: 150px;">Line Remark</th>
+                                            <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 80px; min-width: 80px;">Status</th>
+                                            <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 80px; min-width: 80px;">Period</th>
                                         </tr>
                                     </thead>
                                     <tbody>`;
                             
                             result.items.forEach((item, index) => {
                                 const rowClass = index % 2 === 0 ? 'bg-white hover:bg-gray-50' : 'bg-gray-50 hover:bg-gray-100';
-                                const formattedDate = item.TRX_Date ? new Date(item.TRX_Date).toLocaleDateString('id-ID', {day: '2-digit', month: '2-digit', year: 'numeric'}) : '';
                                 tableHtml += `
                                     <tr class="${rowClass} border-b border-gray-200 transition-colors">
-                                        <td class="px-2 py-1.5 text-gray-700">${formattedDate}</td>
-                                        <td class="px-2 py-1.5"><span class="font-medium text-gray-700">${item.ItemCode || ''}</span></td>
-                                        <td class="px-2 py-1.5 text-gray-700">${item.ItemName || ''}</td>
-                                        <td class="px-2 py-1.5 text-gray-700">${item.Brand || ''}</td>
-                                        <td class="px-2 py-1.5 text-right font-semibold text-gray-700">${parseFloat(item.QtyOut || 0).toFixed(2)}</td>
-                                        <td class="px-2 py-1.5 text-gray-700">${item.UnitContent || 'Pcs'}</td>
-                                        <td class="px-2 py-1.5 text-gray-700">${item.LineRemark || ''}</td>
-                                        <td class="px-2 py-1.5 text-center text-gray-700">${item.LastDocStatus || ''}</td>
-                                        <td class="px-2 py-1.5 text-center text-gray-700">${item.Period || ''}</td>
-                                        <td class="px-2 py-1.5 text-center text-gray-700">${item.DeptIdFrom || ''}</td>
+                                        <td class="px-2 py-1.5" style="width: 120px; min-width: 120px;"><span class="font-medium text-gray-700">${item.ItemCode || ''}</span></td>
+                                        <td class="px-2 py-1.5 text-gray-700" style="width: 280px; min-width: 280px;">${item.ItemName || ''}</td>
+                                        <td class="px-2 py-1.5 text-gray-700" style="width: 80px; min-width: 80px;">${item.Brand || ''}</td>
+                                        <td class="px-2 py-1.5 text-right font-semibold text-gray-700" style="width: 80px; min-width: 80px;">${parseFloat(item.QtyOut || 0).toFixed(2)}</td>
+                                        <td class="px-2 py-1.5 text-gray-700" style="width: 60px; min-width: 60px;">${item.UnitContent || 'Pcs'}</td>
+                                        <td class="px-2 py-1.5 text-gray-700" style="width: 150px; min-width: 150px;">${item.LineRemark || ''}</td>
+                                        <td class="px-2 py-1.5 text-center text-gray-700" style="width: 80px; min-width: 80px;">${item.LastDocStatus || ''}</td>
+                                        <td class="px-2 py-1.5 text-center text-gray-700" style="width: 80px; min-width: 80px;">${item.Period || ''}</td>
                                     </tr>`;
                             });
                             
@@ -1672,42 +1667,16 @@ function addItemToDetailTable(item) {
     tr.dataset.lineUid = lineUid;
     
     tr.innerHTML = `
-        <td class="px-3 py-2 text-center border-r border-gray-200">
-            <button class="w-6 h-6 flex items-center justify-center text-blue-600 hover:text-blue-800 transition-colors" onclick="addNewRow(this)" title="Add Row">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-            </button>
-        </td>
-        <td class="px-3 py-2 text-center border-r border-gray-200">
-            <button class="w-6 h-6 flex items-center justify-center text-red-600 hover:text-red-800 transition-colors" onclick="deleteRow(this)" title="Delete Row">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-            </button>
-        </td>
-        <td class="px-3 py-2 text-center border-r border-gray-200">
-            <button class="w-6 h-6 flex items-center justify-center text-gray-600 hover:text-blue-600 transition-colors" onclick="openItemLookup(this)" title="Lookup Item">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-            </button>
-        </td>
-        <td class="px-3 py-2 border-r border-gray-200">
-            <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500" value="" placeholder="Job Order">
-        </td>
-        <td class="px-3 py-2 border-r border-gray-200">
-            <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded text-xs bg-gray-50" value="${item.ItemCode || ''}" readonly>
-        </td>
-        <td class="px-3 py-2 border-r border-gray-200">
-            <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded text-xs bg-gray-50" value="${item.ItemName || ''}" readonly>
-        </td>
-        <td class="px-3 py-2 border-r border-gray-200">
-            <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded text-xs" value="${item.Brand || ''}">
-        </td>
-        <td class="px-3 py-2 border-r border-gray-200">
-            <input type="number" step="0.01" class="w-full px-2 py-1 border border-gray-300 rounded text-xs text-right" value="0.00" min="0">
-        </td>
-        <td class="px-3 py-2 border-r border-gray-200">
-            <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded text-xs" value="${item.UnitContent || 'Pcs'}">
-        </td>
-        <td class="px-3 py-2">
-            <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded text-xs" value="" placeholder="Line remark...">
-        </td>
+        <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table" onclick="openStockRMLookup()" title="Add Item from Stock RM"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
+        <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></td>
+        <td class="px-3 py-2 text-center border-r border-gray-200"><input type="checkbox" class="cursor-pointer w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"></td>
+        <td class="px-3 py-2 border-r border-gray-200"><input type="text" class="table-input w-full" value="" placeholder="Job Order"></td>
+        <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-blue-600 font-medium">${item.ItemCode || ''}</span></td>
+        <td class="px-3 py-2 border-r border-gray-200"><span class="text-gray-700">${item.ItemName || ''}</span></td>
+        <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-gray-600">${item.Brand || '--'}</span></td>
+        <td class="px-3 py-2 border-r border-gray-200"><input type="number" class="table-input w-full text-right" value="0.00" step="0.01"></td>
+        <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-gray-700">${item.UnitContent || 'Pcs'}</span></td>
+        <td class="px-3 py-2"><input type="text" class="table-input w-full" value="" placeholder="Add remark..."></td>
     `;
     
     tbody.appendChild(tr);
