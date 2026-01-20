@@ -46,7 +46,7 @@
     </div>
 </nav>
 
-<nav class="mobile-navbar lg:hidden fixed top-0 left-0 right-0 z-50 shadow-lg">
+<nav class="mobile-navbar lg:hidden fixed top-0 left-0 right-0 z-[100] shadow-lg">
     <div class="flex items-center justify-between px-3 sm:px-4 py-2.5 sm:py-3">
         <div class="flex items-center gap-2 flex-shrink-0">
             <h2 class="text-lg sm:text-xl md:text-2xl font-bold text-white m-0 whitespace-nowrap">

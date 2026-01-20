@@ -135,11 +135,11 @@
                             
                             <!-- New (Full Width) with Dropdown -->
                             @if(can_perform_action(84, 'ADD'))
-                            <div class="relative w-full" id="newButtonWrapper" style="z-index: 50;">
+                            <div class="relative w-full" id="newButtonWrapper" style="z-index: 40;">
                                 <button class="w-full px-3 py-2 bg-blue-600 text-white rounded-lg border border-blue-600 hover:bg-blue-700 hover:border-blue-700 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1" onclick="window.toggleDocTypeDropdown(event)">
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> New
                                 </button>
-                                <div id="docTypeDropdown" class="doc-type-dropdown hidden absolute left-0 right-0 mt-2 bg-white border border-gray-200 shadow-lg" style="max-height: 380px; overflow-y: auto; z-index: 9999;">
+                                <div id="docTypeDropdown" class="doc-type-dropdown hidden absolute left-0 right-0 mt-2 bg-white border border-gray-200 shadow-lg" style="max-height: 380px; overflow-y: auto; z-index: 50;">
                                     <!-- Dropdown content will be populated by JavaScript -->
                                 </div>
                             </div>
