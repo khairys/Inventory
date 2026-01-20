@@ -7,6 +7,32 @@ let alertCallback = null;
 let selectedRowTrxUid = null;
 let selectedRowDocNo = null;
 
+/**
+ * Helper function to set field disabled state with consistent styling
+ * @param {string} fieldId - The ID of the field element
+ * @param {boolean} disabled - Whether to disable the field
+ */
+function setFieldDisabled(fieldId, disabled) {
+    const field = document.getElementById(fieldId);
+    if (!field) return;
+    
+    field.disabled = disabled;
+    
+    if (disabled) {
+        // Apply gray background and not-allowed cursor for disabled fields
+        field.classList.remove('bg-white');
+        field.classList.add('bg-gray-100', 'cursor-not-allowed');
+        field.style.backgroundColor = '#f3f4f6';
+        field.style.cursor = 'not-allowed';
+    } else {
+        // Apply white background and normal cursor for enabled fields
+        field.classList.remove('bg-gray-100', 'cursor-not-allowed');
+        field.classList.add('bg-white');
+        field.style.backgroundColor = '#ffffff';
+        field.style.cursor = field.tagName === 'SELECT' ? 'pointer' : 'text';
+    }
+}
+
 const documentTypes = [
     {
         id: 'MEI',
@@ -663,17 +689,22 @@ function doSearch() {
                         toDeptSelect.add(newOption);
                     }
                     
-                    toDeptSelect.disabled = false; // Izinkan edit Dept Tujuan
+                    setFieldDisabled('toDeptSelect', false); // Izinkan edit Dept Tujuan
                     
                     // Set field lainnya - semua bisa diedit
-                    document.getElementById('shipToInput').value = doc.ShipTo || '';
-                    document.getElementById('shipToInput').disabled = false;
-                    document.getElementById('vehicleInput').value = doc.VehicleNo || '';
-                    document.getElementById('vehicleInput').disabled = false;
+                    const shipToInput = document.getElementById('shipToInput');
+                    shipToInput.value = doc.ShipTo || '';
+                    setFieldDisabled('shipToInput', false);
+                    
+                    const vehicleInput = document.getElementById('vehicleInput');
+                    vehicleInput.value = doc.VehicleNo || '';
+                    setFieldDisabled('vehicleInput', false);
+                    
                     // Tangani driver - cek berbagai nama field yang mungkin
                     const driverValue = doc.DriverName || doc.Driver || doc.DriverExpedition || '';
-                    document.getElementById('driverInput').value = driverValue;
-                    document.getElementById('driverInput').disabled = false;
+                    const driverInput = document.getElementById('driverInput');
+                    driverInput.value = driverValue;
+                    setFieldDisabled('driverInput', false);
                     
                     // Aktifkan tombol lookup
                     document.getElementById('btnShipTo').disabled = false;
@@ -789,8 +820,8 @@ function doSearch() {
         // Mode Baru: Buka kunci input agar bisa dipilih
         function setNewMode() {
             // Doc No tetap disabled karena auto-generated
-            document.getElementById('docNoInput').disabled = true;
-            document.getElementById('docDateInput').disabled = false;
+            setFieldDisabled('docNoInput', true);
+            setFieldDisabled('docDateInput', false);
         
             // Set tanggal hari ini
             const today = new Date().toISOString().split('T')[0];
@@ -806,15 +837,15 @@ function doSearch() {
                 fromDeptSelect.value = window.APP_USER.deptId;
             }
             // From Dept selalu disabled (tidak bisa diubah)
-            fromDeptSelect.disabled = true;
+            setFieldDisabled('fromDeptSelect', true);
             
             // To Dept tetap bisa dipilih
-            document.getElementById('toDeptSelect').disabled = false;
+            setFieldDisabled('toDeptSelect', false);
         
             // Aktifkan input Ship To, Vehicle, Driver
-            document.getElementById('shipToInput').disabled = false;
-            document.getElementById('vehicleInput').disabled = false;
-            document.getElementById('driverInput').disabled = false;
+            setFieldDisabled('shipToInput', false);
+            setFieldDisabled('vehicleInput', false);
+            setFieldDisabled('driverInput', false);
         
             // Update status badge
             document.getElementById('statusBadge').className = 'badge warning-pill';
@@ -829,14 +860,14 @@ function doSearch() {
         // Mode View: Kunci input agar tidak bisa diedit
         function setViewMode() {
             // Non-aktifkan field untuk view dokumen yang ada
-            document.getElementById('docNoInput').disabled = true;
-            document.getElementById('docDateInput').disabled = true;
+            setFieldDisabled('docNoInput', true);
+            setFieldDisabled('docDateInput', true);
 
             // ====================================================
             // BAGIAN PENTING: Mematikan Dropdown Dept (Read Only)
             // ====================================================
-            document.getElementById('fromDeptSelect').disabled = true;
-            document.getElementById('toDeptSelect').disabled = true;
+            setFieldDisabled('fromDeptSelect', true);
+            setFieldDisabled('toDeptSelect', true);
         
             // Tombol tetap aktif untuk lookup tapi field readonly
             document.getElementById('btnShipTo').disabled = false; 
