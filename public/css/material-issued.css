@@ -1,5 +1,27 @@
 /* Material Issued Styles */
 
+/* Input Field Styles - Consistent styling for disabled/enabled fields */
+input[disabled], 
+select[disabled],
+textarea[disabled],
+input[readonly],
+textarea[readonly] {
+    background-color: #f3f4f6 !important; /* bg-gray-100 */
+    cursor: not-allowed !important;
+    color: #4b5563 !important; /* text-gray-700 */
+}
+
+input:not([disabled]):not([readonly]), 
+select:not([disabled]),
+textarea:not([disabled]) {
+    background-color: #ffffff !important; /* bg-white */
+    cursor: text !important;
+}
+
+select:not([disabled]) {
+    cursor: pointer !important;
+}
+
 /* Row Selection Styles */
 .row-selectable {
     transition: background-color 0.2s ease;
