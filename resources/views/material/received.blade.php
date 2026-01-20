@@ -375,12 +375,18 @@
                                     <td class="px-2 py-1.5 text-center text-gray-700 hidden xl:table-cell">{{ $item->Operator ?? 'N/A' }}</td>
                                     <td class="px-2 py-1.5 text-center">
                                         @php
-                                            $statusConfig = match($item->LastDocStatus ?? 0) {
-                                                1 => ['class' => 'bg-yellow-100 text-yellow-800 border-yellow-200', 'text' => 'Draft'],
-                                                2 => ['class' => 'bg-blue-100 text-blue-800 border-blue-200', 'text' => $item->DataStatus ?? 'Processing'],
-                                                3 => ['class' => 'bg-green-100 text-green-800 border-green-200', 'text' => $item->DataStatus ?? 'Verified'],
-                                                default => ['class' => 'bg-gray-100 text-gray-800 border-gray-200', 'text' => $item->DataStatus ?? 'Unknown']
-                                            };
+                                            $statusText = $item->DataStatus ?? 'Unknown';
+                                            
+                                            // Map status berdasarkan LastDocStatus (berdasarkan data database)
+                                            // 1 = Open Data (hijau), 3 = Dept Verified (biru)
+                                            if ($item->LastDocStatus == 1) {
+                                                $statusConfig = ['class' => 'bg-green-100 text-green-800 border-green-200', 'text' => 'Open Data'];
+                                            } elseif ($item->LastDocStatus == 3) {
+                                                $statusConfig = ['class' => 'bg-blue-100 text-blue-800 border-blue-200', 'text' => 'Dept Verified'];
+                                            } else {
+                                                // Fallback untuk status lain yang tidak diketahui
+                                                $statusConfig = ['class' => 'bg-gray-100 text-gray-800 border-gray-200', 'text' => $statusText];
+                                            }
                                         @endphp
                                         <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border {{ $statusConfig['class'] }}">
                                             {{ $statusConfig['text'] }}
@@ -679,8 +685,8 @@
                         <thead class="bg-gray-100 sticky top-0 z-10">
                             <tr>
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Choice</th>
-                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Code</th>
-                                <th class="px-2 py-2 text-left font-semibold text-gray-700">Item Name</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Item Code</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700">Item Name</th>
                             </tr>
                         </thead>
                         <tbody id="itemLookupBody" class="divide-y divide-gray-100">
@@ -1722,9 +1728,9 @@
                     <td class="px-3 py-2.5 border-r border-gray-200">
                         <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded text-xs bg-gray-50" value="${item.ItemCode || ''}" placeholder="Item Code" disabled>
                     </td>
-                    <td class="px-3 py-2.5 text-gray-700 border-r border-gray-200 text-xs">${item.ItemName || ''}</td>
-                    <td class="px-3 py-2.5 text-gray-700 border-r border-gray-200 text-xs">${item.Brand || ''}</td>
-                    <td class="px-3 py-2.5 text-right border-r border-gray-200">
+                    <td class="px-3 py-2.5 text-center border-r border-gray-200 text-xs">${item.ItemName || ''}</td>
+                    <td class="px-3 py-2.5 text-center border-r border-gray-200 text-xs">${item.Brand || ''}</td>
+                    <td class="px-3 py-2.5 text-center border-r border-gray-200">
                         <input type="number" class="w-20 px-2 py-1 border border-gray-300 rounded text-right text-xs" value="${item.QtyTotal || 0}" step="0.01" onchange="updateItemQty(${index}, this.value)">
                     </td>
                     <td class="px-3 py-2.5 text-gray-700 border-r border-gray-200 text-xs text-center">${item.UnitContent || ''}</td>
