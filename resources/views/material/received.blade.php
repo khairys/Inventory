@@ -263,16 +263,6 @@
                                     </button>
                                     @endif
                                 </div>
-                                
-                                <!-- Cancel & Save -->
-                                <div class="flex gap-1.5">
-                                    <button type="button" id="btnCancel" class="flex-1 px-3 py-2 bg-red-50 border border-red-300 text-red-600 rounded-lg hover:bg-red-100 hover:text-red-700 hover:border-red-400 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1">
-                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Cancel
-                                    </button>
-                                    <button type="button" id="btnSave" class="flex-1 px-3 py-2 bg-emerald-600 text-white rounded-lg border border-emerald-600 hover:bg-emerald-700 hover:border-emerald-700 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1">
-                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg> Save
-                                    </button>
-                                </div>
                             </div>
                             
                             <!-- Desktop Buttons -->
@@ -329,16 +319,6 @@
                                     Export
                                 </button>
                                 @endif
-                                
-                                <button type="button" id="btnCancel" class="px-3 py-1.5 bg-red-50 border border-red-300 text-red-600 rounded-lg hover:bg-red-100 hover:text-red-700 hover:border-red-400 text-xs font-medium transition-all duration-300 flex items-center gap-1">
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                                    Cancel
-                                </button>
-                                
-                                <button type="button" id="btnSave" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg border border-emerald-600 hover:bg-emerald-700 hover:border-emerald-700 text-xs font-medium transition-all duration-300 flex items-center gap-1">
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
-                                    Save
-                                </button>
                             </div>
                         </form>
                     </div>
@@ -448,12 +428,6 @@
                         <div class="flex flex-wrap gap-1.5">
                             <button class="px-3 py-1.5 bg-gray-600 text-white rounded-lg hover:bg-gray-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="handleBack()">
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg> <span>Back</span>
-                            </button>
-                            <button class="px-3 py-1.5 bg-blue-600 text-white rounded-lg border border-blue-600 hover:bg-blue-700 hover:border-blue-700 text-xs font-medium transition-all duration-300 flex items-center gap-1" onclick="handleSave()">
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg> <span>Save</span>
-                            </button>
-                            <button class="px-3 py-1.5 bg-red-50 border border-red-300 text-red-600 rounded-lg hover:bg-red-100 hover:text-red-700 hover:border-red-400 text-xs font-medium transition-all duration-300 flex items-center gap-1" onclick="handleCancel()">
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> <span>Cancel</span>
                             </button>
                             
                             @if(can_perform_action(83, 'EXPORT'))
@@ -799,21 +773,21 @@
     <div id="periodModal" class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden border border-gray-200 animate-fade-in" style="max-height: 90vh; display: flex; flex-direction: column;">
             <!-- Header  -->
-            <div class="px-5 py-3 bg-gradient-to-r from-gray-100 to-gray-50 border-b border-gray-200">
+            <div class="px-5 py-3 bg-gradient-to-r from-gray-600 to-gray-700 border-b border-gray-200">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2.5">
-                        <div class="w-8 h-8 bg-gray-200 rounded-lg flex items-center justify-center">
-                            <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <div class="w-8 h-8 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
+                            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                             </svg>
                         </div>
                         <div>
-                            <h3 class="text-sm font-semibold text-gray-700">Select Period</h3>
-                            <p class="text-xs text-gray-500">Current Period: <span id="currentPeriodDisplay" class="font-medium text-gray-700">{{ $periode ?? date('Ym') }}</span></p>
+                            <h3 class="text-sm font-semibold text-white">Select Period</h3>
+                            <p class="text-xs text-gray-200">Current Period: <span id="currentPeriodDisplay" class="font-medium text-white">{{ $periode ?? date('Ym') }}</span></p>
                         </div>
                     </div>
-                    <button onclick="closePeriodModal()" class="w-7 h-7 rounded-lg bg-gray-200 hover:bg-gray-300 transition-all duration-200 flex items-center justify-center group">
-                        <svg class="w-4 h-4 text-gray-600 group-hover:rotate-90 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <button onclick="closePeriodModal()" class="w-7 h-7 rounded-lg bg-white bg-opacity-20 hover:bg-opacity-30 transition-all duration-200 flex items-center justify-center group">
+                        <svg class="w-4 h-4 text-white group-hover:rotate-90 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                         </svg>
                     </button>

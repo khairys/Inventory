@@ -1489,14 +1489,14 @@ function doSearch() {
                                 <table class="text-xs" id="detailTable-${trxUid}" style="width: max-content; min-width: 100%;">
                                     <thead class="bg-gray-100">
                                         <tr>
-                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap" style="width: 120px; min-width: 120px;">Item Code</th>
-                                            <th class="px-2 py-2 text-left font-semibold text-gray-700" style="width: 280px; min-width: 280px;">Item Name</th>
-                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap" style="width: 80px; min-width: 80px;">Brand</th>
-                                            <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap" style="width: 80px; min-width: 80px;">Qty Out</th>
-                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap" style="width: 60px; min-width: 60px;">Unit</th>
-                                            <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap" style="width: 150px; min-width: 150px;">Line Remark</th>
-                                            <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 80px; min-width: 80px;">Status</th>
-                                            <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 80px; min-width: 80px;">Period</th>
+                                            <th class="px-1.5 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 100px; min-width: 100px;">Item Code</th>
+                                            <th class="px-1.5 py-1.5 text-center font-semibold text-gray-700" style="width: 200px; min-width: 200px;">Item Name</th>
+                                            <th class="px-1.5 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 70px; min-width: 70px;">Brand</th>
+                                            <th class="px-1.5 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 70px; min-width: 70px;">Qty Out</th>
+                                            <th class="px-1.5 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 50px; min-width: 50px;">Unit</th>
+                                            <th class="px-1.5 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 120px; min-width: 120px;">Line Remark</th>
+                                            <th class="px-1.5 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 70px; min-width: 70px;">Status</th>
+                                            <th class="px-1.5 py-1.5 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 70px; min-width: 70px;">Period</th>
                                         </tr>
                                     </thead>
                                     <tbody>`;
@@ -1505,14 +1505,14 @@ function doSearch() {
                                 const rowClass = index % 2 === 0 ? 'bg-white hover:bg-gray-50' : 'bg-gray-50 hover:bg-gray-100';
                                 tableHtml += `
                                     <tr class="${rowClass} border-b border-gray-200 transition-colors">
-                                        <td class="px-2 py-1.5" style="width: 120px; min-width: 120px;"><span class="font-medium text-gray-700">${item.ItemCode || ''}</span></td>
-                                        <td class="px-2 py-1.5 text-gray-700" style="width: 280px; min-width: 280px;">${item.ItemName || ''}</td>
-                                        <td class="px-2 py-1.5 text-gray-700" style="width: 80px; min-width: 80px;">${item.Brand || ''}</td>
-                                        <td class="px-2 py-1.5 text-right font-semibold text-gray-700" style="width: 80px; min-width: 80px;">${parseFloat(item.QtyOut || 0).toFixed(2)}</td>
-                                        <td class="px-2 py-1.5 text-gray-700" style="width: 60px; min-width: 60px;">${item.UnitContent || 'Pcs'}</td>
-                                        <td class="px-2 py-1.5 text-gray-700" style="width: 150px; min-width: 150px;">${item.LineRemark || ''}</td>
-                                        <td class="px-2 py-1.5 text-center text-gray-700" style="width: 80px; min-width: 80px;">${item.LastDocStatus || ''}</td>
-                                        <td class="px-2 py-1.5 text-center text-gray-700" style="width: 80px; min-width: 80px;">${item.Period || ''}</td>
+                                        <td class="px-1.5 py-1.5 text-center" style="width: 100px; min-width: 100px;"><span class="font-medium text-gray-700">${item.ItemCode || ''}</span></td>
+                                        <td class="px-1.5 py-1.5 text-center text-gray-700" style="width: 200px; min-width: 200px;">${item.ItemName || ''}</td>
+                                        <td class="px-1.5 py-1.5 text-center text-gray-700" style="width: 70px; min-width: 70px;">${item.Brand || ''}</td>
+                                        <td class="px-1.5 py-1.5 text-center font-semibold text-gray-700" style="width: 70px; min-width: 70px;">${parseFloat(item.QtyOut || 0).toFixed(2)}</td>
+                                        <td class="px-1.5 py-1.5 text-center text-gray-700" style="width: 50px; min-width: 50px;">${item.UnitContent || 'Pcs'}</td>
+                                        <td class="px-1.5 py-1.5 text-center text-gray-700" style="width: 120px; min-width: 120px;">${item.LineRemark || ''}</td>
+                                        <td class="px-1.5 py-1.5 text-center text-gray-700" style="width: 70px; min-width: 70px;">${item.LastDocStatus || ''}</td>
+                                        <td class="px-1.5 py-1.5 text-center text-gray-700" style="width: 70px; min-width: 70px;">${item.Period || ''}</td>
                                     </tr>`;
                             });
                             
