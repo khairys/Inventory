@@ -560,10 +560,124 @@ function doSearch() {
                 'Do you want to <strong>save all changes</strong>?',
                 '💾 Save Confirmation'
             );
-            if (confirmed) {
-                // Data akan disimpan tanpa menampilkan modal success
-                formChanged = false;
-                captureFormData();
+            
+            if (!confirmed) return;
+            
+            try {
+                // Collect form data
+                const formData = {
+                    series_num: currentDocSeries || 0,
+                    doc_no: document.getElementById('docNoInput').value.trim(),
+                    trx_date: document.getElementById('docDateInput').value,
+                    dept_from: parseInt(document.getElementById('fromDeptSelect').value) || 0,
+                    dept_to: parseInt(document.getElementById('toDeptSelect').value) || 0,
+                    bp_code: '',  // Optional - Business Partner code
+                    reff_no: '',  // Reference number if any
+                    vehicle_no: document.getElementById('vehicleInput')?.value || '',
+                    driver_name: document.getElementById('driverInput')?.value || '',
+                    remarks: document.getElementById('remarkTextarea')?.value || '',
+                    doc_status: currentDocStatus || 1,
+                    items: []
+                };
+
+                // Validate required fields
+                if (!formData.doc_no) {
+                    await customAlert('Doc No is required', 'Validation Error');
+                    return;
+                }
+                if (!formData.trx_date) {
+                    await customAlert('Doc Date is required', 'Validation Error');
+                    return;
+                }
+                if (formData.dept_from === 0) {
+                    await customAlert('Please select From Dept', 'Validation Error');
+                    return;
+                }
+                if (formData.dept_to === 0) {
+                    await customAlert('Please select To Dept', 'Validation Error');
+                    return;
+                }
+
+                // Collect items from table (assuming there's a currentItems array or similar)
+                // You need to adapt this part based on how items are stored in the page
+                const itemsTable = document.querySelectorAll('#itemsTableBody tr');
+                itemsTable.forEach((row) => {
+                    const itemCode = row.querySelector('[data-item-code]')?.getAttribute('data-item-code');
+                    const qtyTotal = parseFloat(row.querySelector('[data-qty-total]')?.value) || 0;
+                    
+                    if (itemCode && qtyTotal > 0) {
+                        formData.items.push({
+                            item_code: itemCode,
+                            line_uid_po: row.querySelector('[data-line-uid-po]')?.getAttribute('data-line-uid-po') || '',
+                            qty_pack: parseFloat(row.querySelector('[data-qty-pack]')?.value) || 0,
+                            uom_pack: row.querySelector('[data-uom-pack]')?.value || '',
+                            qty_per_pack: parseFloat(row.querySelector('[data-qty-per-pack]')?.value) || 1,
+                            qty_total: qtyTotal,
+                            uom_content: row.querySelector('[data-uom-content]')?.value || 'PCS',
+                            currency: row.querySelector('[data-currency]')?.value || 'IDR',
+                            price: parseFloat(row.querySelector('[data-price]')?.value) || 0,
+                            doc_no_app: row.querySelector('[data-doc-no-app]')?.value || '',
+                            item_receive: row.querySelector('[data-item-receive]')?.value || '',
+                            use_start: row.querySelector('[data-use-start]')?.value || '',
+                            line_remark: row.querySelector('[data-line-remark]')?.value || ''
+                        });
+                    }
+                });
+
+                if (formData.items.length === 0) {
+                    await customAlert('Please add at least one item', 'Validation Error');
+                    return;
+                }
+
+                // Determine if this is create or update
+                const isUpdate = currentDocNo && currentDocNo.trim() !== '';
+                const url = isUpdate 
+                    ? `/material/issued/update/${currentTRX_UID || ''}`
+                    : '/material/issued/store';
+                const method = isUpdate ? 'PUT' : 'POST';
+
+                // Show loading message
+                const loadingMsg = isUpdate ? 'Updating document...' : 'Creating document...';
+                await customAlert(loadingMsg, 'Please Wait');
+
+                // Send request
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    await customAlert(result.message || 'Document saved successfully', 'Success');
+                    
+                    // Reset change tracking
+                    formChanged = false;
+                    
+                    // Reload page to show updated data
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1500);
+                } else {
+                    await customAlert(result.message || 'Failed to save document', 'Error');
+                    
+                    // Show validation errors if any
+                    if (result.errors) {
+                        let errorMsg = 'Validation errors:\n';
+                        Object.keys(result.errors).forEach(key => {
+                            errorMsg += `- ${result.errors[key][0]}\n`;
+                        });
+                        console.error(errorMsg);
+                    }
+                }
+                
+            } catch (error) {
+                console.error('Error saving document:', error);
+                await customAlert('Network error: ' + error.message, 'Error');
             }
         }
 

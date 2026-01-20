@@ -32,6 +32,11 @@ Route::middleware(['user.session'])->group(function () {
             Route::post('/generate-docno', [IssuedController::class, 'generateDocNo'])->name('generate-docno');
             Route::get('/detail-items/{trxUid}', [IssuedController::class, 'getDetailItems'])->name('detail-items');
             Route::get('/{docNo}', [IssuedController::class, 'show'])->name('show');
+            
+            // ✅ CRUD Routes (NEW)
+            Route::post('/store', [IssuedController::class, 'store'])->name('store');
+            Route::put('/update/{trxUid}', [IssuedController::class, 'update'])->name('update');
+            Route::delete('/destroy/{trxUid}', [IssuedController::class, 'destroy'])->name('destroy');
         });
     
     // Halaman Material Received - Module 83 - PROTECTED
@@ -51,6 +56,11 @@ Route::middleware(['user.session'])->group(function () {
             Route::get('/suppliers', [ReceivedController::class, 'getSuppliers'])->name('suppliers');
             Route::get('/periods', [ReceivedController::class, 'getPeriods'])->name('periods');
             Route::post('/save-period', [ReceivedController::class, 'savePeriod'])->name('save-period');
+            
+            // ✅ CRUD Routes (NEW)
+            Route::post('/store', [ReceivedController::class, 'store'])->name('store');
+            Route::put('/update/{trxUid}', [ReceivedController::class, 'update'])->name('update');
+            Route::delete('/destroy/{trxUid}', [ReceivedController::class, 'destroy'])->name('destroy');
         });
     
     // Halaman Material Stock - Module 85 - PROTECTED

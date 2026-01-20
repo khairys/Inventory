@@ -369,21 +369,45 @@ class ReceivedController extends Controller
         }
         
         try {
-            $search = $request->input('search', '');
+            $user = Session::get('user');
+            $deptId = $user['DeptId'] ?? 0;
+            $keyword = $request->input('search', '');
             
-            $items = DB::select(
-                'EXEC SP_Cari_ItemPOPR @cKeyword=?, @nTypeOrder=?',
-                [$search, 1]
-            );
+            // Fix: SP asli hanya punya 1 parameter @nDept (bukan @cKeyword dan @nTypeOrder)
+            $items = DB::select('EXEC SP_Cari_ItemPOPR ?', [$deptId]);
+            
+            // Filter di PHP jika ada keyword search
+            if (!empty($keyword)) {
+                $items = array_filter($items, function($item) use ($keyword) {
+                    return stripos($item->ItemName ?? '', $keyword) !== false ||
+                           stripos($item->ItemCode ?? '', $keyword) !== false ||
+                           stripos($item->DocPurchase ?? '', $keyword) !== false ||
+                           stripos($item->Brand ?? '', $keyword) !== false;
+                });
+                
+                // Re-index array after filter
+                $items = array_values($items);
+            }
+            
+            Log::info('Search items result', [
+                'deptId' => $deptId,
+                'keyword' => $keyword,
+                'count' => count($items)
+            ]);
             
             return response()->json([
                 'success' => true,
                 'items' => $items
             ]);
         } catch (\Exception $e) {
+            Log::error('Error searching items', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => 'Error: ' . $e->getMessage()
             ], 500);
         }
     }
@@ -711,6 +735,374 @@ class ReceivedController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * ✅ CREATE - Store new Material Received document
+     * Uses SP_Save_INV_RMIN and SP_Save_INV_RMIN_Detail
+     */
+    public function store(Request $request)
+    {
+        // Check ADD permission
+        if (!can_perform_action(self::MODULE_ID, 'ADD')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to create new documents',
+                'code' => 'PERMISSION_DENIED'
+            ], 403);
+        }
+
+        try {
+            DB::beginTransaction();
+
+            $user = Session::get('user');
+            $userId = $user['UserId'] ?? null;
+            $location = $user['Location'] ?? 'SKI';
+
+            // Validate required fields
+            $request->validate([
+                'series_num' => 'required|integer',
+                'doc_no' => 'required|string',
+                'trx_date' => 'required|date',
+                'dept_id' => 'required|integer',
+                'items' => 'required|array|min:1',
+                'items.*.item_code' => 'required|string',
+                'items.*.qty_total' => 'required|numeric|min:0'
+            ]);
+
+            $seriesNum = $request->input('series_num');
+            $docNo = $request->input('doc_no');
+
+            // Validate user punya akses ke document series
+            if (!can_use_document_series(self::MODULE_ID, $seriesNum)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "You do not have permission to use document series {$seriesNum}",
+                    'code' => 'DOC_SERIES_ACCESS_DENIED'
+                ], 403);
+            }
+
+            // Generate TRX_UID
+            $trxUid = DB::selectOne("SELECT NEWID() as uid")->uid;
+            
+            // Get next DocNum
+            $docInfo = DB::selectOne("EXEC dbo.SP_ZDocNumbering ?, ?", [
+                $request->input('trx_date'),
+                $seriesNum
+            ]);
+            
+            $docNum = $docInfo->DocNum ?? 1;
+
+            // ✅ CALL SP_Save_INV_RMIN untuk save header
+            // Parameters: @cTRX_UID, @dTRX_Date, @nModuleId, @nSeriesNum, @nDocNum, @cDocNo, @cReffNo, 
+            //             @cLocation, @nDeptId, @cRemarks, @nCreatedBy, @dCreatedDate, @bEditable, @nLastDocStatus, @nPeriode
+            $headerResult = DB::select("EXEC SP_Save_INV_RMIN ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
+                $trxUid,                                  // @cTRX_UID
+                $request->input('trx_date'),              // @dTRX_Date
+                self::MODULE_ID,                          // @nModuleId (83)
+                $seriesNum,                               // @nSeriesNum
+                $docNum,                                  // @nDocNum
+                $docNo,                                   // @cDocNo
+                $request->input('reff_no', ''),           // @cReffNo
+                $location,                                // @cLocation
+                $request->input('dept_id'),               // @nDeptId
+                $request->input('remarks', ''),           // @cRemarks
+                $userId,                                  // @nCreatedBy
+                now(),                                    // @dCreatedDate
+                1,                                        // @bEditable (1 = yes)
+                1,                                        // @nLastDocStatus (1 = Draft)
+                $request->input('periode', 0)             // @nPeriode
+            ]);
+
+            // ✅ CALL SP_Save_INV_RMIN_Detail untuk setiap item
+            // Parameters: @cTRX_UID, @cLineUID, @cLineUIDPO, @cItemCode, @nQtyPack, @cUomPack, @nQtyPerPack, 
+            //             @nQtyTotal, @cUomContent, @cCur, @mPrice, @cDocNoApp, @cItemReceive, @cUseStart, 
+            //             @nItemLastDocStatus, @cLineRemark
+            foreach ($request->input('items') as $item) {
+                $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
+
+                $detailResult = DB::select("EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
+                    $trxUid,                              // @cTRX_UID
+                    $lineUid,                             // @cLineUID
+                    $item['line_uid_po'] ?? '',           // @cLineUIDPO (from PO)
+                    $item['item_code'],                   // @cItemCode
+                    $item['qty_pack'] ?? 0,               // @nQtyPack
+                    $item['uom_pack'] ?? '',              // @cUomPack
+                    $item['qty_per_pack'] ?? 1,           // @nQtyPerPack
+                    $item['qty_total'],                   // @nQtyTotal
+                    $item['uom_content'] ?? 'PCS',        // @cUomContent
+                    $item['currency'] ?? 'IDR',           // @cCur
+                    $item['price'] ?? 0,                  // @mPrice
+                    $item['doc_no_app'] ?? '',            // @cDocNoApp
+                    $item['item_receive'] ?? '',          // @cItemReceive
+                    $item['use_start'] ?? '',             // @cUseStart
+                    1,                                    // @nItemLastDocStatus
+                    $item['line_remark'] ?? ''            // @cLineRemark
+                ]);
+            }
+
+            // ✅ CRITICAL: Register document number using SP_ZDOC_SaveRegisterNumber
+            // Parameters: @nYear, @nSeriesNum, @nDocNum, @nUserId
+            DB::select("EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?", [
+                date('Y', strtotime($request->input('trx_date'))),  // @nYear
+                $seriesNum,                                         // @nSeriesNum
+                $docNum,                                            // @nDocNum
+                $userId                                             // @nUserId
+            ]);
+
+            DB::commit();
+
+            Log::info('Material Received document created via SP', [
+                'trxUid' => $trxUid,
+                'docNo' => $docNo,
+                'userId' => $userId,
+                'itemCount' => count($request->input('items'))
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Document created successfully',
+                'data' => [
+                    'trx_uid' => $trxUid,
+                    'doc_no' => $docNo,
+                    'items_count' => count($request->input('items'))
+                ]
+            ]);
+
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            DB::rollBack();
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed',
+                'errors' => $e->errors()
+            ], 422);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Failed to create Material Received document', [
+                'error' => $e->getMessage(),
+                'userId' => $user['UserId'] ?? null
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to create document: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * ✅ UPDATE - Update existing Material Received document
+     * Uses SP_Save_INV_RMIN and SP_Save_INV_RMIN_Detail
+     */
+    public function update(Request $request, $trxUid)
+    {
+        // Check EDIT permission
+        if (!can_perform_action(self::MODULE_ID, 'EDIT')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to edit documents',
+                'code' => 'PERMISSION_DENIED'
+            ], 403);
+        }
+
+        try {
+            DB::beginTransaction();
+
+            $user = Session::get('user');
+            $userId = $user['UserId'] ?? null;
+            $location = $user['Location'] ?? 'SKI';
+
+            // Validate required fields
+            $request->validate([
+                'series_num' => 'required|integer',
+                'doc_no' => 'required|string',
+                'trx_date' => 'required|date',
+                'dept_id' => 'required|integer',
+                'items' => 'required|array|min:1'
+            ]);
+
+            // Get existing document info
+            $existing = DB::selectOne(
+                "SELECT DocNo, SeriesNum, DocNum FROM INV_MR_Receive WHERE TRX_UID = ?",
+                [$trxUid]
+            );
+
+            if (!$existing) {
+                DB::rollBack();
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Document not found'
+                ], 404);
+            }
+
+            $seriesNum = $request->input('series_num');
+            $docNo = $request->input('doc_no');
+            $docNum = $existing->DocNum;  // Keep original DocNum
+
+            // Validate doc series access
+            if (!can_use_document_series(self::MODULE_ID, $seriesNum)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "You do not have permission to use document series {$seriesNum}",
+                    'code' => 'DOC_SERIES_ACCESS_DENIED'
+                ], 403);
+            }
+
+            // ✅ DELETE existing detail items first
+            DB::delete("DELETE FROM INV_MR_ReceiveDetail WHERE TRX_UID = ?", [$trxUid]);
+
+            // ✅ CALL SP_Save_INV_RMIN untuk update header
+            $headerResult = DB::select("EXEC SP_Save_INV_RMIN ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
+                $trxUid,                                  // @cTRX_UID (existing)
+                $request->input('trx_date'),              // @dTRX_Date
+                self::MODULE_ID,                          // @nModuleId
+                $seriesNum,                               // @nSeriesNum
+                $docNum,                                  // @nDocNum (keep original)
+                $docNo,                                   // @cDocNo
+                $request->input('reff_no', ''),           // @cReffNo
+                $location,                                // @cLocation
+                $request->input('dept_id'),               // @nDeptId
+                $request->input('remarks', ''),           // @cRemarks
+                $userId,                                  // @nCreatedBy
+                now(),                                    // @dCreatedDate
+                1,                                        // @bEditable
+                $request->input('doc_status', 1),         // @nLastDocStatus
+                $request->input('periode', 0)             // @nPeriode
+            ]);
+
+            // ✅ CALL SP_Save_INV_RMIN_Detail untuk setiap item (insert fresh)
+            foreach ($request->input('items') as $item) {
+                $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
+
+                $detailResult = DB::select("EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
+                    $trxUid,                              // @cTRX_UID
+                    $lineUid,                             // @cLineUID (new)
+                    $item['line_uid_po'] ?? '',           // @cLineUIDPO
+                    $item['item_code'],                   // @cItemCode
+                    $item['qty_pack'] ?? 0,               // @nQtyPack
+                    $item['uom_pack'] ?? '',              // @cUomPack
+                    $item['qty_per_pack'] ?? 1,           // @nQtyPerPack
+                    $item['qty_total'],                   // @nQtyTotal
+                    $item['uom_content'] ?? 'PCS',        // @cUomContent
+                    $item['currency'] ?? 'IDR',           // @cCur
+                    $item['price'] ?? 0,                  // @mPrice
+                    $item['doc_no_app'] ?? '',            // @cDocNoApp
+                    $item['item_receive'] ?? '',          // @cItemReceive
+                    $item['use_start'] ?? '',             // @cUseStart
+                    1,                                    // @nItemLastDocStatus
+                    $item['line_remark'] ?? ''            // @cLineRemark
+                ]);
+            }
+
+            DB::commit();
+
+            Log::info('Material Received document updated via SP', [
+                'trxUid' => $trxUid,
+                'docNo' => $docNo,
+                'userId' => $userId,
+                'itemCount' => count($request->input('items'))
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Document updated successfully',
+                'data' => [
+                    'trx_uid' => $trxUid,
+                    'doc_no' => $docNo,
+                    'items_count' => count($request->input('items'))
+                ]
+            ]);
+
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            DB::rollBack();
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed',
+                'errors' => $e->errors()
+            ], 422);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Failed to update Material Received document', [
+                'trxUid' => $trxUid,
+                'error' => $e->getMessage(),
+                'userId' => $user['UserId'] ?? null
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to update document: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * ✅ DELETE - Delete Material Received document
+     */
+    public function destroy($trxUid)
+    {
+        // Check DELETE permission
+        if (!can_perform_action(self::MODULE_ID, 'DELETE')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to delete documents',
+                'code' => 'PERMISSION_DENIED'
+            ], 403);
+        }
+
+        try {
+            DB::beginTransaction();
+
+            // Check if document exists
+            $document = DB::selectOne(
+                "SELECT DocNo FROM INV_MR_Receive WHERE TRX_UID = ?",
+                [$trxUid]
+            );
+
+            if (!$document) {
+                DB::rollBack();
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Document not found'
+                ], 404);
+            }
+
+            // Delete detail items first (foreign key constraint)
+            DB::delete("DELETE FROM INV_MR_ReceiveDetail WHERE TRX_UID = ?", [$trxUid]);
+
+            // Delete header
+            DB::delete("DELETE FROM INV_MR_Receive WHERE TRX_UID = ?", [$trxUid]);
+
+            DB::commit();
+
+            Log::info('Material Received document deleted', [
+                'trxUid' => $trxUid,
+                'docNo' => $document->DocNo,
+                'userId' => Session::get('user')['UserId'] ?? null
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Document deleted successfully',
+                'data' => [
+                    'trx_uid' => $trxUid,
+                    'doc_no' => $document->DocNo
+                ]
+            ]);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Failed to delete Material Received document', [
+                'trxUid' => $trxUid,
+                'error' => $e->getMessage()
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to delete document: ' . $e->getMessage()
             ], 500);
         }
     }

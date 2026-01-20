@@ -759,126 +759,108 @@ class IssuedController extends Controller
 
             $user = Session::get('user');
             $userId = $user['UserId'] ?? null;
+            $location = $user['Location'] ?? 'SKI';
 
             // Validate required fields
             $request->validate([
-                'doc_series' => 'required|integer',
+                'series_num' => 'required|integer',
                 'doc_no' => 'required|string',
                 'trx_date' => 'required|date',
                 'dept_from' => 'required|integer',
                 'dept_to' => 'required|integer',
                 'items' => 'required|array|min:1',
                 'items.*.item_code' => 'required|string',
-                'items.*.qty_out' => 'required|numeric|min:0'
+                'items.*.qty_total' => 'required|numeric|min:0'
             ]);
 
-            $docSeries = $request->input('doc_series');
+            $seriesNum = $request->input('series_num');
             $docNo = $request->input('doc_no');
-            $trxDate = $request->input('trx_date');
 
             // ⚠️ CRITICAL: Validate user punya akses ke document series
-            if (!can_use_document_series(self::MODULE_ID, $docSeries)) {
+            if (!can_use_document_series(self::MODULE_ID, $seriesNum)) {
                 return response()->json([
                     'success' => false,
-                    'message' => "You do not have permission to use document series {$docSeries}",
+                    'message' => "You do not have permission to use document series {$seriesNum}",
                     'code' => 'DOC_SERIES_ACCESS_DENIED'
                 ], 403);
             }
 
-            // Check if DocNo already exists
-            $exists = DB::selectOne(
-                "SELECT COUNT(*) as count FROM IM_RMOUT_Header WHERE DocNo = ?",
-                [$docNo]
-            );
-
-            if ($exists && $exists->count > 0) {
-                DB::rollBack();
-                return response()->json([
-                    'success' => false,
-                    'message' => "Document number {$docNo} already exists",
-                    'code' => 'DUPLICATE_DOCNO'
-                ], 422);
-            }
-
-            // Generate TRX_UID
+            // Generate TRX_UID (akan digunakan oleh SP sebagai identifier)
             $trxUid = DB::selectOne("SELECT NEWID() as uid")->uid;
+            
+            // Get next DocNum
+            $docInfo = DB::selectOne("EXEC dbo.SP_ZDocNumbering ?, ?", [
+                $request->input('trx_date'),
+                $seriesNum
+            ]);
+            
+            $docNum = $docInfo->DocNum ?? 1;
 
-            // Insert header
-            $headerData = [
-                'TRX_UID' => $trxUid,
-                'DocSeries' => $docSeries,
-                'DocNo' => $docNo,
-                'TRX_Date' => $trxDate,
-                'DeptIdFrom' => $request->input('dept_from'),
-                'DeptIdTo' => $request->input('dept_to'),
-                'VehicleNo' => $request->input('vehicle_no'),
-                'DriverName' => $request->input('driver_name'),
-                'ShipTo' => $request->input('ship_to'),
-                'Location' => $user['Location'] ?? 'SKI',
-                'Remarks' => $request->input('remarks'),
-                'LastDocStatus' => 1, // Draft
-                'CreatedBy' => $userId,
-                'CreatedDate' => now(),
-                'ModifiedBy' => $userId,
-                'ModifiedDate' => now()
-            ];
+            // ✅ CALL SP_Save_INV_RMOUT untuk save header
+            // SP Parameters: @cTRX_UID, @dTRX_Date, @nModuleId, @nSeriesNum, @nDocNum, @cDocNo, @cBP_Code, 
+            //                @cReffNo, @cVehicleNo, @cDriverName, @cLocation, @nDeptIdFrom, @nDeptIdTo, 
+            //                @cRemarks, @nCreatedBy, @dCreatedDate, @bEditable, @nLastDocStatus
+            $headerResult = DB::select("EXEC SP_Save_INV_RMOUT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
+                $trxUid,                                  // @cTRX_UID
+                $request->input('trx_date'),              // @dTRX_Date
+                self::MODULE_ID,                          // @nModuleId (84)
+                $seriesNum,                               // @nSeriesNum
+                $docNum,                                  // @nDocNum
+                $docNo,                                   // @cDocNo
+                $request->input('bp_code', ''),           // @cBP_Code (Business Partner - optional)
+                $request->input('reff_no', ''),           // @cReffNo
+                $request->input('vehicle_no', ''),        // @cVehicleNo
+                $request->input('driver_name', ''),       // @cDriverName
+                $location,                                // @cLocation
+                $request->input('dept_from'),             // @nDeptIdFrom
+                $request->input('dept_to'),               // @nDeptIdTo
+                $request->input('remarks', ''),           // @cRemarks
+                $userId,                                  // @nCreatedBy
+                now(),                                    // @dCreatedDate
+                1,                                        // @bEditable (1 = yes)
+                1                                         // @nLastDocStatus (1 = Draft)
+            ]);
 
-            // Build INSERT query
-            $fields = array_keys($headerData);
-            $placeholders = array_fill(0, count($fields), '?');
-
-            DB::insert(
-                "INSERT INTO IM_RMOUT_Header (" . implode(', ', $fields) . ") VALUES (" . implode(', ', $placeholders) . ")",
-                array_values($headerData)
-            );
-
-            // Insert detail items
-            $lineNo = 1;
+            // ✅ CALL SP_Save_INV_RMOUT_Detail untuk setiap item
+            // SP Parameters: @cTRX_UID, @cLineUID, @cLineUIDPO, @cItemCode, @nQtyPack, @cUomPack, @nQtyPerPack, 
+            //                @nQtyTotal, @cUomContent, @cCur, @mPrice, @cDocNoApp, @cItemReceive, @cUseStart, 
+            //                @nItemLastDocStatus, @cLineRemark
             foreach ($request->input('items') as $item) {
                 $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
 
-                $detailData = [
-                    'LINE_UID' => $lineUid,
-                    'TRX_UID' => $trxUid,
-                    'LineNo' => $lineNo++,
-                    'ItemCode' => $item['item_code'],
-                    'ItemName' => $item['item_name'] ?? null,
-                    'Brand' => $item['brand'] ?? null,
-                    'QtyOut' => $item['qty_out'],
-                    'UnitContent' => $item['unit'] ?? 'PCS',
-                    'LineRemark' => $item['line_remark'] ?? null,
-                    'JobOrder' => $item['job_order'] ?? null
-                ];
-
-                $detailFields = array_keys($detailData);
-                $detailPlaceholders = array_fill(0, count($detailFields), '?');
-
-                DB::insert(
-                    "INSERT INTO IM_RMOUT_Detail (" . implode(', ', $detailFields) . ") VALUES (" . implode(', ', $detailPlaceholders) . ")",
-                    array_values($detailData)
-                );
-            }
-
-            // ✅ CRITICAL: Register document number
-            $registered = DocumentNumberHelper::registerDocumentNumber(
-                self::MODULE_ID,
-                $docSeries,
-                $docNo,
-                $userId,
-                $trxDate,
-                $user['Location'] ?? 'SKI'
-            );
-
-            if (!$registered) {
-                Log::warning('Document saved but number registration failed', [
-                    'docNo' => $docNo,
-                    'series' => $docSeries
+                $detailResult = DB::select("EXEC SP_Save_INV_RMOUT_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
+                    $trxUid,                              // @cTRX_UID
+                    $lineUid,                             // @cLineUID
+                    $item['line_uid_po'] ?? '',           // @cLineUIDPO (from PO if any)
+                    $item['item_code'],                   // @cItemCode
+                    $item['qty_pack'] ?? 0,               // @nQtyPack
+                    $item['uom_pack'] ?? '',              // @cUomPack
+                    $item['qty_per_pack'] ?? 1,           // @nQtyPerPack
+                    $item['qty_total'],                   // @nQtyTotal
+                    $item['uom_content'] ?? 'PCS',        // @cUomContent
+                    $item['currency'] ?? 'IDR',           // @cCur
+                    $item['price'] ?? 0,                  // @mPrice
+                    $item['doc_no_app'] ?? '',            // @cDocNoApp (approval doc)
+                    $item['item_receive'] ?? '',          // @cItemReceive
+                    $item['use_start'] ?? '',             // @cUseStart
+                    1,                                    // @nItemLastDocStatus (1 = active)
+                    $item['line_remark'] ?? ''            // @cLineRemark
                 ]);
             }
 
+            // ✅ CRITICAL: Register document number using SP_ZDOC_SaveRegisterNumber
+            // Parameters: @nYear, @nSeriesNum, @nDocNum, @nUserId
+            DB::select("EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?", [
+                date('Y', strtotime($request->input('trx_date'))),  // @nYear
+                $seriesNum,                                         // @nSeriesNum
+                $docNum,                                            // @nDocNum
+                $userId                                             // @nUserId
+            ]);
+
             DB::commit();
 
-            Log::info('Material Issued document created', [
+            Log::info('Material Issued document created via SP', [
+                'trxUid' => $trxUid,
                 'docNo' => $docNo,
                 'userId' => $userId,
                 'itemCount' => count($request->input('items'))
@@ -946,10 +928,21 @@ class IssuedController extends Controller
 
             $user = Session::get('user');
             $userId = $user['UserId'] ?? null;
+            $location = $user['Location'] ?? 'SKI';
 
-            // Get existing document
+            // Validate required fields
+            $request->validate([
+                'series_num' => 'required|integer',
+                'doc_no' => 'required|string',
+                'trx_date' => 'required|date',
+                'dept_from' => 'required|integer',
+                'dept_to' => 'required|integer',
+                'items' => 'required|array|min:1'
+            ]);
+
+            // Get existing document info
             $existing = DB::selectOne(
-                "SELECT DocNo, DocSeries FROM IM_RMOUT_Header WHERE TRX_UID = ?",
+                "SELECT DocNo, SeriesNum, DocNum FROM INV_MR_Issued WHERE TRX_UID = ?",
                 [$trxUid]
             );
 
@@ -961,115 +954,75 @@ class IssuedController extends Controller
                 ], 404);
             }
 
-            $oldDocNo = $existing->DocNo;
-            $newDocNo = $request->input('doc_no', $oldDocNo);
-            $docSeries = $request->input('doc_series', $existing->DocSeries);
+            $seriesNum = $request->input('series_num');
+            $docNo = $request->input('doc_no');
+            $docNum = $existing->DocNum;  // Keep original DocNum
 
-            // If DocNo changed, validate new number
-            if ($newDocNo !== $oldDocNo) {
-                // Validate doc series access
-                if (!can_use_document_series(self::MODULE_ID, $docSeries)) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => "You do not have permission to use document series {$docSeries}",
-                        'code' => 'DOC_SERIES_ACCESS_DENIED'
-                    ], 403);
-                }
-
-                // Check if new DocNo already exists
-                $exists = DB::selectOne(
-                    "SELECT COUNT(*) as count FROM IM_RMOUT_Header WHERE DocNo = ? AND TRX_UID != ?",
-                    [$newDocNo, $trxUid]
-                );
-
-                if ($exists && $exists->count > 0) {
-                    DB::rollBack();
-                    return response()->json([
-                        'success' => false,
-                        'message' => "Document number {$newDocNo} already exists",
-                        'code' => 'DUPLICATE_DOCNO'
-                    ], 422);
-                }
+            // Validate doc series access
+            if (!can_use_document_series(self::MODULE_ID, $seriesNum)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "You do not have permission to use document series {$seriesNum}",
+                    'code' => 'DOC_SERIES_ACCESS_DENIED'
+                ], 403);
             }
 
-            // Update header
-            $updateFields = [];
-            $updateValues = [];
+            // ✅ DELETE existing detail items first (SP akan insert ulang)
+            DB::delete("DELETE FROM INV_MR_IssuedDetail WHERE TRX_UID = ?", [$trxUid]);
 
-            if ($request->has('trx_date')) {
-                $updateFields[] = 'TRX_Date = ?';
-                $updateValues[] = $request->input('trx_date');
-            }
-            if ($request->has('dept_from')) {
-                $updateFields[] = 'DeptIdFrom = ?';
-                $updateValues[] = $request->input('dept_from');
-            }
-            if ($request->has('dept_to')) {
-                $updateFields[] = 'DeptIdTo = ?';
-                $updateValues[] = $request->input('dept_to');
-            }
-            if ($request->has('vehicle_no')) {
-                $updateFields[] = 'VehicleNo = ?';
-                $updateValues[] = $request->input('vehicle_no');
-            }
-            if ($request->has('driver_name')) {
-                $updateFields[] = 'DriverName = ?';
-                $updateValues[] = $request->input('driver_name');
-            }
-            if ($request->has('ship_to')) {
-                $updateFields[] = 'ShipTo = ?';
-                $updateValues[] = $request->input('ship_to');
-            }
-            if ($request->has('remarks')) {
-                $updateFields[] = 'Remarks = ?';
-                $updateValues[] = $request->input('remarks');
-            }
-            if ($newDocNo !== $oldDocNo) {
-                $updateFields[] = 'DocNo = ?';
-                $updateValues[] = $newDocNo;
-                $updateFields[] = 'DocSeries = ?';
-                $updateValues[] = $docSeries;
-            }
+            // ✅ CALL SP_Save_INV_RMOUT untuk update header
+            $headerResult = DB::select("EXEC SP_Save_INV_RMOUT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
+                $trxUid,                                  // @cTRX_UID (existing)
+                $request->input('trx_date'),              // @dTRX_Date
+                self::MODULE_ID,                          // @nModuleId
+                $seriesNum,                               // @nSeriesNum
+                $docNum,                                  // @nDocNum (keep original)
+                $docNo,                                   // @cDocNo
+                $request->input('bp_code', ''),           // @cBP_Code
+                $request->input('reff_no', ''),           // @cReffNo
+                $request->input('vehicle_no', ''),        // @cVehicleNo
+                $request->input('driver_name', ''),       // @cDriverName
+                $location,                                // @cLocation
+                $request->input('dept_from'),             // @nDeptIdFrom
+                $request->input('dept_to'),               // @nDeptIdTo
+                $request->input('remarks', ''),           // @cRemarks
+                $userId,                                  // @nCreatedBy (will update ModifiedBy in SP)
+                now(),                                    // @dCreatedDate
+                1,                                        // @bEditable
+                $request->input('doc_status', 1)          // @nLastDocStatus
+            ]);
 
-            $updateFields[] = 'ModifiedBy = ?';
-            $updateValues[] = $userId;
-            $updateFields[] = 'ModifiedDate = ?';
-            $updateValues[] = now();
+            // ✅ CALL SP_Save_INV_RMOUT_Detail untuk setiap item (insert fresh)
+            foreach ($request->input('items') as $item) {
+                $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
 
-            $updateValues[] = $trxUid;
-
-            if (!empty($updateFields)) {
-                DB::update(
-                    "UPDATE IM_RMOUT_Header SET " . implode(', ', $updateFields) . " WHERE TRX_UID = ?",
-                    $updateValues
-                );
-            }
-
-            // If DocNo changed, register new number
-            if ($newDocNo !== $oldDocNo) {
-                $registered = DocumentNumberHelper::registerDocumentNumber(
-                    self::MODULE_ID,
-                    $docSeries,
-                    $newDocNo,
-                    $userId,
-                    $request->input('trx_date', date('Y-m-d')),
-                    $user['Location'] ?? 'SKI'
-                );
-
-                if (!$registered) {
-                    Log::warning('Document updated but new number registration failed', [
-                        'oldDocNo' => $oldDocNo,
-                        'newDocNo' => $newDocNo
-                    ]);
-                }
+                $detailResult = DB::select("EXEC SP_Save_INV_RMOUT_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
+                    $trxUid,                              // @cTRX_UID
+                    $lineUid,                             // @cLineUID (new)
+                    $item['line_uid_po'] ?? '',           // @cLineUIDPO
+                    $item['item_code'],                   // @cItemCode
+                    $item['qty_pack'] ?? 0,               // @nQtyPack
+                    $item['uom_pack'] ?? '',              // @cUomPack
+                    $item['qty_per_pack'] ?? 1,           // @nQtyPerPack
+                    $item['qty_total'],                   // @nQtyTotal
+                    $item['uom_content'] ?? 'PCS',        // @cUomContent
+                    $item['currency'] ?? 'IDR',           // @cCur
+                    $item['price'] ?? 0,                  // @mPrice
+                    $item['doc_no_app'] ?? '',            // @cDocNoApp
+                    $item['item_receive'] ?? '',          // @cItemReceive
+                    $item['use_start'] ?? '',             // @cUseStart
+                    1,                                    // @nItemLastDocStatus
+                    $item['line_remark'] ?? ''            // @cLineRemark
+                ]);
             }
 
             DB::commit();
 
-            Log::info('Material Issued document updated', [
+            Log::info('Material Issued document updated via SP', [
                 'trxUid' => $trxUid,
-                'docNo' => $newDocNo,
-                'userId' => $userId
+                'docNo' => $docNo,
+                'userId' => $userId,
+                'itemCount' => count($request->input('items'))
             ]);
 
             return response()->json([
@@ -1077,20 +1030,30 @@ class IssuedController extends Controller
                 'message' => 'Document updated successfully',
                 'data' => [
                     'trx_uid' => $trxUid,
-                    'doc_no' => $newDocNo
+                    'doc_no' => $docNo,
+                    'items_count' => count($request->input('items'))
                 ]
             ]);
 
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            DB::rollBack();
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed',
+                'errors' => $e->errors()
+            ], 422);
+
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('Error updating Material Issued document', [
+            Log::error('Failed to update Material Issued document', [
+                'trxUid' => $trxUid,
                 'error' => $e->getMessage(),
-                'trxUid' => $trxUid
+                'userId' => $user['UserId'] ?? null
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Error updating document: ' . $e->getMessage()
+                'message' => 'Failed to update document: ' . $e->getMessage()
             ], 500);
         }
     }

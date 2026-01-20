@@ -1870,11 +1870,111 @@
             const confirmed = await customConfirm('Save changes to this document?', 'Confirm Save');
             if (!confirmed) return;
             
-            // TODO: Implement save logic
-            alert('Save functionality will be implemented here');
-            
-            // Reset change tracking after successful save
-            captureFormData();
+            try {
+                // Collect form data
+                const formData = {
+                    series_num: currentDocSeries || 0,
+                    doc_no: document.getElementById('docNoInput').value.trim(),
+                    trx_date: document.getElementById('docDateInput').value,
+                    dept_id: parseInt(document.getElementById('toDeptSelect').value) || 0,
+                    dept_from: parseInt(document.getElementById('fromDeptSelect').value) || 0,
+                    reff_no: document.getElementById('refNumberInput')?.value || '',
+                    remarks: document.getElementById('remarksInput')?.value || '',
+                    periode: currentPeriodeCode || 0,
+                    doc_status: currentDocStatus || 1,
+                    items: []
+                };
+
+                // Validate required fields
+                if (!formData.doc_no) {
+                    await showAlert('error', 'Doc No is required');
+                    return;
+                }
+                if (!formData.trx_date) {
+                    await showAlert('error', 'Doc Date is required');
+                    return;
+                }
+                if (formData.dept_id === 0) {
+                    await showAlert('error', 'Please select To Dept');
+                    return;
+                }
+
+                // Collect items from table
+                currentItems.forEach((item, index) => {
+                    if (!item.ItemCode) return; // Skip empty rows
+
+                    formData.items.push({
+                        item_code: item.ItemCode || '',
+                        line_uid_po: item.LineUIDPO || '',
+                        qty_pack: parseFloat(item.QtyPack) || 0,
+                        uom_pack: item.UomPack || '',
+                        qty_per_pack: parseFloat(item.QtyPerPack) || 1,
+                        qty_total: parseFloat(item.QtyTotal) || 0,
+                        uom_content: item.UomContent || 'PCS',
+                        currency: item.Cur || 'IDR',
+                        price: parseFloat(item.Price) || 0,
+                        doc_no_app: item.DocNoApp || '',
+                        item_receive: item.ItemReceive || '',
+                        use_start: item.UseStart || '',
+                        line_remark: item.LineRemark || ''
+                    });
+                });
+
+                if (formData.items.length === 0) {
+                    await showAlert('error', 'Please add at least one item');
+                    return;
+                }
+
+                // Determine if this is create or update
+                const isUpdate = currentTRX_UID && currentTRX_UID.trim() !== '';
+                const url = isUpdate 
+                    ? `/material/received/update/${currentTRX_UID}`
+                    : '/material/received/store';
+                const method = isUpdate ? 'PUT' : 'POST';
+
+                // Show loading
+                const loadingMsg = isUpdate ? 'Updating document...' : 'Creating document...';
+                showAlert('info', loadingMsg);
+
+                // Send request
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    await showAlert('success', result.message || 'Document saved successfully');
+                    
+                    // Reset change tracking
+                    hasFormChanged = false;
+                    
+                    // Reload page to show updated data
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1500);
+                } else {
+                    await showAlert('error', result.message || 'Failed to save document');
+                    
+                    // Show validation errors if any
+                    if (result.errors) {
+                        let errorMsg = 'Validation errors:\n';
+                        Object.keys(result.errors).forEach(key => {
+                            errorMsg += `- ${result.errors[key][0]}\n`;
+                        });
+                        console.error(errorMsg);
+                    }
+                }
+                
+            } catch (error) {
+                console.error('Error saving document:', error);
+                await showAlert('error', 'Network error: ' + error.message);
+            }
         }
 
         // Handle cancel button
