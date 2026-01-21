@@ -999,60 +999,80 @@ class ReceivedController extends Controller
             // ✅ CALL SP_Save_INV_RMIN untuk save header (15 parameters)
             // Parameters: @TRX_UID, @TRX_Date, @ModuleId, @SeriesNum, @DocNum, @DocNo, @RefNumber, 
             //             @Location, @DeptIdFrom, @DeptIdTo, @Remarks, @CreatedBy, @CreatedDate, @Editable, @LastDocStatus
-            // Note: SP does not return result set, use statement() not select()
-            DB::statement("EXEC SP_Save_INV_RMIN ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
-                $trxUid,                                  // @TRX_UID
-                $request->input('trx_date'),              // @TRX_Date
-                self::MODULE_ID,                          // @ModuleId (83)
-                $seriesNum,                               // @SeriesNum
-                $docNum,                                  // @DocNum
-                $docNo,                                   // @DocNo
-                $request->input('reff_no', ''),           // @RefNumber
-                $location,                                // @Location
-                $request->input('dept_from', 0),          // @DeptIdFrom
-                $request->input('dept_id'),               // @DeptIdTo
-                $request->input('remarks', ''),           // @Remarks
-                $userId,                                  // @CreatedBy
-                now(),                                    // @CreatedDate
-                1,                                        // @Editable (1 = yes)
-                1                                         // @LastDocStatus (1 = Draft)
-            ]);
+            // Note: SP does not return result set, use PDO native with closeCursor()
+            $pdo = DB::connection()->getPdo();
+            
+            try {
+                $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMIN ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+                $stmt->execute([
+                    $trxUid,                                  // @TRX_UID
+                    $request->input('trx_date'),              // @TRX_Date
+                    self::MODULE_ID,                          // @ModuleId (83)
+                    $seriesNum,                               // @SeriesNum
+                    $docNum,                                  // @DocNum
+                    $docNo,                                   // @DocNo
+                    $request->input('reff_no', null),         // @RefNumber
+                    $location,                                // @Location
+                    $request->input('dept_from', null),       // @DeptIdFrom
+                    $request->input('dept_id'),               // @DeptIdTo
+                    $request->input('remarks', null),         // @Remarks
+                    $userId,                                  // @CreatedBy
+                    now(),                                    // @CreatedDate
+                    1,                                        // @Editable (1 = yes)
+                    1                                         // @LastDocStatus (1 = Draft)
+                ]);
+                $stmt->closeCursor();
+            } catch (\Exception $e) {
+                throw new \Exception("SP_Save_INV_RMIN failed: " . $e->getMessage());
+            }
 
             // ✅ CALL SP_Save_INV_RMIN_Detail untuk setiap item
             // Parameters: @TRX_UID, @LineUID, @LineUIDPO, @ItemCode, @QtyPack, @UomPack, @QtyPerPack, 
             //             @QtyTotal, @UomContent (SMALLINT!), @Cur (SMALLINT!), @Price, @DocNoApp, @ItemReceive, @UseStart, 
             //             @ItemLastDocStatus, @LineRemark
-            foreach ($request->input('items') as $item) {
-                $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
+            foreach ($request->input('items') as $index => $item) {
+                try {
+                    $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
 
-                DB::statement("EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
-                    $trxUid,                              // @TRX_UID
-                    $lineUid,                             // @LineUID
-                    $item['line_uid_po'] ?? '',           // @LineUIDPO (from PO)
-                    $item['item_code'],                   // @ItemCode
-                    $item['qty_pack'] ?? 0,               // @QtyPack
-                    $item['uom_pack'] ?? '',              // @UomPack
-                    $item['qty_per_pack'] ?? 1,           // @QtyPerPack
-                    $item['qty_total'],                   // @QtyTotal
-                    $item['uom_content_id'] ?? 1,         // @UomContent (SMALLINT ID, default 1 = PCS)
-                    $item['currency_id'] ?? 1,            // @Cur (SMALLINT ID, default 1 = IDR)
-                    $item['price'] ?? 0,                  // @Price
-                    $item['doc_no_app'] ?? '',            // @DocNoApp
-                    $item['item_receive'] ?? 0,           // @ItemReceive (bit)
-                    $item['use_start'] ?? 0,              // @UseStart (bit)
-                    1,                                    // @ItemLastDocStatus
-                    $item['line_remark'] ?? ''            // @LineRemark
-                ]);
+                    $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+                    $stmt->execute([
+                        $trxUid,                              // @TRX_UID
+                        $lineUid,                             // @LineUID
+                        $item['line_uid_po'] ?? '',           // @LineUIDPO (from PO)
+                        $item['item_code'],                   // @ItemCode
+                        $item['qty_pack'] ?? 0,               // @QtyPack
+                        $item['uom_pack'] ?? '',              // @UomPack
+                        $item['qty_per_pack'] ?? 1,           // @QtyPerPack
+                        $item['qty_total'],                   // @QtyTotal
+                        $item['uom_content_id'] ?? 1,         // @UomContent (SMALLINT ID, default 1 = PCS)
+                        $item['currency_id'] ?? 1,            // @Cur (SMALLINT ID, default 1 = IDR)
+                        $item['price'] ?? 0,                  // @Price
+                        $item['doc_no_app'] ?? '',            // @DocNoApp
+                        $item['item_receive'] ?? 0,           // @ItemReceive (bit)
+                        $item['use_start'] ?? 0,              // @UseStart (bit)
+                        1,                                    // @ItemLastDocStatus
+                        $item['line_remark'] ?? ''            // @LineRemark
+                    ]);
+                    $stmt->closeCursor();
+                } catch (\Exception $e) {
+                    throw new \Exception("SP_Save_INV_RMIN_Detail failed for item #{$index} ({$item['item_code']}): " . $e->getMessage());
+                }
             }
 
             // ✅ CRITICAL: Register document number using SP_ZDOC_SaveRegisterNumber
             // Parameters: @nYear, @nSeriesNum, @nDocNum, @nUserId
-            DB::statement("EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?", [
-                date('Y', strtotime($request->input('trx_date'))),  // @nYear
-                $seriesNum,                                         // @nSeriesNum
-                $docNum,                                            // @nDocNum
-                $userId                                             // @nUserId
-            ]);
+            try {
+                $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?");
+                $stmt->execute([
+                    date('Y', strtotime($request->input('trx_date'))),  // @nYear
+                    $seriesNum,                                         // @nSeriesNum
+                    $docNum,                                            // @nDocNum
+                    $userId                                             // @nUserId
+                ]);
+                $stmt->closeCursor();
+            } catch (\Exception $e) {
+                throw new \Exception("SP_ZDOC_SaveRegisterNumber failed: " . $e->getMessage());
+            }
 
             DB::commit();
 
@@ -1157,46 +1177,60 @@ class ReceivedController extends Controller
             DB::delete("DELETE FROM INV_MR_ReceiveDetail WHERE TRX_UID = ?", [$trxUid]);
 
             // ✅ CALL SP_Save_INV_RMIN untuk update header (15 parameters)
-            DB::statement("EXEC SP_Save_INV_RMIN ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
-                $trxUid,                                  // @TRX_UID (existing)
-                $request->input('trx_date'),              // @TRX_Date
-                self::MODULE_ID,                          // @ModuleId
-                $seriesNum,                               // @SeriesNum
-                $docNum,                                  // @DocNum (keep original)
-                $docNo,                                   // @DocNo
-                $request->input('reff_no', ''),           // @RefNumber
-                $location,                                // @Location
-                $request->input('dept_from', 0),          // @DeptIdFrom
-                $request->input('dept_id'),               // @DeptIdTo
-                $request->input('remarks', ''),           // @Remarks
-                $userId,                                  // @CreatedBy
-                now(),                                    // @CreatedDate
-                1,                                        // @Editable
-                $request->input('doc_status', 1)          // @LastDocStatus
-            ]);
+            $pdo = DB::connection()->getPdo();
+            
+            try {
+                $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMIN ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+                $stmt->execute([
+                    $trxUid,                                  // @TRX_UID (existing)
+                    $request->input('trx_date'),              // @TRX_Date
+                    self::MODULE_ID,                          // @ModuleId
+                    $seriesNum,                               // @SeriesNum
+                    $docNum,                                  // @DocNum (keep original)
+                    $docNo,                                   // @DocNo
+                    $request->input('reff_no', null),         // @RefNumber
+                    $location,                                // @Location
+                    $request->input('dept_from', null),       // @DeptIdFrom
+                    $request->input('dept_id'),               // @DeptIdTo
+                    $request->input('remarks', null),         // @Remarks
+                    $userId,                                  // @CreatedBy
+                    now(),                                    // @CreatedDate
+                    1,                                        // @Editable
+                    $request->input('doc_status', 1)          // @LastDocStatus
+                ]);
+                $stmt->closeCursor();
+            } catch (\Exception $e) {
+                throw new \Exception("SP_Save_INV_RMIN failed: " . $e->getMessage());
+            }
 
             // ✅ CALL SP_Save_INV_RMIN_Detail untuk setiap item (insert fresh)
-            foreach ($request->input('items') as $item) {
-                $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
+            foreach ($request->input('items') as $index => $item) {
+                try {
+                    $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
 
-                DB::statement("EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
-                    $trxUid,                              // @TRX_UID
-                    $lineUid,                             // @LineUID (new)
-                    $item['line_uid_po'] ?? '',           // @LineUIDPO
-                    $item['item_code'],                   // @ItemCode
-                    $item['qty_pack'] ?? 0,               // @QtyPack
-                    $item['uom_pack'] ?? '',              // @UomPack
-                    $item['qty_per_pack'] ?? 1,           // @QtyPerPack
-                    $item['qty_total'],                   // @QtyTotal
-                    $item['uom_content_id'] ?? 1,         // @UomContent (SMALLINT ID)
-                    $item['currency_id'] ?? 1,            // @Cur (SMALLINT ID)
-                    $item['price'] ?? 0,                  // @Price
-                    $item['doc_no_app'] ?? '',            // @DocNoApp
-                    $item['item_receive'] ?? 0,           // @ItemReceive (bit)
-                    $item['use_start'] ?? 0,              // @UseStart (bit)
-                    1,                                    // @ItemLastDocStatus
-                    $item['line_remark'] ?? ''            // @LineRemark
-                ]);
+                    $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+                    $stmt->execute([
+                        $trxUid,                              // @TRX_UID
+                        $lineUid,                             // @LineUID (new)
+                        $item['line_uid_po'] ?? '',           // @LineUIDPO
+                        $item['item_code'],                   // @ItemCode
+                        $item['qty_pack'] ?? 0,               // @QtyPack
+                        $item['uom_pack'] ?? '',              // @UomPack
+                        $item['qty_per_pack'] ?? 1,           // @QtyPerPack
+                        $item['qty_total'],                   // @QtyTotal
+                        $item['uom_content_id'] ?? 1,         // @UomContent (SMALLINT ID)
+                        $item['currency_id'] ?? 1,            // @Cur (SMALLINT ID)
+                        $item['price'] ?? 0,                  // @Price
+                        $item['doc_no_app'] ?? '',            // @DocNoApp
+                        $item['item_receive'] ?? 0,           // @ItemReceive (bit)
+                        $item['use_start'] ?? 0,              // @UseStart (bit)
+                        1,                                    // @ItemLastDocStatus
+                        $item['line_remark'] ?? ''            // @LineRemark
+                    ]);
+                    $stmt->closeCursor();
+                } catch (\Exception $e) {
+                    throw new \Exception("SP_Save_INV_RMIN_Detail failed for item #{$index} ({$item['item_code']}): " . $e->getMessage());
+                }
             }
 
             DB::commit();
