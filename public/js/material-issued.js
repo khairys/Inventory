@@ -1693,7 +1693,7 @@ function doSearch() {
         }
 
         // Toggle Detail Row Function
-        async function toggleDetail(event, trxUid) {
+        async function toggleDetail(event, trxUid, trxDate = '', period = '', deptId = '') {
             try {
                 if (event) {
                     event.stopPropagation();
@@ -1731,46 +1731,60 @@ function doSearch() {
                             const result = await response.json();
                             
                             if (result.success && result.items.length > 0) {
+                            // Format TRX_Date
+                            let formattedDate = '-';
+                            if (trxDate) {
+                                const date = new Date(trxDate);
+                                formattedDate = ('0' + date.getDate()).slice(-2) + '/' + ('0' + (date.getMonth() + 1)).slice(-2) + '/' + date.getFullYear();
+                            }
+                            
                             let tableHtml = `
-                                <div class="overflow-x-auto rounded-lg border border-gray-300">
-                                <table class="w-full text-xs" id="detailTable-${trxUid}">
-                                    <thead class="bg-gray-100">
-                                        <tr>
-                                            <th class="px-2 py-1.5 text-center font-semibold text-gray-700">Item Code</th>
-                                            <th class="px-2 py-1.5 text-center font-semibold text-gray-700">Item Name</th>
-                                            <th class="px-2 py-1.5 text-center font-semibold text-gray-700">Brand</th>
-                                            <th class="px-2 py-1.5 text-center font-semibold text-gray-700">Qty Out</th>
-                                            <th class="px-2 py-1.5 text-center font-semibold text-gray-700">Unit</th>
-                                            <th class="px-2 py-1.5 text-center font-semibold text-gray-700">Line Remark</th>
-                                            <th class="px-2 py-1.5 text-center font-semibold text-gray-700">Status</th>
-                                            <th class="px-2 py-1.5 text-center font-semibold text-gray-700">Period</th>
+                                <div class="overflow-x-auto">
+                                <table class="w-full text-xs border-collapse table-fixed border border-gray-300" id="detailTable-${trxUid}">
+                                    <colgroup>
+                                        <col style="width: 10%">
+                                        <col style="width: 7%">
+                                        <col style="width: 10%">
+                                        <col style="width: 22%">
+                                        <col style="width: 9%">
+                                        <col style="width: 8%">
+                                        <col style="width: 7%">
+                                        <col style="width: 14%">
+                                        <col style="width: 8%">
+                                        <col style="width: 6%">
+                                        <col style="width: 5%">
+                                    </colgroup>
+                                    <thead class="bg-gray-200">
+                                        <tr class="border-b border-gray-400">
+                                            <th class="px-2 py-2 text-left text-[11px] font-semibold text-gray-800 border-r border-gray-300">TRX_UID</th>
+                                            <th class="px-2 py-2 text-center text-[11px] font-semibold text-gray-800 border-r border-gray-300">TRX_Date</th>
+                                            <th class="px-2 py-2 text-left text-[11px] font-semibold text-gray-800 border-r border-gray-300">Item Code</th>
+                                            <th class="px-2 py-2 text-left text-[11px] font-semibold text-gray-800 border-r border-gray-300">Item Name</th>
+                                            <th class="px-2 py-2 text-center text-[11px] font-semibold text-gray-800 border-r border-gray-300">Brand</th>
+                                            <th class="px-2 py-2 text-right text-[11px] font-semibold text-gray-800 border-r border-gray-300">Qty Out</th>
+                                            <th class="px-2 py-2 text-center text-[11px] font-semibold text-gray-800 border-r border-gray-300">Unit Out</th>
+                                            <th class="px-2 py-2 text-left text-[11px] font-semibold text-gray-800 border-r border-gray-300">Line Remark</th>
+                                            <th class="px-2 py-2 text-center text-[11px] font-semibold text-gray-800 border-r border-gray-300">Last Doc St...</th>
+                                            <th class="px-2 py-2 text-center text-[11px] font-semibold text-gray-800 border-r border-gray-300">Period</th>
+                                            <th class="px-2 py-2 text-center text-[11px] font-semibold text-gray-800">Dept Id</th>
                                         </tr>
                                     </thead>
-                                    <tbody>`;
+                                    <tbody class="bg-white">`;
                             
                             result.items.forEach((item, index) => {
-                                const rowClass = index % 2 === 0 ? 'bg-white hover:bg-gray-50' : 'bg-gray-50 hover:bg-gray-100';
-                                
-                                // Map status badge berdasarkan LastDocStatus
-                                let statusBadge = '';
-                                if (item.LastDocStatus == 1) {
-                                    statusBadge = '<span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border bg-green-100 text-green-800 border-green-200">Open Data</span>';
-                                } else if (item.LastDocStatus == 3) {
-                                    statusBadge = '<span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border bg-blue-100 text-blue-800 border-blue-200">Dept Verified</span>';
-                                } else {
-                                    statusBadge = '<span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border bg-gray-100 text-gray-800 border-gray-200">Unknown</span>';
-                                }
-                                
                                 tableHtml += `
-                                    <tr class="${rowClass} border-b border-gray-200 transition-colors">
-                                        <td class="px-2 py-1.5 text-center"><span class="font-medium text-gray-700">${item.ItemCode || ''}</span></td>
-                                        <td class="px-2 py-1.5 text-center text-gray-700">${item.ItemName || ''}</td>
-                                        <td class="px-2 py-1.5 text-center text-gray-700">${item.Brand || ''}</td>
-                                        <td class="px-2 py-1.5 text-center font-semibold text-gray-700">${parseFloat(item.QtyOut || 0).toFixed(2)}</td>
-                                        <td class="px-2 py-1.5 text-center text-gray-700">${item.UnitContent || 'Pcs'}</td>
-                                        <td class="px-2 py-1.5 text-center text-gray-700">${item.LineRemark || ''}</td>
-                                        <td class="px-2 py-1.5 text-center">${statusBadge}</td>
-                                        <td class="px-2 py-1.5 text-center text-gray-700">${item.Period || ''}</td>
+                                    <tr class="border-b border-gray-200 hover:bg-blue-50">
+                                        <td class="px-2 py-1.5 border-r border-gray-300 text-[11px] truncate" title="${item.TRX_UID || '-'}">${(item.TRX_UID || '-').substring(0, 8)}...</td>
+                                        <td class="px-2 py-1.5 border-r border-gray-300 text-[11px] text-center text-gray-700">${formattedDate}</td>
+                                        <td class="px-2 py-1.5 border-r border-gray-300 text-[11px]"><span class="font-semibold text-gray-900">${item.ItemCode || '-'}</span></td>
+                                        <td class="px-2 py-1.5 border-r border-gray-300 text-gray-700 text-[11px] truncate" title="${item.ItemName || '-'}">${item.ItemName || '-'}</td>
+                                        <td class="px-2 py-1.5 border-r border-gray-300 text-gray-700 text-[11px] text-center">${item.Brand || '--'}</td>
+                                        <td class="px-2 py-1.5 text-right border-r border-gray-300 font-semibold text-gray-900 text-[11px]">${parseFloat(item.QtyOut || 0).toFixed(2)}</td>
+                                        <td class="px-2 py-1.5 text-center border-r border-gray-300 text-gray-700 text-[11px]">${item.UnitOut || 'Pcs'}</td>
+                                        <td class="px-2 py-1.5 border-r border-gray-300 text-gray-700 text-[11px] truncate" title="${item.LineRemark || '-'}">${item.LineRemark || '-'}</td>
+                                        <td class="px-2 py-1.5 text-center text-gray-700 text-[11px]">${item.statrec || '0'}</td>
+                                        <td class="px-2 py-1.5 text-center text-gray-700 text-[11px]">${period || '-'}</td>
+                                        <td class="px-2 py-1.5 text-center text-gray-700 text-[11px]">${deptId || '-'}</td>
                                     </tr>`;
                             });
                             
