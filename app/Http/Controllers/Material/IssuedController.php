@@ -851,62 +851,77 @@ class IssuedController extends Controller
             // SP Parameters: @cTRX_UID, @dTRX_Date, @nModuleId, @nSeriesNum, @nDocNum, @cDocNo, @cBP_Code, 
             //                @cReffNo, @cVehicleNo, @cDriverName, @cLocation, @nDeptIdFrom, @nDeptIdTo, 
             //                @cRemarks, @nCreatedBy, @dCreatedDate, @bEditable, @nLastDocStatus
-            $headerResult = DB::select("EXEC SP_Save_INV_RMOUT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
-                $trxUid,                                  // @cTRX_UID
-                $request->input('trx_date'),              // @dTRX_Date
-                self::MODULE_ID,                          // @nModuleId (84)
-                $seriesNum,                               // @nSeriesNum
-                $docNum,                                  // @nDocNum
-                $docNo,                                   // @cDocNo
-                $request->input('bp_code', ''),           // @cBP_Code (Business Partner - optional)
-                $request->input('reff_no', ''),           // @cReffNo
-                $request->input('vehicle_no', ''),        // @cVehicleNo
-                $request->input('driver_name', ''),       // @cDriverName
-                $location,                                // @cLocation
-                $request->input('dept_from'),             // @nDeptIdFrom
-                $request->input('dept_to'),               // @nDeptIdTo
-                $request->input('remarks', ''),           // @cRemarks
-                $userId,                                  // @nCreatedBy
-                now(),                                    // @dCreatedDate
-                1,                                        // @bEditable (1 = yes)
-                1                                         // @nLastDocStatus (1 = Draft)
-            ]);
+            $pdo = DB::connection()->getPdo();
+            
+            try {
+                $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMOUT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+                $stmt->execute([
+                    $trxUid,                                  // @cTRX_UID
+                    $request->input('trx_date'),              // @dTRX_Date
+                    self::MODULE_ID,                          // @nModuleId (84)
+                    $seriesNum,                               // @nSeriesNum
+                    $docNum,                                  // @nDocNum
+                    $docNo,                                   // @cDocNo
+                    $request->input('bp_code', null),         // @cBP_Code (Business Partner - optional)
+                    $request->input('reff_no', null),         // @cReffNo
+                    $request->input('vehicle_no', null),      // @cVehicleNo
+                    $request->input('driver_name', null),     // @cDriverName
+                    $location,                                // @cLocation
+                    $request->input('dept_from'),             // @nDeptIdFrom
+                    $request->input('dept_to'),               // @nDeptIdTo
+                    $request->input('remarks', null),         // @cRemarks
+                    $userId,                                  // @nCreatedBy
+                    now(),                                    // @dCreatedDate
+                    1,                                        // @bEditable (1 = yes)
+                    1                                         // @nLastDocStatus (1 = Draft)
+                ]);
+                $stmt->closeCursor();
+            } catch (\Exception $e) {
+                throw new \Exception("SP_Save_INV_RMOUT failed: " . $e->getMessage());
+            }
 
             // ✅ CALL SP_Save_INV_RMOUT_Detail untuk setiap item
-            // SP Parameters: @cTRX_UID, @cLineUID, @cLineUIDPO, @cItemCode, @nQtyPack, @cUomPack, @nQtyPerPack, 
-            //                @nQtyTotal, @cUomContent, @cCur, @mPrice, @cDocNoApp, @cItemReceive, @cUseStart, 
-            //                @nItemLastDocStatus, @cLineRemark
-            foreach ($request->input('items') as $item) {
-                $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
+            // SP Parameters: @TRX_UID, @LineUID, @LineUIDJO, @ItemCode, @QtyPack, @UnitPack, @QtyPerPack,
+            //                @QtyOut, @UomOut (SMALLINT!), @Cur (SMALLINT!), @Price, @LineRemark
+            foreach ($request->input('items') as $index => $item) {
+                try {
+                    $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
 
-                $detailResult = DB::select("EXEC SP_Save_INV_RMOUT_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
-                    $trxUid,                              // @cTRX_UID
-                    $lineUid,                             // @cLineUID
-                    $item['line_uid_po'] ?? '',           // @cLineUIDPO (from PO if any)
-                    $item['item_code'],                   // @cItemCode
-                    $item['qty_pack'] ?? 0,               // @nQtyPack
-                    $item['uom_pack'] ?? '',              // @cUomPack
-                    $item['qty_per_pack'] ?? 1,           // @nQtyPerPack
-                    $item['qty_total'],                   // @nQtyTotal
-                    $item['uom_content'] ?? 'PCS',        // @cUomContent
-                    $item['currency'] ?? 'IDR',           // @cCur
-                    $item['price'] ?? 0,                  // @mPrice
-                    $item['doc_no_app'] ?? '',            // @cDocNoApp (approval doc)
-                    $item['item_receive'] ?? '',          // @cItemReceive
-                    $item['use_start'] ?? '',             // @cUseStart
-                    1,                                    // @nItemLastDocStatus (1 = active)
-                    $item['line_remark'] ?? ''            // @cLineRemark
-                ]);
+                    $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMOUT_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+                    $stmt->execute([
+                        $trxUid,                              // @TRX_UID
+                        $lineUid,                             // @LineUID
+                        $item['line_uid_po'] ?? '',           // @LineUIDJO (from Job Order/PO)
+                        $item['item_code'],                   // @ItemCode
+                        $item['qty_pack'] ?? 0,               // @QtyPack
+                        $item['uom_pack'] ?? '',              // @UnitPack
+                        $item['qty_per_pack'] ?? 1,           // @QtyPerPack
+                        $item['qty_total'],                   // @QtyOut
+                        $item['uom_out_id'] ?? 1,             // @UomOut (SMALLINT ID, default 1 = PCS)
+                        $item['currency_id'] ?? 1,            // @Cur (SMALLINT ID, default 1 = IDR)
+                        $item['price'] ?? 0,                  // @Price
+                        $item['line_remark'] ?? ''            // @LineRemark
+                    ]);
+                    $stmt->closeCursor();
+                } catch (\Exception $e) {
+                    throw new \Exception("SP_Save_INV_RMOUT_Detail failed for item #{$index} ({$item['item_code']}): " . $e->getMessage());
+                }
             }
 
             // ✅ CRITICAL: Register document number using SP_ZDOC_SaveRegisterNumber
             // Parameters: @nYear, @nSeriesNum, @nDocNum, @nUserId
-            DB::select("EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?", [
-                date('Y', strtotime($request->input('trx_date'))),  // @nYear
-                $seriesNum,                                         // @nSeriesNum
-                $docNum,                                            // @nDocNum
-                $userId                                             // @nUserId
-            ]);
+            try {
+                $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?");
+                $stmt->execute([
+                    date('Y', strtotime($request->input('trx_date'))),  // @nYear
+                    $seriesNum,                                         // @nSeriesNum
+                    $docNum,                                            // @nDocNum
+                    $userId                                             // @nUserId
+                ]);
+                $stmt->closeCursor();
+            } catch (\Exception $e) {
+                throw new \Exception("SP_ZDOC_SaveRegisterNumber failed: " . $e->getMessage());
+            }
 
             DB::commit();
 
@@ -1022,49 +1037,50 @@ class IssuedController extends Controller
             DB::delete("DELETE FROM INV_MR_IssuedDetail WHERE TRX_UID = ?", [$trxUid]);
 
             // ✅ CALL SP_Save_INV_RMOUT untuk update header
-            $headerResult = DB::select("EXEC SP_Save_INV_RMOUT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
+            $pdo = DB::connection()->getPdo();
+            $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMOUT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+            $stmt->execute([
                 $trxUid,                                  // @cTRX_UID (existing)
                 $request->input('trx_date'),              // @dTRX_Date
                 self::MODULE_ID,                          // @nModuleId
                 $seriesNum,                               // @nSeriesNum
                 $docNum,                                  // @nDocNum (keep original)
                 $docNo,                                   // @cDocNo
-                $request->input('bp_code', ''),           // @cBP_Code
-                $request->input('reff_no', ''),           // @cReffNo
-                $request->input('vehicle_no', ''),        // @cVehicleNo
-                $request->input('driver_name', ''),       // @cDriverName
+                $request->input('bp_code', null),         // @cBP_Code
+                $request->input('reff_no', null),         // @cReffNo
+                $request->input('vehicle_no', null),      // @cVehicleNo
+                $request->input('driver_name', null),     // @cDriverName
                 $location,                                // @cLocation
                 $request->input('dept_from'),             // @nDeptIdFrom
                 $request->input('dept_to'),               // @nDeptIdTo
-                $request->input('remarks', ''),           // @cRemarks
+                $request->input('remarks', null),         // @cRemarks
                 $userId,                                  // @nCreatedBy (will update ModifiedBy in SP)
                 now(),                                    // @dCreatedDate
                 1,                                        // @bEditable
                 $request->input('doc_status', 1)          // @nLastDocStatus
             ]);
+            $stmt->closeCursor();
 
             // ✅ CALL SP_Save_INV_RMOUT_Detail untuk setiap item (insert fresh)
             foreach ($request->input('items') as $item) {
                 $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
 
-                $detailResult = DB::select("EXEC SP_Save_INV_RMOUT_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
-                    $trxUid,                              // @cTRX_UID
-                    $lineUid,                             // @cLineUID (new)
-                    $item['line_uid_po'] ?? '',           // @cLineUIDPO
-                    $item['item_code'],                   // @cItemCode
-                    $item['qty_pack'] ?? 0,               // @nQtyPack
-                    $item['uom_pack'] ?? '',              // @cUomPack
-                    $item['qty_per_pack'] ?? 1,           // @nQtyPerPack
-                    $item['qty_total'],                   // @nQtyTotal
-                    $item['uom_content'] ?? 'PCS',        // @cUomContent
-                    $item['currency'] ?? 'IDR',           // @cCur
-                    $item['price'] ?? 0,                  // @mPrice
-                    $item['doc_no_app'] ?? '',            // @cDocNoApp
-                    $item['item_receive'] ?? '',          // @cItemReceive
-                    $item['use_start'] ?? '',             // @cUseStart
-                    1,                                    // @nItemLastDocStatus
-                    $item['line_remark'] ?? ''            // @cLineRemark
+                $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMOUT_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+                $stmt->execute([
+                    $trxUid,                              // @TRX_UID
+                    $lineUid,                             // @LineUID (new)
+                    $item['line_uid_po'] ?? '',           // @LineUIDJO
+                    $item['item_code'],                   // @ItemCode
+                    $item['qty_pack'] ?? 0,               // @QtyPack
+                    $item['uom_pack'] ?? '',              // @UnitPack
+                    $item['qty_per_pack'] ?? 1,           // @QtyPerPack
+                    $item['qty_total'],                   // @QtyOut
+                    $item['uom_out_id'] ?? 1,             // @UomOut (SMALLINT ID, default 1 = PCS)
+                    $item['currency_id'] ?? 1,            // @Cur (SMALLINT ID, default 1 = IDR)
+                    $item['price'] ?? 0,                  // @Price
+                    $item['line_remark'] ?? ''            // @LineRemark
                 ]);
+                $stmt->closeCursor();
             }
 
             DB::commit();

@@ -999,32 +999,36 @@ class ReceivedController extends Controller
             // ✅ CALL SP_Save_INV_RMIN untuk save header
             // Parameters: @cTRX_UID, @dTRX_Date, @nModuleId, @nSeriesNum, @nDocNum, @cDocNo, @cReffNo, 
             //             @cLocation, @nDeptId, @cRemarks, @nCreatedBy, @dCreatedDate, @bEditable, @nLastDocStatus, @nPeriode
-            $headerResult = DB::select("EXEC SP_Save_INV_RMIN ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
+            $pdo = DB::connection()->getPdo();
+            $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMIN ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+            $stmt->execute([
                 $trxUid,                                  // @cTRX_UID
                 $request->input('trx_date'),              // @dTRX_Date
                 self::MODULE_ID,                          // @nModuleId (83)
                 $seriesNum,                               // @nSeriesNum
                 $docNum,                                  // @nDocNum
                 $docNo,                                   // @cDocNo
-                $request->input('reff_no', ''),           // @cReffNo
+                $request->input('reff_no', null),         // @cReffNo
                 $location,                                // @cLocation
                 $request->input('dept_id'),               // @nDeptId
-                $request->input('remarks', ''),           // @cRemarks
+                $request->input('remarks', null),         // @cRemarks
                 $userId,                                  // @nCreatedBy
                 now(),                                    // @dCreatedDate
                 1,                                        // @bEditable (1 = yes)
                 1,                                        // @nLastDocStatus (1 = Draft)
                 $request->input('periode', 0)             // @nPeriode
             ]);
+            $stmt->closeCursor();
 
             // ✅ CALL SP_Save_INV_RMIN_Detail untuk setiap item
             // Parameters: @cTRX_UID, @cLineUID, @cLineUIDPO, @cItemCode, @nQtyPack, @cUomPack, @nQtyPerPack, 
-            //             @nQtyTotal, @cUomContent, @cCur, @mPrice, @cDocNoApp, @cItemReceive, @cUseStart, 
+            //             @nQtyTotal, @cUomContent (SMALLINT!), @cCur (SMALLINT!), @mPrice, @cDocNoApp, @cItemReceive, @cUseStart, 
             //             @nItemLastDocStatus, @cLineRemark
             foreach ($request->input('items') as $item) {
                 $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
 
-                $detailResult = DB::select("EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
+                $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+                $stmt->execute([
                     $trxUid,                              // @cTRX_UID
                     $lineUid,                             // @cLineUID
                     $item['line_uid_po'] ?? '',           // @cLineUIDPO (from PO)
@@ -1033,25 +1037,28 @@ class ReceivedController extends Controller
                     $item['uom_pack'] ?? '',              // @cUomPack
                     $item['qty_per_pack'] ?? 1,           // @nQtyPerPack
                     $item['qty_total'],                   // @nQtyTotal
-                    $item['uom_content'] ?? 'PCS',        // @cUomContent
-                    $item['currency'] ?? 'IDR',           // @cCur
+                    $item['uom_content_id'] ?? 1,         // @cUomContent (SMALLINT ID, default 1 = PCS)
+                    $item['currency_id'] ?? 1,            // @cCur (SMALLINT ID, default 1 = IDR)
                     $item['price'] ?? 0,                  // @mPrice
                     $item['doc_no_app'] ?? '',            // @cDocNoApp
-                    $item['item_receive'] ?? '',          // @cItemReceive
-                    $item['use_start'] ?? '',             // @cUseStart
+                    $item['item_receive'] ?? 0,           // @cItemReceive (bit)
+                    $item['use_start'] ?? 0,              // @cUseStart (bit)
                     1,                                    // @nItemLastDocStatus
                     $item['line_remark'] ?? ''            // @cLineRemark
                 ]);
+                $stmt->closeCursor();
             }
 
             // ✅ CRITICAL: Register document number using SP_ZDOC_SaveRegisterNumber
             // Parameters: @nYear, @nSeriesNum, @nDocNum, @nUserId
-            DB::select("EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?", [
+            $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?");
+            $stmt->execute([
                 date('Y', strtotime($request->input('trx_date'))),  // @nYear
                 $seriesNum,                                         // @nSeriesNum
                 $docNum,                                            // @nDocNum
                 $userId                                             // @nUserId
             ]);
+            $stmt->closeCursor();
 
             DB::commit();
 
@@ -1156,29 +1163,33 @@ class ReceivedController extends Controller
             DB::delete("DELETE FROM INV_MR_ReceiveDetail WHERE TRX_UID = ?", [$trxUid]);
 
             // ✅ CALL SP_Save_INV_RMIN untuk update header
-            $headerResult = DB::select("EXEC SP_Save_INV_RMIN ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
+            $pdo = DB::connection()->getPdo();
+            $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMIN ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+            $stmt->execute([
                 $trxUid,                                  // @cTRX_UID (existing)
                 $request->input('trx_date'),              // @dTRX_Date
                 self::MODULE_ID,                          // @nModuleId
                 $seriesNum,                               // @nSeriesNum
                 $docNum,                                  // @nDocNum (keep original)
                 $docNo,                                   // @cDocNo
-                $request->input('reff_no', ''),           // @cReffNo
+                $request->input('reff_no', null),         // @cReffNo
                 $location,                                // @cLocation
                 $request->input('dept_id'),               // @nDeptId
-                $request->input('remarks', ''),           // @cRemarks
+                $request->input('remarks', null),         // @cRemarks
                 $userId,                                  // @nCreatedBy
                 now(),                                    // @dCreatedDate
                 1,                                        // @bEditable
                 $request->input('doc_status', 1),         // @nLastDocStatus
                 $request->input('periode', 0)             // @nPeriode
             ]);
+            $stmt->closeCursor();
 
             // ✅ CALL SP_Save_INV_RMIN_Detail untuk setiap item (insert fresh)
             foreach ($request->input('items') as $item) {
                 $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
 
-                $detailResult = DB::select("EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
+                $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+                $stmt->execute([
                     $trxUid,                              // @cTRX_UID
                     $lineUid,                             // @cLineUID (new)
                     $item['line_uid_po'] ?? '',           // @cLineUIDPO
@@ -1187,15 +1198,16 @@ class ReceivedController extends Controller
                     $item['uom_pack'] ?? '',              // @cUomPack
                     $item['qty_per_pack'] ?? 1,           // @nQtyPerPack
                     $item['qty_total'],                   // @nQtyTotal
-                    $item['uom_content'] ?? 'PCS',        // @cUomContent
-                    $item['currency'] ?? 'IDR',           // @cCur
+                    $item['uom_content_id'] ?? 1,         // @cUomContent (SMALLINT ID)
+                    $item['currency_id'] ?? 1,            // @cCur (SMALLINT ID)
                     $item['price'] ?? 0,                  // @mPrice
                     $item['doc_no_app'] ?? '',            // @cDocNoApp
-                    $item['item_receive'] ?? '',          // @cItemReceive
-                    $item['use_start'] ?? '',             // @cUseStart
+                    $item['item_receive'] ?? 0,           // @cItemReceive (bit)
+                    $item['use_start'] ?? 0,              // @cUseStart (bit)
                     1,                                    // @nItemLastDocStatus
                     $item['line_remark'] ?? ''            // @cLineRemark
                 ]);
+                $stmt->closeCursor();
             }
 
             DB::commit();
