@@ -996,25 +996,26 @@ class ReceivedController extends Controller
             
             $docNum = $docInfo->DocNum ?? 1;
 
-            // ✅ CALL SP_Save_INV_RMIN untuk save header
-            // Parameters: @cTRX_UID, @dTRX_Date, @nModuleId, @nSeriesNum, @nDocNum, @cDocNo, @cReffNo, 
-            //             @cLocation, @nDeptId, @cRemarks, @nCreatedBy, @dCreatedDate, @bEditable, @nLastDocStatus, @nPeriode
-            $headerResult = DB::select("EXEC SP_Save_INV_RMIN ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
-                $trxUid,                                  // @cTRX_UID
-                $request->input('trx_date'),              // @dTRX_Date
-                self::MODULE_ID,                          // @nModuleId (83)
-                $seriesNum,                               // @nSeriesNum
-                $docNum,                                  // @nDocNum
-                $docNo,                                   // @cDocNo
-                $request->input('reff_no', ''),           // @cReffNo
-                $location,                                // @cLocation
-                $request->input('dept_id'),               // @nDeptId
-                $request->input('remarks', ''),           // @cRemarks
-                $userId,                                  // @nCreatedBy
-                now(),                                    // @dCreatedDate
-                1,                                        // @bEditable (1 = yes)
-                1,                                        // @nLastDocStatus (1 = Draft)
-                $request->input('periode', 0)             // @nPeriode
+            // ✅ CALL SP_Save_INV_RMIN untuk save header (15 parameters)
+            // Parameters: @TRX_UID, @TRX_Date, @ModuleId, @SeriesNum, @DocNum, @DocNo, @RefNumber, 
+            //             @Location, @DeptIdFrom, @DeptIdTo, @Remarks, @CreatedBy, @CreatedDate, @Editable, @LastDocStatus
+            // Note: SP does not return result set, use statement() not select()
+            DB::statement("EXEC SP_Save_INV_RMIN ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
+                $trxUid,                                  // @TRX_UID
+                $request->input('trx_date'),              // @TRX_Date
+                self::MODULE_ID,                          // @ModuleId (83)
+                $seriesNum,                               // @SeriesNum
+                $docNum,                                  // @DocNum
+                $docNo,                                   // @DocNo
+                $request->input('reff_no', ''),           // @RefNumber
+                $location,                                // @Location
+                $request->input('dept_from', 0),          // @DeptIdFrom
+                $request->input('dept_id'),               // @DeptIdTo
+                $request->input('remarks', ''),           // @Remarks
+                $userId,                                  // @CreatedBy
+                now(),                                    // @CreatedDate
+                1,                                        // @Editable (1 = yes)
+                1                                         // @LastDocStatus (1 = Draft)
             ]);
 
             // ✅ CALL SP_Save_INV_RMIN_Detail untuk setiap item
@@ -1024,7 +1025,7 @@ class ReceivedController extends Controller
             foreach ($request->input('items') as $item) {
                 $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
 
-                $detailResult = DB::select("EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
+                DB::statement("EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
                     $trxUid,                              // @cTRX_UID
                     $lineUid,                             // @cLineUID
                     $item['line_uid_po'] ?? '',           // @cLineUIDPO (from PO)
@@ -1046,7 +1047,7 @@ class ReceivedController extends Controller
 
             // ✅ CRITICAL: Register document number using SP_ZDOC_SaveRegisterNumber
             // Parameters: @nYear, @nSeriesNum, @nDocNum, @nUserId
-            DB::select("EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?", [
+            DB::statement("EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?", [
                 date('Y', strtotime($request->input('trx_date'))),  // @nYear
                 $seriesNum,                                         // @nSeriesNum
                 $docNum,                                            // @nDocNum
@@ -1155,30 +1156,30 @@ class ReceivedController extends Controller
             // ✅ DELETE existing detail items first
             DB::delete("DELETE FROM INV_MR_ReceiveDetail WHERE TRX_UID = ?", [$trxUid]);
 
-            // ✅ CALL SP_Save_INV_RMIN untuk update header
-            $headerResult = DB::select("EXEC SP_Save_INV_RMIN ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
-                $trxUid,                                  // @cTRX_UID (existing)
-                $request->input('trx_date'),              // @dTRX_Date
-                self::MODULE_ID,                          // @nModuleId
-                $seriesNum,                               // @nSeriesNum
-                $docNum,                                  // @nDocNum (keep original)
-                $docNo,                                   // @cDocNo
-                $request->input('reff_no', ''),           // @cReffNo
-                $location,                                // @cLocation
-                $request->input('dept_id'),               // @nDeptId
-                $request->input('remarks', ''),           // @cRemarks
-                $userId,                                  // @nCreatedBy
-                now(),                                    // @dCreatedDate
-                1,                                        // @bEditable
-                $request->input('doc_status', 1),         // @nLastDocStatus
-                $request->input('periode', 0)             // @nPeriode
+            // ✅ CALL SP_Save_INV_RMIN untuk update header (15 parameters)
+            DB::statement("EXEC SP_Save_INV_RMIN ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
+                $trxUid,                                  // @TRX_UID (existing)
+                $request->input('trx_date'),              // @TRX_Date
+                self::MODULE_ID,                          // @ModuleId
+                $seriesNum,                               // @SeriesNum
+                $docNum,                                  // @DocNum (keep original)
+                $docNo,                                   // @DocNo
+                $request->input('reff_no', ''),           // @RefNumber
+                $location,                                // @Location
+                $request->input('dept_from', 0),          // @DeptIdFrom
+                $request->input('dept_id'),               // @DeptIdTo
+                $request->input('remarks', ''),           // @Remarks
+                $userId,                                  // @CreatedBy
+                now(),                                    // @CreatedDate
+                1,                                        // @Editable
+                $request->input('doc_status', 1)          // @LastDocStatus
             ]);
 
             // ✅ CALL SP_Save_INV_RMIN_Detail untuk setiap item (insert fresh)
             foreach ($request->input('items') as $item) {
                 $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
 
-                $detailResult = DB::select("EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
+                DB::statement("EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
                     $trxUid,                              // @cTRX_UID
                     $lineUid,                             // @cLineUID (new)
                     $item['line_uid_po'] ?? '',           // @cLineUIDPO

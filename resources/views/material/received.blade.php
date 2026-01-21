@@ -470,7 +470,7 @@
                         <!-- Field Form -->
                         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-4">
                             <div>
-                                <label class="block text-xs font-medium text-gray-700 mb-1">Doc No: <span class="text-blue-600 text-[10px]">(Auto Generated)</span></label>
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Doc No:</label>
                                 <input type="text" id="docNoInput" class="w-full px-2 py-1.5 border border-gray-300 rounded bg-gray-100 text-gray-700 text-xs cursor-not-allowed" value="" disabled readonly>
                             </div>
 
@@ -496,7 +496,7 @@
                             <div class="lg:col-span-2">
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Ref No:</label>
                                 <div class="flex gap-1.5">
-                                    <input type="text" id="refNumberInput" class="flex-1 px-2 py-1.5 border border-gray-300 rounded bg-white text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter reference number or click search to select from PO/PR" readonly>
+                                    <input type="text" id="refNumberInput" class="flex-1 px-2 py-1.5 border border-gray-300 rounded bg-white text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500 cursor-pointer hover:bg-blue-50" placeholder="Click to search and select from PO/PR documents" readonly onclick="openItemPOPRLookup()" title="Click to open PO/PR lookup">
                                     <button type="button" class="px-2.5 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors text-xs" onclick="openItemPOPRLookup()" title="Search and select items from PO/PR">
                                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                                     </button>
@@ -597,7 +597,7 @@
                     <table id="itemPOPRTable" class="text-xs" style="width: max-content; min-width: 100%;">
                         <thead class="bg-gray-100 sticky top-0 z-[1]">
                             <tr>
-                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap border border-gray-300" style="min-width: 60px;">Choice</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap border border-gray-300" style="min-width: 60px;">Select</th>
                                 <th onclick="sortItemPOPRTable(1)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap border border-gray-300" style="min-width: 120px;">Item Code ▲▼</th>
                                 <th onclick="sortItemPOPRTable(2)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap border border-gray-300" style="min-width: 250px;">Item Name ▲▼</th>
                                 <th onclick="sortItemPOPRTable(3)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap border border-gray-300" style="min-width: 100px;">Brand ▲▼</th>
@@ -1022,6 +1022,10 @@
         // Document types akan diload dari server
         let receivedDocumentTypes = [];
         let currentDocType = null; // Track currently selected document type
+        let currentDocSeries = null; // Current document series number
+        let currentPeriodeCode = {{ $periode ?? 'null' }}; // Current periode code from server
+        let currentDocStatus = null; // Current document status
+        let currentTRX_UID = null; // Current transaction UID (for edit mode)
         let alertCallback = null; // For custom alert callback
         let hasFormChanged = false; // Track if form has been modified
         let originalFormData = {}; // Store original form data for comparison
@@ -1682,6 +1686,13 @@
                     if (data.success) {
                         currentDocument = data.document;
                         currentItems = data.items || [];
+                        
+                        // Set global variables from loaded document
+                        currentTRX_UID = currentDocument.TRX_UID || null;
+                        currentDocSeries = currentDocument.SeriesNum || 0;
+                        currentPeriodeCode = currentDocument.Periode || 0;
+                        currentDocStatus = currentDocument.LastDocStatus || 1;
+                        
                         populateForm();
                     } else {
                         alert('Failed to load document: ' + data.message);
@@ -1696,6 +1707,16 @@
                 // New document mode
                 currentDocument = null;
                 currentItems = [];
+                
+                // Set global variables for new document
+                currentTRX_UID = null; // New document doesn't have TRX_UID yet
+                currentDocSeries = selectedDocType?.series || 0;
+                // Keep currentPeriodeCode from server (already initialized from PHP)
+                // If not set, it will use value from {{ $periode }}
+                if (!currentPeriodeCode) {
+                    currentPeriodeCode = {{ $periode ?? 0 }};
+                }
+                currentDocStatus = 1; // Default: Draft/Open
                 
                 // Generate DocNo based on selected document type
                 if (selectedDocType) {
@@ -1792,7 +1813,7 @@
             tbody.innerHTML = '';
             
             if (currentItems.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="10" class="px-4 py-8 text-center text-gray-400 text-xs">No items. Click + to add items.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="10" class="px-4 py-8 text-center text-gray-400 text-xs">No items selected. Select items from Item PO/PR to begin.</td></tr>';
                 return;
             }
             
@@ -2034,41 +2055,59 @@
 
                 // Validate required fields
                 if (!formData.doc_no) {
-                    await showAlert('error', 'Doc No is required');
+                    await customAlert('Doc No is required', 'Validation Error');
                     return;
                 }
                 if (!formData.trx_date) {
-                    await showAlert('error', 'Doc Date is required');
+                    await customAlert('Doc Date is required', 'Validation Error');
                     return;
                 }
                 if (formData.dept_id === 0) {
-                    await showAlert('error', 'Please select To Dept');
+                    await customAlert('Please select To Dept', 'Validation Error');
                     return;
                 }
 
-                // Collect items from table
-                currentItems.forEach((item, index) => {
-                    if (!item.ItemCode) return; // Skip empty rows
-
-                    formData.items.push({
-                        item_code: item.ItemCode || '',
-                        line_uid_po: item.LineUIDPO || '',
-                        qty_pack: parseFloat(item.QtyPack) || 0,
-                        uom_pack: item.UomPack || '',
-                        qty_per_pack: parseFloat(item.QtyPerPack) || 1,
-                        qty_total: parseFloat(item.QtyTotal) || 0,
-                        uom_content: item.UomContent || 'PCS',
-                        currency: item.Cur || 'IDR',
-                        price: parseFloat(item.Price) || 0,
-                        doc_no_app: item.DocNoApp || '',
-                        item_receive: item.ItemReceive || '',
-                        use_start: item.UseStart || '',
-                        line_remark: item.LineRemark || ''
-                    });
+                // Collect items from table rows (get current values from DOM)
+                const tbody = document.getElementById('itemTableBody');
+                const rows = tbody ? tbody.querySelectorAll('tr') : [];
+                
+                rows.forEach((row, index) => {
+                    // Skip the "No items" row
+                    const itemCodeSpan = row.querySelector('td:nth-child(5) span');
+                    if (!itemCodeSpan || !itemCodeSpan.textContent.trim()) return;
+                    
+                    const itemCode = itemCodeSpan.textContent.trim();
+                    const itemName = row.querySelector('td:nth-child(6) span')?.textContent.trim() || '';
+                    const brand = row.querySelector('td:nth-child(7) span')?.textContent.trim() || '';
+                    const qtyReceive = parseFloat(row.querySelector('td:nth-child(8) input.qty-receive')?.value || 0);
+                    const unitPO = row.querySelector('td:nth-child(9) span')?.textContent.trim() || '';
+                    const lineRemark = row.querySelector('td:nth-child(10) input.item-remark')?.value || '';
+                    const docPurchase = row.querySelector('td:nth-child(4) input')?.value || '';
+                    
+                    // Find corresponding item from currentItems to get additional data
+                    const currentItem = currentItems.find(item => item.ItemCode === itemCode);
+                    
+                    if (currentItem) {
+                        formData.items.push({
+                            item_code: itemCode,
+                            line_uid_po: currentItem.LineUIDPO || '',
+                            qty_pack: 0,                          // Not used in current form
+                            uom_pack: '',                         // Not used in current form
+                            qty_per_pack: 1,                      // Default to 1
+                            qty_total: qtyReceive,                // Use Qty Receive as Qty Total
+                            uom_content: unitPO || 'PCS',         // Use UnitPO as UOM
+                            currency: currentItem.Cur || 'IDR',
+                            price: parseFloat(currentItem.Price) || 0,
+                            doc_no_app: docPurchase,              // Doc Purchase number
+                            item_receive: '',                     // Not used in current form
+                            use_start: '',                        // Not used in current form
+                            line_remark: lineRemark
+                        });
+                    }
                 });
 
                 if (formData.items.length === 0) {
-                    await showAlert('error', 'Please add at least one item');
+                    await customAlert('Please add at least one item', 'Validation Error');
                     return;
                 }
 
@@ -2079,11 +2118,7 @@
                     : '/material/received/store';
                 const method = isUpdate ? 'PUT' : 'POST';
 
-                // Show loading
-                const loadingMsg = isUpdate ? 'Updating document...' : 'Creating document...';
-                showAlert('info', loadingMsg);
-
-                // Send request
+                // Send request (no loading alert needed)
                 const response = await fetch(url, {
                     method: method,
                     headers: {
@@ -2096,7 +2131,7 @@
                 const result = await response.json();
 
                 if (result.success) {
-                    await showAlert('success', result.message || 'Document saved successfully');
+                    await customAlert(result.message || 'Document saved successfully', 'Success');
                     
                     // Reset change tracking
                     hasFormChanged = false;
@@ -2106,21 +2141,20 @@
                         window.location.reload();
                     }, 1500);
                 } else {
-                    await showAlert('error', result.message || 'Failed to save document');
+                    let errorMsg = result.message || 'Failed to save document';
                     
                     // Show validation errors if any
                     if (result.errors) {
-                        let errorMsg = 'Validation errors:\n';
-                        Object.keys(result.errors).forEach(key => {
-                            errorMsg += `- ${result.errors[key][0]}\n`;
-                        });
-                        console.error(errorMsg);
+                        const errors = Object.values(result.errors).flat();
+                        errorMsg += '\n\n' + errors.join('\n');
                     }
+                    
+                    await customAlert(errorMsg, 'Error');
                 }
                 
             } catch (error) {
                 console.error('Error saving document:', error);
-                await showAlert('error', 'Network error: ' + error.message);
+                await customAlert('Network error: ' + error.message, 'Error');
             }
         }
 
@@ -2817,18 +2851,37 @@
             tbody.innerHTML = '';
             validItems.forEach((item, index) => {
                 const row = document.createElement('tr');
-                row.className = index % 2 === 0 ? 'bg-white hover:bg-gray-50' : 'bg-gray-50 hover:bg-gray-100';
-                row.className += ' border-b border-gray-200 transition-colors';
+                row.className = index % 2 === 0 ? 'bg-white hover:bg-blue-50' : 'bg-gray-50 hover:bg-blue-50';
+                row.className += ' border-b border-gray-200 transition-colors cursor-pointer';
+                row.setAttribute('data-row-id', item._rowId);
                 
                 // Sanitize ItemCode
                 const itemCode = (item.ItemCode || '').trim();
-                const rowId = item._rowId; // Use assigned row ID
+                const rowId = item._rowId;
                 
-                // Check if this specific row is selected (by rowId, not ItemCode)
+                // Auto-check if item already exists in detail table
+                const itemExistsInDetail = currentItems.some(detailItem => detailItem.ItemCode === itemCode);
+                if (itemExistsInDetail && !selectedItemPOPR.has(rowId)) {
+                    selectedItemPOPR.add(rowId);
+                }
+                
+                // Check if this specific row is selected
                 const isSelected = selectedItemPOPR.has(rowId);
                 
+                // Make entire row clickable
+                row.onclick = function(e) {
+                    // Don't toggle if clicking checkbox itself
+                    if (e.target.type !== 'checkbox') {
+                        const checkbox = this.querySelector('.item-popr-checkbox');
+                        if (checkbox) {
+                            checkbox.checked = !checkbox.checked;
+                            toggleItemPOPRSelection(rowId);
+                        }
+                    }
+                };
+                
                 row.innerHTML = `
-                    <td class="px-2 py-1.5 text-center border border-gray-300">
+                    <td class="px-2 py-1.5 text-center border border-gray-300" onclick="event.stopPropagation()">
                         <input type="checkbox" class="item-popr-checkbox cursor-pointer w-4 h-4" data-row-id="${rowId}" data-item-code="${itemCode}" onchange="toggleItemPOPRSelection(${rowId})" ${isSelected ? 'checked' : ''}>
                     </td>
                     <td class="px-2 py-1.5 text-center text-gray-700 border border-gray-300">${itemCode}</td>
@@ -2848,6 +2901,10 @@
                 
                 tbody.appendChild(row);
             });
+            
+            // Update counter after auto-checking items that exist in detail table
+            updateItemPOPRSelectedCount();
+            updateToggleButtonState();
         }
 
         // Toggle Item POPR Selection
@@ -2962,6 +3019,28 @@
         }
 
         // Add Selected Items to Detail Table
+        // Delete row function
+        function deleteRow(button) {
+            const row = button.closest('tr');
+            if (row) {
+                const itemCode = row.querySelector('td:nth-child(5) span')?.textContent || '';
+                
+                // Remove from currentItems array
+                if (itemCode) {
+                    currentItems = currentItems.filter(item => item.ItemCode !== itemCode);
+                }
+                
+                row.remove();
+                
+                // Check if table is now empty
+                const tbody = document.getElementById('itemTableBody');
+                if (tbody && tbody.querySelectorAll('tr').length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="10" class="px-4 py-8 text-center text-gray-400 text-xs">No items selected. Select items from Item PO/PR to begin.</td></tr>';
+                }
+            }
+        }
+        
+        // Add Selected Items to Detail Table with duplicate prevention
         function addSelectedItemPOPR() {
             if (selectedItemPOPR.size === 0) {
                 customAlert('Please select at least one item', 'Warning');
@@ -2971,10 +3050,40 @@
             const tbody = document.getElementById('itemTableBody');
             if (!tbody) return;
             
+            // Clear empty message if exists
+            if (currentItems.length === 0) {
+                tbody.innerHTML = '';
+            }
+            
+            let addedCount = 0;
+            let duplicateCount = 0;
+            
             // Get selected items by rowId
             selectedItemPOPR.forEach(rowId => {
                 const item = itemPOPRData.find(i => i._rowId === rowId);
                 if (item) {
+                    // Check for duplicate ItemCode
+                    const isDuplicate = currentItems.some(existingItem => existingItem.ItemCode === item.ItemCode);
+                    
+                    if (isDuplicate) {
+                        duplicateCount++;
+                        return; // Skip this item
+                    }
+                    
+                    // Add to currentItems array
+                    currentItems.push({
+                        ItemCode: item.ItemCode,
+                        ItemName: item.ItemName,
+                        Brand: item.Brand,
+                        Outstanding: item.Outstanding,
+                        UnitPO: item.UnitPO,
+                        ItemRemarks: item.ItemRemarks || '',
+                        LineUIDPO: item.LineUIDPO || '',
+                        Price: item.Price || 0,
+                        Cur: item.Cur || '',
+                        DocPurchase: item.DocPurchase || ''
+                    });
+                    
                     const tr = document.createElement('tr');
                     tr.className = 'border-b border-gray-200 hover:bg-gray-50';
                     
@@ -2993,7 +3102,7 @@
                             <input type="checkbox" class="cursor-pointer w-4 h-4">
                         </td>
                         <td class="px-3 py-2 border-r border-gray-200">
-                            <input type="text" class="table-input w-full" value="" placeholder="Job Order">
+                            <input type="text" class="table-input w-full" value="${item.DocPurchase || ''}" placeholder="Doc Purchase" readonly>
                         </td>
                         <td class="px-3 py-2 text-center border-r border-gray-200">
                             <span class="text-blue-600 font-medium">${item.ItemCode || ''}</span>
@@ -3005,21 +3114,28 @@
                             <span class="text-gray-600">${item.Brand || ''}</span>
                         </td>
                         <td class="px-3 py-2 border-r border-gray-200">
-                            <input type="number" class="table-input w-full text-right" value="${parseFloat(item.Outstanding || 0).toFixed(2)}" step="0.01">
+                            <input type="number" class="table-input w-full text-right qty-receive" value="${parseFloat(item.Outstanding || 0).toFixed(2)}" step="0.01" max="${item.Outstanding || 0}">
                         </td>
                         <td class="px-3 py-2 text-center border-r border-gray-200">
                             <span class="text-gray-700">${item.UnitPO || ''}</span>
                         </td>
                         <td class="px-3 py-2">
-                            <input type="text" class="table-input w-full" value="${item.ItemRemarks || ''}" placeholder="Add remark...">
+                            <input type="text" class="table-input w-full item-remark" value="${item.ItemRemarks || ''}" placeholder="Add remark...">
                         </td>
                     `;
                     
                     tbody.appendChild(tr);
+                    addedCount++;
                 }
             });
             
             closeItemPOPRLookup();
+            
+            // Show notification only for warnings
+            if (addedCount === 0 && duplicateCount > 0) {
+                customAlert('All selected items already exist in the table.', 'Warning');
+            }
+            // Success case: silent - no notification needed
         }
 
         // Sort Table
