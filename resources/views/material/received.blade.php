@@ -342,6 +342,7 @@
                                     <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 40px;"></th>
                                     <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Date</th>
                                     <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Doc Series</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Doc Num</th>
                                     <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Doc No</th>
                                     <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Doc References</th>
                                     <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept From</th>
@@ -366,6 +367,7 @@
                                     </td>
                                     <td class="px-2 py-1.5 text-center text-gray-700">{{ date('d/m/Y', strtotime($item->TRX_Date)) }}</td>
                                     <td class="px-2 py-1.5 text-center text-gray-700 hidden md:table-cell">{{ $item->DocSeriesName ?? 'N/A' }}</td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700 hidden lg:table-cell">{{ $item->DocNum ?? '-' }}</td>
                                     <td class="px-2 py-1.5 text-center">
                                         <span class="font-semibold text-blue-600">{{ $item->DocNo }}</span>
                                     </td>
@@ -1849,9 +1851,19 @@
         }
 
         // Generate new document number
+        /**
+         * ✅ Generate DocNo untuk Material Received
+         * 
+         * Hanya 2 series yang auto-generate:
+         * - MEI-PO (234): Bukti Penerimaan Barang Pembelian
+         * - MEI-NON (240): Konfirmasi Penerimaan Non Barang/Jasa
+         * 
+         * Series lainnya: Manual input (belum ada konfigurasi)
+         */
         async function generateNewDocNo(docTypeCode = null) {
             try {
                 const date = document.getElementById('docDateInput').value || new Date().toISOString().split('T')[0];
+                const docNoInput = document.getElementById('docNoInput');
                 
                 // Build URL with optional type parameter
                 let url = `/material/received/generate-docno?date=${date}`;
@@ -1863,7 +1875,40 @@
                 const data = await response.json();
                 
                 if (data.success) {
-                    document.getElementById('docNoInput').value = data.docNo;
+                    // Check jika perlu manual input
+                    if (data.manualInput) {
+                        // Series belum tersedia - enable manual input
+                        docNoInput.value = '';
+                        docNoInput.disabled = false;
+                        docNoInput.placeholder = 'Enter DocNo manually (series not configured)';
+                        docNoInput.classList.remove('bg-gray-100', 'cursor-not-allowed');
+                        docNoInput.classList.add('bg-white');
+                        docNoInput.style.backgroundColor = '#ffffff';
+                        docNoInput.style.cursor = 'text';
+                        
+                        console.log('⚠️ Series not configured - Manual input required:', {
+                            docType: docTypeCode,
+                            message: data.message
+                        });
+                        
+                        // Show info message to user
+                        await customAlert(
+                            data.message || 'Document series not configured yet. Please enter DocNo manually.',
+                            'Manual Input Required'
+                        );
+                    } else {
+                        // Auto-generated DocNo
+                        docNoInput.value = data.docNo;
+                        docNoInput.disabled = true;
+                        docNoInput.classList.add('bg-gray-100', 'cursor-not-allowed');
+                        docNoInput.classList.remove('bg-white');
+                        
+                        console.log('✅ DocNo auto-generated:', {
+                            docNo: data.docNo,
+                            series: data.series,
+                            docType: docTypeCode
+                        });
+                    }
                     
                     // Show document type info if available
                     if (selectedDocType) {
@@ -1871,11 +1916,26 @@
                         console.log('Series:', selectedDocType.series);
                     }
                 } else {
-                    alert('Failed to generate document number: ' + (data.message || 'Unknown error'));
+                    // Error from server
+                    docNoInput.value = '';
+                    docNoInput.disabled = false;
+                    docNoInput.placeholder = 'Enter DocNo manually';
+                    
+                    await customAlert(
+                        'Failed to generate document number: ' + (data.message || 'Unknown error'),
+                        'Error'
+                    );
                 }
             } catch (error) {
-                console.error('Error generating doc number:', error);
-                document.getElementById('docNoInput').value = 'AUTO';
+                console.error('❌ Error generating doc number:', error);
+                
+                // On error, allow manual input
+                const docNoInput = document.getElementById('docNoInput');
+                docNoInput.value = '';
+                docNoInput.disabled = false;
+                docNoInput.placeholder = 'Enter DocNo manually (auto-generate failed)';
+                docNoInput.classList.remove('bg-gray-100', 'cursor-not-allowed');
+                docNoInput.classList.add('bg-white');
             }
         }
 

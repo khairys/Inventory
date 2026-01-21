@@ -364,7 +364,16 @@ class IssuedController extends Controller
     }
 
     /**
-     * Generate nomor dokumen baru
+     * ✅ Generate nomor dokumen baru menggunakan SP_ZDocNumbering
+     * 
+     * Mapping Document Type ke SeriesNum sesuai konfigurasi database:
+     * - MEI (235): Penyerahan Barang Ke Gudang Lain
+     * - SKI-SKC (242): Pengiriman Antar Plant (SKI ke SKC)
+     * - MEI-PROSES (243): Pengeluaran Barang Untuk Proses
+     * - MEI-ADJ (244): Adjustment RM Stock OUT (MEI)
+     * - NON-PO (247): Pengeluaran Barang Non Pembelian
+     * - WIP-FG (273): Penyerahan Hasil Produksi (WIP/FG)
+     * - RTR (275): Pengeluaran Barang (Retur/Dll)
      * 
      * @param Request $request
      * @return \Illuminate\Http\JsonResponse
@@ -380,26 +389,35 @@ class IssuedController extends Controller
         }
         
         try {
-            // Map document type to series number (correct series configuration)
-            // Series sudah dikonfigurasi di database dengan DocGroup dan Reg1-4
+            // ✅ Map document type code to series number
+            // Code ini dikirim dari JavaScript (documentTypes array)
             $docType = $request->input('type', 'MEI');
+            $date = $request->input('date', date('Y-m-d'));
+            
+            // ✅ CORRECT Mapping berdasarkan SP_ZDocNumbering configuration
             $seriesMap = [
-                'MEI' => 235,           // Penyerahan Barang Ke Gudang Lain → MI.I.26-0001
-                'SKI-SKC' => 242,       // Pengiriman Antar Plant → IAGK.I.26-0001
-                'MEI-PROSES' => 243,    // Pengeluaran Barang Untuk Proses → IAPK.I.26-0001
-                'MEI-ADJ' => 244,       // Adjustment RM Stock OUT → IADJ.I.26-0001
-                'NON-PO' => 247,        // Pengeluaran Barang Non Pembelian → ONP.I.26-0001
-                'WIP-FG' => 273,        // Penyerahan Hasil Produksi → HPROD.I.26-0001
-                'RTR' => 275            // Pengeluaran Barang (Retur) → SJ.I.26-0002
+                'MEI' => 235,           // Penyerahan Barang Ke Gudang Lain (MEI)
+                'SKI-SKC' => 242,       // Pengiriman Antar Plant (SKI-SKC)
+                'MEI-PROSES' => 243,    // Pengeluaran Barang Untuk Proses (MEI)
+                'MEI-ADJ' => 244,       // Adjustment RM Stock OUT (MEI)
+                'NON-PO' => 247,        // Pengeluaran Barang Non Pembelian
+                'WIP-FG' => 273,        // Penyerahan Hasil Produksi (WIP/FG)
+                'RTR' => 275            // Pengeluaran Barang (Retur/Dll)
             ];
             
-            $series = $seriesMap[$docType] ?? 235; // Default to MEI series
-            $date = $request->input('date', date('Y-m-d'));
+            $series = $seriesMap[$docType] ?? 235; // Default to MEI (235)
+            
+            \Log::info('✅ Material Issued - Generating DocNo', [
+                'docType' => $docType,
+                'series' => $series,
+                'date' => $date,
+                'userId' => session('user')['UserId'] ?? null
+            ]);
             
             // ⚠️ CRITICAL: Validate user punya akses ke document series ini
             // Triple validation: Recorded=1, Active=1, ValidUntil >= TODAY
             if (!can_use_document_series(self::MODULE_ID, $series)) {
-                \Log::warning('User tidak punya akses ke doc series', [
+                \Log::warning('❌ User tidak punya akses ke document series', [
                     'userId' => session('user')['UserId'] ?? null,
                     'moduleId' => self::MODULE_ID,
                     'series' => $series,
@@ -415,23 +433,27 @@ class IssuedController extends Controller
                 ], 403);
             }
             
-            \Log::info('Generating DocNo', [
-                'type' => $docType,
-                'series' => $series,
-                'date' => $date
-            ]);
-            
-            // Call stored procedure SP_ZDocNumbering
-            // Format: EXEC "dbo"."SP_ZDocNumbering" 'YYYY-MM-DD','SeriesNum'
+            // ✅ CALL SP_ZDocNumbering untuk generate nomor dokumen
+            // SP akan memanggil fungsi FDocString untuk format DocNo
+            // Format hasil: PREFIX.MIDFIX.YY-NNNN (contoh: MI.I.26-0001)
             $docInfo = DB::selectOne("EXEC dbo.SP_ZDocNumbering ?, ?", [
                 $date,
                 $series
             ]);
             
-            \Log::info('SP_ZDocNumbering result', ['docInfo' => $docInfo]);
+            \Log::info('✅ SP_ZDocNumbering result', [
+                'docInfo' => $docInfo,
+                'series' => $series,
+                'docType' => $docType
+            ]);
             
             if (!$docInfo || !isset($docInfo->DocNo)) {
-                \Log::error('SP_ZDocNumbering failed', ['series' => $series]);
+                \Log::error('❌ SP_ZDocNumbering failed - No DocNo returned', [
+                    'series' => $series,
+                    'docType' => $docType,
+                    'date' => $date
+                ]);
+                
                 return response()->json([
                     'success' => false, 
                     'message' => 'Failed to generate document number from database'
@@ -442,25 +464,28 @@ class IssuedController extends Controller
             
             // Validate DocNo format
             if (strlen($docNo) < 5 || stripos($docNo, 'error') !== false) {
-                \Log::error('Invalid DocNo format', [
+                \Log::error('❌ Invalid DocNo format returned from SP', [
                     'docNo' => $docNo,
                     'series' => $series,
-                    'type' => $docType
+                    'docType' => $docType,
+                    'date' => $date
                 ]);
+                
                 return response()->json([
                     'success' => false,
                     'message' => "Invalid DocNo format: {$docNo}. Series {$series} needs to be configured in database.\n\nPossible causes:\n• Series {$series} not configured in SP_ZDocNumbering\n• Database connection issue\n• Invalid stored procedure parameters\n\nDocument Type: {$docType}\nSeries: {$series}\nCode: {$docType}"
                 ], 500);
             }
             
-            \Log::info('DocNo generated successfully', [
+            \Log::info('✅ DocNo generated successfully', [
                 'docNo' => $docNo,
                 'docNum' => $docInfo->DocNum ?? null,
                 'series' => $series,
-                'type' => $docType
+                'docType' => $docType,
+                'date' => $date
             ]);
             
-            // Return DocNo dari SP_ZDocNumbering (sudah diformat oleh FDocString di database)
+            // ✅ Return DocNo yang sudah diformat oleh FDocString di database
             return response()->json([
                 'success' => true,
                 'docNo' => $docNo,
@@ -472,9 +497,11 @@ class IssuedController extends Controller
             ]);
             
         } catch (\Exception $e) {
-            \Log::error('Error in generateDocNo', [
+            \Log::error('❌ Error in generateDocNo', [
                 'message' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
+                'docType' => $request->input('type'),
+                'date' => $request->input('date')
             ]);
             
             return response()->json([
@@ -485,7 +512,8 @@ class IssuedController extends Controller
     }
 
     /**
-     * Mengambil detail items dari dokumen
+     * ✅ Mengambil detail items untuk Add/Edit form menggunakan SP_AddEdit_INV_RMOUT
+     * SP ini mengembalikan data lengkap termasuk OutStd (outstanding stock), JO_No, dll
      * 
      * @param string $trxUid
      * @return \Illuminate\Http\JsonResponse
@@ -501,18 +529,41 @@ class IssuedController extends Controller
         }
         
         $user = Session::get('user');
+        $location = $user['Location'] ?? 'SKI';
         $deptId = $user['DeptId'] ?? 0;
         
         try {
-            $items = collect(DB::select("EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?", [
-                0, 0, 'SKI', date('Y-01-01'), date('Y-12-31'), 0, $deptId
-            ]));
+            // ✅ CALL SP_AddEdit_INV_RMOUT untuk load detail items
+            // Parameters: @cTRX_UID, @cLocation, @nDeptId
+            // Returns: Detail items dengan info OutStd (stock available), JO_No, DocPurchase
+            $items = DB::select('EXEC SP_AddEdit_INV_RMOUT ?, ?, ?', [
+                $trxUid,
+                $location,
+                $deptId
+            ]);
             
-            $detailItems = $items->where('TRX_UID', $trxUid)->values();
+            Log::info('SP_AddEdit_INV_RMOUT called', [
+                'trxUid' => $trxUid,
+                'location' => $location,
+                'deptId' => $deptId,
+                'itemCount' => count($items)
+            ]);
             
-            return response()->json(['success' => true, 'items' => $detailItems]);
+            return response()->json([
+                'success' => true, 
+                'items' => $items
+            ]);
+            
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+            Log::error('Error in getDetailItems (SP_AddEdit_INV_RMOUT)', [
+                'trxUid' => $trxUid,
+                'error' => $e->getMessage()
+            ]);
+            
+            return response()->json([
+                'success' => false, 
+                'message' => 'Failed to load detail items: ' . $e->getMessage()
+            ], 500);
         }
     }
 
