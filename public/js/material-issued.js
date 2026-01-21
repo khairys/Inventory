@@ -1693,7 +1693,7 @@ function doSearch() {
         }
 
         // Toggle Detail Row Function
-        async function toggleDetail(event, trxUid, trxDate = '', period = '', deptId = '') {
+        async function toggleDetail(event, trxUid) {
             try {
                 if (event) {
                     event.stopPropagation();
@@ -1731,60 +1731,54 @@ function doSearch() {
                             const result = await response.json();
                             
                             if (result.success && result.items.length > 0) {
-                            // Format TRX_Date
-                            let formattedDate = '-';
-                            if (trxDate) {
-                                const date = new Date(trxDate);
-                                formattedDate = ('0' + date.getDate()).slice(-2) + '/' + ('0' + (date.getMonth() + 1)).slice(-2) + '/' + date.getFullYear();
-                            }
-                            
                             let tableHtml = `
                                 <div class="overflow-x-auto">
-                                <table class="w-full text-xs border-collapse table-fixed border border-gray-300" id="detailTable-${trxUid}">
+                                <table class="w-full text-xs border-collapse table-fixed" id="detailTable-${trxUid}">
                                     <colgroup>
+                                        <col style="width: 12%">
+                                        <col style="width: 25%">
+                                        <col style="width: 12%">
                                         <col style="width: 10%">
-                                        <col style="width: 7%">
-                                        <col style="width: 10%">
-                                        <col style="width: 22%">
-                                        <col style="width: 9%">
                                         <col style="width: 8%">
-                                        <col style="width: 7%">
-                                        <col style="width: 14%">
-                                        <col style="width: 8%">
+                                        <col style="width: 15%">
+                                        <col style="width: 12%">
                                         <col style="width: 6%">
-                                        <col style="width: 5%">
                                     </colgroup>
-                                    <thead class="bg-gray-200">
-                                        <tr class="border-b border-gray-400">
-                                            <th class="px-2 py-2 text-left text-[11px] font-semibold text-gray-800 border-r border-gray-300">TRX_UID</th>
-                                            <th class="px-2 py-2 text-center text-[11px] font-semibold text-gray-800 border-r border-gray-300">TRX_Date</th>
-                                            <th class="px-2 py-2 text-left text-[11px] font-semibold text-gray-800 border-r border-gray-300">Item Code</th>
-                                            <th class="px-2 py-2 text-left text-[11px] font-semibold text-gray-800 border-r border-gray-300">Item Name</th>
-                                            <th class="px-2 py-2 text-center text-[11px] font-semibold text-gray-800 border-r border-gray-300">Brand</th>
-                                            <th class="px-2 py-2 text-right text-[11px] font-semibold text-gray-800 border-r border-gray-300">Qty Out</th>
-                                            <th class="px-2 py-2 text-center text-[11px] font-semibold text-gray-800 border-r border-gray-300">Unit Out</th>
-                                            <th class="px-2 py-2 text-left text-[11px] font-semibold text-gray-800 border-r border-gray-300">Line Remark</th>
-                                            <th class="px-2 py-2 text-center text-[11px] font-semibold text-gray-800 border-r border-gray-300">Last Doc St...</th>
-                                            <th class="px-2 py-2 text-center text-[11px] font-semibold text-gray-800 border-r border-gray-300">Period</th>
-                                            <th class="px-2 py-2 text-center text-[11px] font-semibold text-gray-800">Dept Id</th>
+                                    <thead class="bg-gray-100">
+                                        <tr class="border-b border-gray-300">
+                                            <th class="px-3 py-2 text-left font-semibold text-gray-700 border-r border-gray-200">Item Code</th>
+                                            <th class="px-3 py-2 text-left font-semibold text-gray-700 border-r border-gray-200">Item Name</th>
+                                            <th class="px-3 py-2 text-left font-semibold text-gray-700 border-r border-gray-200">Brand</th>
+                                            <th class="px-3 py-2 text-right font-semibold text-gray-700 border-r border-gray-200">Qty Out</th>
+                                            <th class="px-3 py-2 text-center font-semibold text-gray-700 border-r border-gray-200">Unit</th>
+                                            <th class="px-3 py-2 text-left font-semibold text-gray-700 border-r border-gray-200">Line Remark</th>
+                                            <th class="px-3 py-2 text-center font-semibold text-gray-700 border-r border-gray-200">Status</th>
+                                            <th class="px-3 py-2 text-center font-semibold text-gray-700">Period</th>
                                         </tr>
                                     </thead>
-                                    <tbody class="bg-white">`;
+                                    <tbody class="bg-white divide-y divide-gray-200">`;
                             
                             result.items.forEach((item, index) => {
+                                // Map status badge berdasarkan LastDocStatus
+                                let statusBadge = '';
+                                if (item.LastDocStatus == 1) {
+                                    statusBadge = '<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700 border border-green-200">Open Data</span>';
+                                } else if (item.LastDocStatus == 3) {
+                                    statusBadge = '<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700 border border-blue-200">Dept Verified</span>';
+                                } else {
+                                    statusBadge = '<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200">Unknown</span>';
+                                }
+                                
                                 tableHtml += `
-                                    <tr class="border-b border-gray-200 hover:bg-blue-50">
-                                        <td class="px-2 py-1.5 border-r border-gray-300 text-[11px] truncate" title="${item.TRX_UID || '-'}">${(item.TRX_UID || '-').substring(0, 8)}...</td>
-                                        <td class="px-2 py-1.5 border-r border-gray-300 text-[11px] text-center text-gray-700">${formattedDate}</td>
-                                        <td class="px-2 py-1.5 border-r border-gray-300 text-[11px]"><span class="font-semibold text-gray-900">${item.ItemCode || '-'}</span></td>
-                                        <td class="px-2 py-1.5 border-r border-gray-300 text-gray-700 text-[11px] truncate" title="${item.ItemName || '-'}">${item.ItemName || '-'}</td>
-                                        <td class="px-2 py-1.5 border-r border-gray-300 text-gray-700 text-[11px] text-center">${item.Brand || '--'}</td>
-                                        <td class="px-2 py-1.5 text-right border-r border-gray-300 font-semibold text-gray-900 text-[11px]">${parseFloat(item.QtyOut || 0).toFixed(2)}</td>
-                                        <td class="px-2 py-1.5 text-center border-r border-gray-300 text-gray-700 text-[11px]">${item.UnitOut || 'Pcs'}</td>
-                                        <td class="px-2 py-1.5 border-r border-gray-300 text-gray-700 text-[11px] truncate" title="${item.LineRemark || '-'}">${item.LineRemark || '-'}</td>
-                                        <td class="px-2 py-1.5 text-center text-gray-700 text-[11px]">${item.statrec || '0'}</td>
-                                        <td class="px-2 py-1.5 text-center text-gray-700 text-[11px]">${period || '-'}</td>
-                                        <td class="px-2 py-1.5 text-center text-gray-700 text-[11px]">${deptId || '-'}</td>
+                                    <tr class="hover:bg-gray-50 transition-colors">
+                                        <td class="px-3 py-2 border-r border-gray-200 truncate"><span class="font-medium text-gray-900">${item.ItemCode || '-'}</span></td>
+                                        <td class="px-3 py-2 border-r border-gray-200 text-gray-700 truncate" title="${item.ItemName || '-'}">${item.ItemName || '-'}</td>
+                                        <td class="px-3 py-2 border-r border-gray-200 text-gray-600 truncate">${item.Brand || '--'}</td>
+                                        <td class="px-3 py-2 text-right border-r border-gray-200 font-medium text-gray-900">${parseFloat(item.QtyOut || 0).toFixed(2)}</td>
+                                        <td class="px-3 py-2 text-center border-r border-gray-200 text-gray-700">${item.UnitContent || 'Pcs'}</td>
+                                        <td class="px-3 py-2 border-r border-gray-200 text-gray-600 truncate" title="${item.LineRemark || '-'}">${item.LineRemark || '-'}</td>
+                                        <td class="px-3 py-2 text-center border-r border-gray-200">${statusBadge}</td>
+                                        <td class="px-3 py-2 text-center text-gray-700">${item.Period || '-'}</td>
                                     </tr>`;
                             });
                             

@@ -31,6 +31,7 @@ Route::middleware(['user.session'])->group(function () {
             Route::get('/stock-rm', [IssuedController::class, 'getStockRM'])->name('stock-rm');
             Route::post('/generate-docno', [IssuedController::class, 'generateDocNo'])->name('generate-docno');
             Route::get('/detail-items/{trxUid}', [IssuedController::class, 'getDetailItems'])->name('detail-items');
+            Route::get('/units', [IssuedController::class, 'getUnits'])->name('units');
             Route::get('/{docNo}', [IssuedController::class, 'show'])->name('show');
             
             // ✅ CRUD Routes (NEW)

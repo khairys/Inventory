@@ -244,13 +244,10 @@
                                 data-docno="{{ $doc->DocNo }}" 
                                 data-trxuid="{{ $doc->TRX_UID }}"
                                 data-status="{{ $doc->DataStatus }}"
-                                data-trxdate="{{ $doc->TRX_Date }}"
-                                data-period="{{ $doc->Period ?? '' }}"
-                                data-deptid="{{ $doc->DeptId ?? '' }}"
                                 onclick="selectRow('{{ $doc->TRX_UID }}', '{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">
                                 <td class="px-2 py-1.5 text-center"><input type="checkbox" onclick="event.stopPropagation()" class="rounded border-gray-300"></td>
                                 <td class="px-2 py-1.5 text-center">
-                                    <button class="w-5 h-5 flex items-center justify-center text-gray-600 hover:text-blue-600 transition-colors mx-auto" onclick="event.stopPropagation(); toggleDetail(event, '{{ $doc->TRX_UID }}', '{{ $doc->TRX_Date }}', '{{ $doc->Period ?? '' }}', '{{ $doc->DeptId ?? '' }}')" title="Show/Hide Details">
+                                    <button class="w-5 h-5 flex items-center justify-center text-gray-600 hover:text-blue-600 transition-colors mx-auto" onclick="event.stopPropagation(); toggleDetail(event, '{{ $doc->TRX_UID }}')" title="Show/Hide Details">
                                         <span class="icon-expand">▶</span>
                                     </button>
                                 </td>
