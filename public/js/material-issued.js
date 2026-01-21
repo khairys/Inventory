@@ -6,6 +6,8 @@ let alertCallback = null;
 
 let selectedRowTrxUid = null;
 let selectedRowDocNo = null;
+let currentDocStatus = 1; // Default status: 1 = Draft/Open Data
+let currentTRX_UID = null; // TRX_UID untuk edit mode
 
 /**
  * Helper function to set field disabled state with consistent styling
@@ -248,6 +250,8 @@ async function openDetailWithDocType(docType = null) {
         currentMode = 'new';
         currentDocNo = null;
         currentDocType = docType;
+        currentDocStatus = 1; // Reset to Draft for new document
+        currentTRX_UID = null; // Reset TRX_UID for new document
         clearFormData();
         setNewMode();
         updateExcelButton();
@@ -564,9 +568,17 @@ function doSearch() {
             if (!confirmed) return;
             
             try {
+                // ✅ FIX: Gunakan currentDocType.series bukan currentDocSeries
+                const seriesNum = currentDocType?.series || 0;
+                
+                console.log('💾 handleSave - currentDocType:', currentDocType);
+                console.log('💾 handleSave - seriesNum:', seriesNum);
+                console.log('💾 handleSave - currentDocNo:', currentDocNo);
+                console.log('💾 handleSave - currentTRX_UID:', currentTRX_UID);
+                
                 // Collect form data
                 const formData = {
-                    series_num: currentDocSeries || 0,
+                    series_num: seriesNum,
                     doc_no: document.getElementById('docNoInput').value.trim(),
                     trx_date: document.getElementById('docDateInput').value,
                     dept_from: parseInt(document.getElementById('fromDeptSelect').value) || 0,
@@ -580,7 +592,11 @@ function doSearch() {
                     items: []
                 };
 
-                // Validate required fields
+                // ✅ Validate required fields
+                if (!currentDocType || seriesNum === 0) {
+                    await customAlert('Please select a document type first', 'Validation Error');
+                    return;
+                }
                 if (!formData.doc_no) {
                     await customAlert('Doc No is required', 'Validation Error');
                     return;
@@ -598,34 +614,77 @@ function doSearch() {
                     return;
                 }
 
-                // Collect items from table (assuming there's a currentItems array or similar)
-                // You need to adapt this part based on how items are stored in the page
-                const itemsTable = document.querySelectorAll('#itemsTableBody tr');
-                itemsTable.forEach((row) => {
-                    const itemCode = row.querySelector('[data-item-code]')?.getAttribute('data-item-code');
-                    const qtyTotal = parseFloat(row.querySelector('[data-qty-total]')?.value) || 0;
+                // ✅ Collect items from table - sesuaikan dengan struktur HTML yang sebenarnya
+                const tbody = document.getElementById('itemTableBody');
+                
+                console.log('📦 Collecting items from table...');
+                console.log('📦 itemTableBody found:', !!tbody);
+                
+                if (tbody) {
+                    const rows = tbody.querySelectorAll('tr');
+                    console.log('📦 Number of rows in table:', rows.length);
                     
-                    if (itemCode && qtyTotal > 0) {
-                        formData.items.push({
-                            item_code: itemCode,
-                            line_uid_po: row.querySelector('[data-line-uid-po]')?.getAttribute('data-line-uid-po') || '',
-                            qty_pack: parseFloat(row.querySelector('[data-qty-pack]')?.value) || 0,
-                            uom_pack: row.querySelector('[data-uom-pack]')?.value || '',
-                            qty_per_pack: parseFloat(row.querySelector('[data-qty-per-pack]')?.value) || 1,
-                            qty_total: qtyTotal,
-                            uom_content: row.querySelector('[data-uom-content]')?.value || 'PCS',
-                            currency: row.querySelector('[data-currency]')?.value || 'IDR',
-                            price: parseFloat(row.querySelector('[data-price]')?.value) || 0,
-                            doc_no_app: row.querySelector('[data-doc-no-app]')?.value || '',
-                            item_receive: row.querySelector('[data-item-receive]')?.value || '',
-                            use_start: row.querySelector('[data-use-start]')?.value || '',
-                            line_remark: row.querySelector('[data-line-remark]')?.value || ''
-                        });
-                    }
-                });
+                    rows.forEach((row, index) => {
+                        console.log(`📦 Processing row ${index}:`, row);
+                        console.log(`📦 Row has ${row.cells.length} cells`);
+                        
+                        // Cell ke-4 (index 4) = Item Code (span dengan text-blue-600)
+                        const itemCodeCell = row.cells[4];
+                        const itemCode = itemCodeCell?.querySelector('span')?.textContent?.trim() || '';
+                        console.log(`📦 Row ${index} - ItemCode:`, itemCode);
+                        
+                        // Cell ke-5 (index 5) = Item Name
+                        const itemNameCell = row.cells[5];
+                        const itemName = itemNameCell?.querySelector('span')?.textContent?.trim() || '';
+                        console.log(`📦 Row ${index} - ItemName:`, itemName);
+                        
+                        // Cell ke-7 (index 7) = Qty Out (input number)
+                        const qtyCell = row.cells[7];
+                        const qtyInput = qtyCell?.querySelector('input[type="number"]');
+                        const qtyTotal = parseFloat(qtyInput?.value) || 0;
+                        console.log(`📦 Row ${index} - Qty:`, qtyTotal, 'Input:', qtyInput);
+                        
+                        // Cell ke-8 (index 8) = Unit (span)
+                        const unitCell = row.cells[8];
+                        const unit = unitCell?.querySelector('span')?.textContent?.trim() || 'Pcs';
+                        
+                        // Cell ke-9 (index 9) = Line Remark (input text)
+                        const remarkCell = row.cells[9];
+                        const remarkInput = remarkCell?.querySelector('input[type="text"]');
+                        const lineRemark = remarkInput?.value?.trim() || '';
+                        
+                        // Cell ke-3 (index 3) = Job Order (input text)
+                        const jobOrderCell = row.cells[3];
+                        const jobOrderInput = jobOrderCell?.querySelector('input[type="text"]');
+                        const jobOrder = jobOrderInput?.value?.trim() || '';
+                        
+                        // Hanya tambahkan jika ada ItemCode dan Qty > 0
+                        if (itemCode && itemCode !== '-' && qtyTotal > 0) {
+                            console.log(`✅ Row ${index} - ADDED to items`);
+                            formData.items.push({
+                                item_code: itemCode,
+                                item_name: itemName,
+                                line_uid_po: '',  // For SP: @LineUIDJO
+                                qty_pack: 0,
+                                uom_pack: '',
+                                qty_per_pack: 1,
+                                qty_total: qtyTotal,  // For SP: @QtyOut
+                                uom_out_id: 1,  // For SP: @UomOut (SMALLINT - default 1=PCS, TODO: get from lookup)
+                                currency_id: 1,  // For SP: @Cur (SMALLINT - default 1=IDR)
+                                price: 0,
+                                line_remark: lineRemark
+                            });
+                        } else {
+                            console.log(`⏭️ Row ${index} - SKIPPED (ItemCode: "${itemCode}", Qty: ${qtyTotal})`);
+                        }
+                    });
+                }
+                
+                console.log('📦 Total items collected:', formData.items.length);
+                console.log('📦 Items data:', formData.items);
 
                 if (formData.items.length === 0) {
-                    await customAlert('Please add at least one item', 'Validation Error');
+                    await customAlert('Please add at least one item with Qty > 0.\n\nItems found in table but all have Qty = 0.\nPlease enter Qty for each item.', 'Validation Error');
                     return;
                 }
 
@@ -729,12 +788,15 @@ function doSearch() {
                 // Mode VIEW - load existing data
                 currentMode = 'view';
                 currentDocNo = docNo;
-                currentDocType = null;
+                // ✅ Don't reset currentDocType here - akan di-set di loadDocumentData
                 setViewMode();
                 updateExcelButton(docNo); // Update Excel button with docNo
                 
                 // Load data from server
                 await loadDocumentData(docNo);
+                
+                // ✅ Wait a bit to ensure currentDocType is set from loaded SeriesNum
+                await new Promise(resolve => setTimeout(resolve, 100));
                 
                 // Save initial form state
                 setTimeout(() => captureFormData(), 100);
@@ -753,48 +815,125 @@ function doSearch() {
                     const doc = result.document;
                     const items = result.items || [];
                     
+                    // ✅ Set currentTRX_UID untuk update
+                    currentTRX_UID = doc.TRX_UID || null;
+                    
+                    // ✅ Set currentDocStatus dari data yang diload
+                    currentDocStatus = doc.LastDocStatus || 1; // Default 1 jika tidak ada
+                    
+                    // ✅ CRITICAL: Set currentDocType berdasarkan SeriesNum dari dokumen
+                    // Cari document type yang cocok dengan SeriesNum dari data
+                    const seriesNumRaw = doc.SeriesNum || doc.DocSeries || 0;
+                    const seriesNum = parseInt(seriesNumRaw); // ✅ Convert to number!
+                    
+                    console.log('🔍 loadDocumentData - Looking for document type with SeriesNum:', seriesNum, '(type:', typeof seriesNum, ')');
+                    console.log('🔍 Available documentTypes:', documentTypes);
+                    
+                    // ✅ Use loose equality OR ensure both sides are numbers
+                    currentDocType = documentTypes.find(dt => dt.series == seriesNum) || null;
+                    
+                    if (currentDocType) {
+                        console.log('✅ Document Type loaded:', currentDocType.name, 'Series:', currentDocType.series);
+                        
+                        // Update doc type info badge
+                        const docTypeInfo = document.getElementById('docTypeInfo');
+                        if (docTypeInfo) {
+                            docTypeInfo.innerHTML = `
+                                <span class="inline-flex items-center px-2.5 py-1 bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 border border-blue-300 rounded text-xs font-medium shadow-sm">
+                                    <span style="font-size: 14px; margin-right: 4px;">${currentDocType.icon}</span>
+                                    <span class="font-semibold">${currentDocType.name}</span>
+                                    <span class="mx-1.5 text-blue-400">•</span>
+                                    <span class="text-[10px] opacity-75">Series: ${currentDocType.series}</span>
+                                </span>
+                            `;
+                        }
+                    } else {
+                        console.error('❌ Document Type not found for SeriesNum:', seriesNum);
+                        console.error('❌ Available series in documentTypes:', documentTypes.map(dt => ({ series: dt.series, type: typeof dt.series })));
+                    }
+                    
                     // Isi field header
                     document.getElementById('docNoInput').value = doc.DocNo || '';
                     document.getElementById('docDateInput').value = doc.TRX_Date ? doc.TRX_Date.split('T')[0] : '';
                     
-                    // Set Dept Asal
+                    // ✅ Set Dept Asal - gunakan DeptIdFrom (ID) bukan DeptFrom (nama)
                     const fromDeptSelect = document.getElementById('fromDeptSelect');
-                    const fromDeptValue = doc.DeptFrom || '';
+                    const fromDeptId = doc.DeptIdFrom || doc.DeptFromId || '';
+                    const fromDeptName = doc.DeptFrom || '';
                     
-                    // Coba cari yang cocok persis
+                    console.log('🏢 Setting From Dept - ID:', fromDeptId, 'Name:', fromDeptName);
+                    
+                    // Coba cari berdasarkan DeptId (value dari option)
                     let foundFrom = false;
-                    for (let i = 0; i < fromDeptSelect.options.length; i++) {
-                        if (fromDeptSelect.options[i].value === fromDeptValue) {
-                            fromDeptSelect.selectedIndex = i;
-                            foundFrom = true;
-                            break;
+                    if (fromDeptId) {
+                        for (let i = 0; i < fromDeptSelect.options.length; i++) {
+                            if (fromDeptSelect.options[i].value == fromDeptId) {
+                                fromDeptSelect.selectedIndex = i;
+                                foundFrom = true;
+                                console.log('✅ From Dept found at index:', i);
+                                break;
+                            }
                         }
                     }
                     
-                    if (!foundFrom && fromDeptValue) {
+                    if (!foundFrom && fromDeptName) {
+                        // Fallback: cari berdasarkan nama (text)
+                        for (let i = 0; i < fromDeptSelect.options.length; i++) {
+                            if (fromDeptSelect.options[i].text === fromDeptName) {
+                                fromDeptSelect.selectedIndex = i;
+                                foundFrom = true;
+                                console.log('✅ From Dept found by name at index:', i);
+                                break;
+                            }
+                        }
+                    }
+                    
+                    if (!foundFrom && (fromDeptId || fromDeptName)) {
                         // Tambahkan sebagai opsi baru jika tidak ditemukan
-                        const newOption = new Option(fromDeptValue, fromDeptValue, true, true);
+                        const displayText = fromDeptName || `Dept ${fromDeptId}`;
+                        const newOption = new Option(displayText, fromDeptId, true, true);
                         fromDeptSelect.add(newOption);
+                        console.log('➕ Added new From Dept option:', displayText, fromDeptId);
                     }
                     
-                    // Set Dept Tujuan - aktifkan untuk edit
+                    // ✅ Set Dept Tujuan - gunakan DeptIdTo (ID) bukan DeptTo (nama)
                     const toDeptSelect = document.getElementById('toDeptSelect');
-                    const toDeptValue = doc.DeptTo || '';
+                    const toDeptId = doc.DeptIdTo || doc.DeptToId || '';
+                    const toDeptName = doc.DeptTo || '';
                     
-                    // Coba cari yang cocok persis
+                    console.log('🏢 Setting To Dept - ID:', toDeptId, 'Name:', toDeptName);
+                    
+                    // Coba cari berdasarkan DeptId
                     let foundTo = false;
-                    for (let i = 0; i < toDeptSelect.options.length; i++) {
-                        if (toDeptSelect.options[i].value === toDeptValue) {
-                            toDeptSelect.selectedIndex = i;
-                            foundTo = true;
-                            break;
+                    if (toDeptId) {
+                        for (let i = 0; i < toDeptSelect.options.length; i++) {
+                            if (toDeptSelect.options[i].value == toDeptId) {
+                                toDeptSelect.selectedIndex = i;
+                                foundTo = true;
+                                console.log('✅ To Dept found at index:', i);
+                                break;
+                            }
                         }
                     }
                     
-                    if (!foundTo && toDeptValue) {
+                    if (!foundTo && toDeptName) {
+                        // Fallback: cari berdasarkan nama
+                        for (let i = 0; i < toDeptSelect.options.length; i++) {
+                            if (toDeptSelect.options[i].text === toDeptName) {
+                                toDeptSelect.selectedIndex = i;
+                                foundTo = true;
+                                console.log('✅ To Dept found by name at index:', i);
+                                break;
+                            }
+                        }
+                    }
+                    
+                    if (!foundTo && (toDeptId || toDeptName)) {
                         // Tambahkan sebagai opsi baru jika tidak ditemukan
-                        const newOption = new Option(toDeptValue, toDeptValue, true, true);
+                        const displayText = toDeptName || `Dept ${toDeptId}`;
+                        const newOption = new Option(displayText, toDeptId, true, true);
                         toDeptSelect.add(newOption);
+                        console.log('➕ Added new To Dept option:', displayText, toDeptId);
                     }
                     
                     setFieldDisabled('toDeptSelect', false); // Izinkan edit Dept Tujuan

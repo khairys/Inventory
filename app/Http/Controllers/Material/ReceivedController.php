@@ -1019,29 +1019,29 @@ class ReceivedController extends Controller
             ]);
 
             // ✅ CALL SP_Save_INV_RMIN_Detail untuk setiap item
-            // Parameters: @cTRX_UID, @cLineUID, @cLineUIDPO, @cItemCode, @nQtyPack, @cUomPack, @nQtyPerPack, 
-            //             @nQtyTotal, @cUomContent, @cCur, @mPrice, @cDocNoApp, @cItemReceive, @cUseStart, 
-            //             @nItemLastDocStatus, @cLineRemark
+            // Parameters: @TRX_UID, @LineUID, @LineUIDPO, @ItemCode, @QtyPack, @UomPack, @QtyPerPack, 
+            //             @QtyTotal, @UomContent (SMALLINT!), @Cur (SMALLINT!), @Price, @DocNoApp, @ItemReceive, @UseStart, 
+            //             @ItemLastDocStatus, @LineRemark
             foreach ($request->input('items') as $item) {
                 $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
 
                 DB::statement("EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
-                    $trxUid,                              // @cTRX_UID
-                    $lineUid,                             // @cLineUID
-                    $item['line_uid_po'] ?? '',           // @cLineUIDPO (from PO)
-                    $item['item_code'],                   // @cItemCode
-                    $item['qty_pack'] ?? 0,               // @nQtyPack
-                    $item['uom_pack'] ?? '',              // @cUomPack
-                    $item['qty_per_pack'] ?? 1,           // @nQtyPerPack
-                    $item['qty_total'],                   // @nQtyTotal
-                    $item['uom_content'] ?? 'PCS',        // @cUomContent
-                    $item['currency'] ?? 'IDR',           // @cCur
-                    $item['price'] ?? 0,                  // @mPrice
-                    $item['doc_no_app'] ?? '',            // @cDocNoApp
-                    $item['item_receive'] ?? '',          // @cItemReceive
-                    $item['use_start'] ?? '',             // @cUseStart
-                    1,                                    // @nItemLastDocStatus
-                    $item['line_remark'] ?? ''            // @cLineRemark
+                    $trxUid,                              // @TRX_UID
+                    $lineUid,                             // @LineUID
+                    $item['line_uid_po'] ?? '',           // @LineUIDPO (from PO)
+                    $item['item_code'],                   // @ItemCode
+                    $item['qty_pack'] ?? 0,               // @QtyPack
+                    $item['uom_pack'] ?? '',              // @UomPack
+                    $item['qty_per_pack'] ?? 1,           // @QtyPerPack
+                    $item['qty_total'],                   // @QtyTotal
+                    $item['uom_content_id'] ?? 1,         // @UomContent (SMALLINT ID, default 1 = PCS)
+                    $item['currency_id'] ?? 1,            // @Cur (SMALLINT ID, default 1 = IDR)
+                    $item['price'] ?? 0,                  // @Price
+                    $item['doc_no_app'] ?? '',            // @DocNoApp
+                    $item['item_receive'] ?? 0,           // @ItemReceive (bit)
+                    $item['use_start'] ?? 0,              // @UseStart (bit)
+                    1,                                    // @ItemLastDocStatus
+                    $item['line_remark'] ?? ''            // @LineRemark
                 ]);
             }
 
@@ -1180,22 +1180,22 @@ class ReceivedController extends Controller
                 $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
 
                 DB::statement("EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?", [
-                    $trxUid,                              // @cTRX_UID
-                    $lineUid,                             // @cLineUID (new)
-                    $item['line_uid_po'] ?? '',           // @cLineUIDPO
-                    $item['item_code'],                   // @cItemCode
-                    $item['qty_pack'] ?? 0,               // @nQtyPack
-                    $item['uom_pack'] ?? '',              // @cUomPack
-                    $item['qty_per_pack'] ?? 1,           // @nQtyPerPack
-                    $item['qty_total'],                   // @nQtyTotal
-                    $item['uom_content'] ?? 'PCS',        // @cUomContent
-                    $item['currency'] ?? 'IDR',           // @cCur
-                    $item['price'] ?? 0,                  // @mPrice
-                    $item['doc_no_app'] ?? '',            // @cDocNoApp
-                    $item['item_receive'] ?? '',          // @cItemReceive
-                    $item['use_start'] ?? '',             // @cUseStart
-                    1,                                    // @nItemLastDocStatus
-                    $item['line_remark'] ?? ''            // @cLineRemark
+                    $trxUid,                              // @TRX_UID
+                    $lineUid,                             // @LineUID (new)
+                    $item['line_uid_po'] ?? '',           // @LineUIDPO
+                    $item['item_code'],                   // @ItemCode
+                    $item['qty_pack'] ?? 0,               // @QtyPack
+                    $item['uom_pack'] ?? '',              // @UomPack
+                    $item['qty_per_pack'] ?? 1,           // @QtyPerPack
+                    $item['qty_total'],                   // @QtyTotal
+                    $item['uom_content_id'] ?? 1,         // @UomContent (SMALLINT ID)
+                    $item['currency_id'] ?? 1,            // @Cur (SMALLINT ID)
+                    $item['price'] ?? 0,                  // @Price
+                    $item['doc_no_app'] ?? '',            // @DocNoApp
+                    $item['item_receive'] ?? 0,           // @ItemReceive (bit)
+                    $item['use_start'] ?? 0,              // @UseStart (bit)
+                    1,                                    // @ItemLastDocStatus
+                    $item['line_remark'] ?? ''            // @LineRemark
                 ]);
             }
 
