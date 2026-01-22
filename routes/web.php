@@ -56,6 +56,11 @@ Route::middleware(['user.session'])->group(function () {
         ->name('material.received.')
         ->group(function () {
             Route::get('/', [ReceivedController::class, 'index'])->name('index');
+            
+            // CREATE & EDIT Pages (NEW)
+            Route::get('/create', [ReceivedController::class, 'create'])->name('create');
+            Route::get('/{trxUid}/edit', [ReceivedController::class, 'edit'])->name('edit');
+            
             Route::get('/show/{docNo}', [ReceivedController::class, 'show'])->name('show');
             Route::get('/details/{trxUid}', [ReceivedController::class, 'getDetails'])->name('details');
             Route::post('/update-details', [ReceivedController::class, 'updateDetails'])->name('update-details');

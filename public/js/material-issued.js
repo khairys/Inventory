@@ -2363,6 +2363,167 @@ window.sortStockRMTable = sortStockRMTable;
 window.exportStockRMToExcel = exportStockRMToExcel;
 window.showAttachmentInfo = showAttachmentInfo;
 
+// ========================================
+// DOCUMENT TYPE DROPDOWN FOR MATERIAL ISSUED
+// ========================================
+
+// Store issued document types
+let issuedDocumentTypes = [];
+
+// Load document series for Material Issued
+async function loadIssuedDocumentSeries() {
+    try {
+        const response = await fetch('/material/issued/document-series');
+        const data = await response.json();
+        
+        if (data.success && Array.isArray(data.series)) {
+            issuedDocumentTypes = data.series.map(series => ({
+                id: series.code || series.id,
+                name: series.name,
+                series: series.series,
+                code: series.code,
+                icon: series.icon || '📋'
+            }));
+            console.log('Loaded issued document types:', issuedDocumentTypes);
+        } else {
+            console.warn('No issued document series found');
+            issuedDocumentTypes = [];
+        }
+    } catch (error) {
+        console.error('Error loading issued document series:', error);
+        issuedDocumentTypes = [];
+    }
+}
+
+// Toggle document type dropdown for issued
+function toggleIssuedDocTypeDropdown(event) {
+    // Prevent event propagation
+    if (event) {
+        event.stopPropagation();
+    }
+    
+    const dropdownMobile = document.getElementById('docTypeDropdown');
+    const dropdownDesktop = document.getElementById('docTypeDropdownDesktop');
+    
+    // Determine which dropdown to show based on screen size
+    const isMobile = window.innerWidth < 768;
+    const dropdown = isMobile ? dropdownMobile : dropdownDesktop;
+    
+    if (!dropdown) {
+        console.error('Dropdown element not found');
+        return;
+    }
+    
+    if (dropdown.classList.contains('hidden')) {
+        // Check if series loaded
+        if (issuedDocumentTypes.length === 0) {
+            dropdown.innerHTML = `
+                <div style="padding: 20px; text-align: center;">
+                    <div style="color: #6b7280; font-size: 12px; margin-bottom: 8px;">Loading document types...</div>
+                    <div class="animate-spin inline-block w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full"></div>
+                </div>
+            `;
+            dropdown.classList.remove('hidden');
+            
+            // Load series if not loaded
+            loadIssuedDocumentSeries().then(() => {
+                if (issuedDocumentTypes.length > 0) {
+                    toggleIssuedDocTypeDropdown(event);
+                } else {
+                    dropdown.innerHTML = `
+                        <div style="padding: 20px; text-align: center;">
+                            <div style="color: #ef4444; font-size: 12px;">No document types available</div>
+                            <div style="color: #9ca3af; font-size: 11px; margin-top: 4px;">Please contact administrator</div>
+                        </div>
+                    `;
+                }
+            });
+            return;
+        }
+        
+        // Populate dropdown content with header
+        const dropdownHTML = `
+            <div style="padding: 10px 14px; background: linear-gradient(to right, #2563eb, #3b82f6); border-bottom: 1px solid #e5e7eb; border-radius: 8px 8px 0 0;">
+                <div style="color: white; font-size: 11px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase;">Select Document Type</div>
+                <div style="color: #dbeafe; font-size: 10px; margin-top: 2px;">Choose the type of material issued document</div>
+            </div>
+            ${issuedDocumentTypes.map((docType, index) => `
+                ${index > 0 ? '<div style="border-bottom: 1px solid #e5e7eb;"></div>' : ''}
+                <div class="doc-type-item" onclick="window.selectIssuedDocumentType('${docType.id}')" style="padding: 12px 14px; cursor: pointer; transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='#f3f4f6'" onmouseout="this.style.backgroundColor='transparent'">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <div style="font-size: 20px; width: 32px; text-align: center;">${docType.icon}</div>
+                        <div style="flex: 1;">
+                            <div style="font-weight: 600; color: #1f2937; font-size: 13px;">${docType.name}</div>
+                            <div style="color: #6b7280; font-size: 11px; margin-top: 2px;">Series: ${docType.series} | Code: ${docType.code}</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('')}
+        `;
+        
+        dropdown.innerHTML = dropdownHTML;
+        dropdown.classList.remove('hidden');
+        
+        // Close dropdown when clicking outside
+        setTimeout(() => {
+            document.addEventListener('click', closeIssuedDropdownOnClickOutside);
+        }, 100);
+    } else {
+        dropdown.classList.add('hidden');
+        document.removeEventListener('click', closeIssuedDropdownOnClickOutside);
+    }
+}
+
+function closeIssuedDropdownOnClickOutside(event) {
+    const dropdownMobile = document.getElementById('docTypeDropdown');
+    const dropdownDesktop = document.getElementById('docTypeDropdownDesktop');
+    const wrapperMobile = document.getElementById('newButtonWrapper');
+    const wrapperDesktop = document.getElementById('newButtonWrapperDesktop');
+    
+    if (!wrapperMobile?.contains(event.target) && !wrapperDesktop?.contains(event.target)) {
+        dropdownMobile?.classList.add('hidden');
+        dropdownDesktop?.classList.add('hidden');
+        document.removeEventListener('click', closeIssuedDropdownOnClickOutside);
+    }
+}
+
+// Select document type and open form
+async function selectIssuedDocumentType(docTypeId) {
+    // Close dropdown
+    const dropdownMobile = document.getElementById('docTypeDropdown');
+    const dropdownDesktop = document.getElementById('docTypeDropdownDesktop');
+    dropdownMobile?.classList.add('hidden');
+    dropdownDesktop?.classList.add('hidden');
+    document.removeEventListener('click', closeIssuedDropdownOnClickOutside);
+    
+    // Find selected document type
+    const selectedDocType = issuedDocumentTypes.find(dt => dt.id === docTypeId);
+    
+    if (!selectedDocType) {
+        alert('Document type not found!');
+        return;
+    }
+    
+    console.log('Selected issued document type:', selectedDocType);
+    
+    // Store selected doc type
+    window.selectedIssuedDocType = selectedDocType;
+    
+    // Open detail form with selected document type
+    await openDetailWithDocType(selectedDocType);
+}
+
+// Export dropdown functions to window
+window.toggleIssuedDocTypeDropdown = toggleIssuedDocTypeDropdown;
+window.selectIssuedDocumentType = selectIssuedDocumentType;
+window.loadIssuedDocumentSeries = loadIssuedDocumentSeries;
+
+// Load document series when page loads
+document.addEventListener('DOMContentLoaded', () => {
+    loadIssuedDocumentSeries();
+});
+
+
 // Export Stock RM ke Excel
 function exportStockRMToExcel() {
     showCustomAlert('Export to Excel feature will be implemented soon', 'info');

@@ -18,6 +18,7 @@ use PhpOffice\PhpSpreadsheet\Style\{Border, Fill, Alignment};
 class IssuedController extends Controller
 {
     const MODULE_ID = 84;
+    const MODULE_ID_FOR_SERIES = 84; // Module ID untuk document series
     
     public function index(Request $request)
     {

@@ -199,6 +199,80 @@ class ReceivedController extends Controller
     }
 
     /**
+     * Display the create form for new Material Received document
+     * 
+     * @return \Illuminate\View\View
+     */
+    public function create()
+    {
+        if (!can_perform_action(self::MODULE_ID, 'ADD')) {
+            abort(403, 'You do not have permission to create new Material Received documents');
+        }
+        
+        $user = Session::get('user');
+        
+        return view('material.received.create', compact('user'));
+    }
+
+    /**
+     * Display the edit form for existing Material Received document
+     * 
+     * @param string $trxUid
+     * @return \Illuminate\View\View
+     */
+    public function edit($trxUid)
+    {
+        if (!can_perform_action(self::MODULE_ID, 'EDIT')) {
+            abort(403, 'You do not have permission to edit Material Received documents');
+        }
+        
+        $user = Session::get('user');
+        $deptId = $user['DeptId'] ?? 0;
+        
+        try {
+            // Load document header
+            $periode = Session::get('selected_period', (int) date('Ym'));
+            $year = (int) substr($periode, 0, 4);
+            $month = (int) substr($periode, 4, 2);
+            $dateFrom = sprintf('%04d-%02d-01', $year, $month);
+            $dateTo = date('Y-m-t', strtotime($dateFrom));
+            
+            $documents = collect(DB::select(
+                'EXEC SP_Gridutama_RMIN @nGrid=?, @nModuleId=?, @cLocation=?, @nPeriode=?, @nDeptId=?, @nDateFrom=?, @nDateTo=?',
+                [1, 83, 'SKI', $periode, $deptId, $dateFrom, $dateTo]
+            ));
+            
+            $document = $documents->firstWhere('TRX_UID', $trxUid);
+            
+            if (!$document) {
+                abort(404, 'Document not found');
+            }
+            
+            // Load detail items
+            $items = collect(DB::select(
+                'EXEC SP_Gridutama_RMIN @nGrid=?, @nModuleId=?, @cLocation=?, @nPeriode=?, @nDeptId=?, @nDateFrom=?, @nDateTo=?',
+                [0, 83, 'SKI', $periode, $deptId, $dateFrom, $dateTo]
+            ));
+            
+            $detailItems = $items->where('TRX_UID', $trxUid)->values();
+            
+            return view('material.received.edit', [
+                'user' => $user,
+                'trxUid' => $trxUid,
+                'document' => $document,
+                'detailItems' => $detailItems
+            ]);
+            
+        } catch (\Exception $e) {
+            Log::error('Error loading document for edit', [
+                'trxUid' => $trxUid,
+                'error' => $e->getMessage()
+            ]);
+            abort(500, 'Error loading document: ' . $e->getMessage());
+        }
+    }
+
+    /**
      * ✅ Get detail items untuk Add/Edit form menggunakan SP_AddEdit_INV_RMIN
      * SP ini mengembalikan data lengkap termasuk OutReceive (outstanding qty from PO)
      */

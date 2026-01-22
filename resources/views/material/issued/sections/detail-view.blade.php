@@ -27,7 +27,7 @@
             </button>
         </div>
         
-        <!-- TABLET & DESKTOP (GëÑ768px): Layout horizontal -->
+        <!-- TABLET & DESKTOP (Gï¿½ï¿½768px): Layout horizontal -->
         <div class="hidden md:flex flex-wrap gap-1.5">
             <button class="px-3 py-1.5 bg-gray-600 text-white rounded-lg hover:bg-gray-700 text-xs font-medium transition-all duration-300 flex items-center gap-1" onclick="handleBack()">
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg> <span>Back</span>

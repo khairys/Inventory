@@ -75,12 +75,18 @@ function initializeEditForm() {
     
     const data = window.DOCUMENT_DATA;
     
-    // Populate basic fields
-    document.getElementById('docNoInput').value = data.docNo || '';
-    document.getElementById('docDateInput').value = data.docDate ? data.docDate.split(' ')[0] : '';
-    document.getElementById('refNoInput').value = data.refNo || '';
-    document.getElementById('remarksInput').value = data.remarks || '';
-    document.getElementById('vehicleInput').value = data.vehicle || '';
+    // Populate basic fields with null checks
+    const docNoInput = document.getElementById('docNoInput');
+    const docDateInput = document.getElementById('docDateInput');
+    const refNoInput = document.getElementById('refNoInput');
+    const remarksInput = document.getElementById('remarksInput');
+    const vehicleInput = document.getElementById('vehicleInput');
+    
+    if (docNoInput) docNoInput.value = data.docNo || '';
+    if (docDateInput) docDateInput.value = data.docDate ? data.docDate.split(' ')[0] : '';
+    if (refNoInput) refNoInput.value = data.refNo || '';
+    if (remarksInput) remarksInput.value = data.remarks || '';
+    if (vehicleInput) vehicleInput.value = data.vehicle || '';
     
     // Set status badge
     updateStatusBadge(data.dataStatus || 'Open Data');
@@ -251,31 +257,39 @@ function loadDetailItems(trxUid) {
  * Render Items Table
  */
 function renderItemsTable() {
-    const tbody = document.getElementById('itemsTableBody');
-    if (!tbody) return;
+    const tbody = document.getElementById('itemTableBody');
+    if (!tbody) {
+        console.error('itemTableBody element not found!');
+        return;
+    }
     
     tbody.innerHTML = '';
     
     if (selectedItems.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-gray-500 text-xs">No items added</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-400 text-xs">No items added yet</td></tr>';
         return;
     }
     
     selectedItems.forEach((item, index) => {
         const row = document.createElement('tr');
-        row.className = 'hover:bg-gray-50 border-b border-gray-200';
+        row.className = 'hover:bg-gray-50 transition-colors';
         row.innerHTML = `
-            <td class="px-2 py-1.5 text-xs text-gray-700">${index + 1}</td>
-            <td class="px-2 py-1.5 text-xs text-gray-700">${item.JobOrder || item.JO_No || '-'}</td>
-            <td class="px-2 py-1.5 text-xs text-gray-700">${item.ItemCode || ''}</td>
-            <td class="px-2 py-1.5 text-xs text-gray-700">${item.ItemName || ''}</td>
-            <td class="px-2 py-1.5 text-xs text-gray-700">${item.Brand || '-'}</td>
-            <td class="px-2 py-1.5 text-xs text-right">${parseFloat(item.QtyOut || 0).toFixed(2)}</td>
-            <td class="px-2 py-1.5 text-xs text-gray-700">${item.UnitContent || ''}</td>
-            <td class="px-2 py-1.5 text-center">
-                <button onclick="removeItem(${index})" class="text-red-600 hover:text-red-800 text-xs">
-                    <i class="fas fa-trash"></i>
+            <td class="px-3 py-2 text-center border-r border-gray-200">
+                <button onclick="removeItem(${index})" class="text-red-600 hover:text-red-800 transition-colors" title="Remove item">
+                    <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                 </button>
+            </td>
+            <td class="px-3 py-2 text-xs text-gray-700 border-r border-gray-200">${item.JobOrder || item.JO_No || '-'}</td>
+            <td class="px-3 py-2 text-xs text-gray-900 font-medium border-r border-gray-200">${item.ItemCode || ''}</td>
+            <td class="px-3 py-2 text-xs text-gray-700 border-r border-gray-200" style="max-width: 250px; overflow: hidden; text-overflow: ellipsis;" title="${item.ItemName || ''}">${item.ItemName || ''}</td>
+            <td class="px-3 py-2 text-xs text-gray-700 border-r border-gray-200">${item.Brand || '-'}</td>
+            <td class="px-3 py-2 text-xs text-right font-medium text-gray-900 border-r border-gray-200">${parseFloat(item.QtyOut || 0).toFixed(2)}</td>
+            <td class="px-3 py-2 text-xs text-center text-gray-700 border-r border-gray-200">${item.UnitContent || ''}</td>
+            <td class="px-3 py-2 text-xs text-gray-700">
+                <input type="text" value="${item.LineRemark || ''}" 
+                       onchange="updateItemRemark(${index}, this.value)"
+                       class="w-full px-2 py-1 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                       placeholder="Line remark...">
             </td>
         `;
         tbody.appendChild(row);
@@ -286,9 +300,19 @@ function renderItemsTable() {
  * Remove Item from Table
  */
 function removeItem(index) {
-    if (confirm('Remove this item?')) {
+    if (confirm('Remove this item from the list?')) {
         selectedItems.splice(index, 1);
         renderItemsTable();
+        markFormChanged();
+    }
+}
+
+/**
+ * Update Item Remark
+ */
+function updateItemRemark(index, value) {
+    if (selectedItems[index]) {
+        selectedItems[index].LineRemark = value;
         markFormChanged();
     }
 }
@@ -513,3 +537,15 @@ function initializeEventHandlers() {
         }
     });
 }
+
+// Export functions to window scope
+window.removeItem = removeItem;
+window.updateItemRemark = updateItemRemark;
+window.handleBack = handleBack;
+window.handleSave = handleSave;
+window.handleCancel = handleCancel;
+window.openStockRMLookup = openStockRMLookup;
+window.openVehicleLookup = openVehicleLookup;
+window.openDriverLookup = openDriverLookup;
+window.openCustomerLookup = openCustomerLookup;
+window.closeAlert = closeAlert;
