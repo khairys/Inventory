@@ -347,7 +347,11 @@
                                     <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Doc References</th>
                                     <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept From</th>
                                     <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept To</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Remark</th>
                                     <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Created By</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Created Date</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Payment Due</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Vendor</th>
                                     <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Status</th>
                                 </tr>
                             </thead>
@@ -374,7 +378,11 @@
                                     <td class="px-2 py-1.5 text-center text-gray-700 hidden lg:table-cell">{{ $item->RefNumber }}</td>
                                     <td class="px-2 py-1.5 text-center text-gray-700 hidden lg:table-cell">{{ $item->DeptFrom ?? 'N/A' }}</td>
                                     <td class="px-2 py-1.5 text-center text-gray-700 hidden lg:table-cell">{{ $item->DeptTo ?? 'OFFICE' }}</td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700 hidden lg:table-cell">{{ $item->Remarks ?? '' }}</td>
                                     <td class="px-2 py-1.5 text-center text-gray-700 hidden xl:table-cell">{{ $item->Operator ?? 'N/A' }}</td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700 hidden xl:table-cell">{{ $item->CreatedDate ? date('d/m/Y', strtotime($item->CreatedDate)) : '-' }}</td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700 hidden xl:table-cell">{{ $item->PaymentDue ? date('d/m/Y', strtotime($item->PaymentDue)) : '-' }}</td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700 hidden xl:table-cell">{{ $item->BPName ?? '-' }}</td>
                                     <td class="px-2 py-1.5 text-center">
                                         @php
                                             $statusText = $item->DataStatus ?? 'Unknown';
@@ -396,7 +404,7 @@
                                     </td>
                                 </tr>
                                 <tr class="detail-row" id="detail-{{ $item->TRX_UID }}" style="display: none;">
-                                    <td colspan="9" class="px-0 py-0">
+                                    <td colspan="14" class="px-0 py-0">
                                         <div class="detail-container bg-gray-50 px-2 py-2 border-t border-gray-200">
                                             <div class="loading-spinner flex flex-col items-center justify-center py-4">
                                                 <svg class="animate-spin h-8 w-8 text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -517,13 +525,13 @@
                                             <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-12">+</th>
                                             <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-12">X</th>
                                             <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-12">L</th>
-                                            <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[120px]">Job Order</th>
+                                            <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[120px]">PO No</th>
                                             <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[120px]">Item Code</th>
                                             <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[200px]">Item Name</th>
                                             <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[100px]">Brand</th>
-                                            <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-24">Qty Received</th>
-                                            <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-20">Unit</th>
-                                            <th class="px-3 py-2.5 text-center font-semibold text-gray-700 whitespace-nowrap min-w-[150px]">Line Remark</th>
+                                            <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-24">Received Qty</th>
+                                            <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-20">Unit Received</th>
+                                            <th class="px-3 py-2.5 text-center font-semibold text-gray-700 whitespace-nowrap min-w-[150px]">Item Remark</th>
                                         </tr>
                                     </thead>
                                     <tbody id="itemTableBody" class="divide-y divide-gray-200">
@@ -533,26 +541,11 @@
                             </div>
                         </div>
 
-                        <!-- Bagian Catatan -->
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-xs font-semibold text-gray-700 mb-1.5">Remark:</label>
-                                <textarea id="remarkTextarea" placeholder="Add notes here..." class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500 resize-none" rows="4" onkeydown="handleRemarkEnter(event)"></textarea>
-                                <div class="flex gap-1.5 mt-1.5">
-                                    <button type="button" class="px-3 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="addRemarkNote()">
-                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> <span>Add Note</span>
-                                    </button>
-                                    <button type="button" class="px-3 py-1.5 bg-gray-300 text-gray-700 rounded hover:bg-gray-400 text-xs font-medium transition-colors flex items-center gap-1" onclick="clearRemarkTextarea()">
-                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> <span>Clear</span>
-                                    </button>
-                                </div>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-gray-700 mb-1.5">Notes History:</label>
-                                <div id="notesItems" class="border border-gray-200 rounded p-2 bg-gray-50 min-h-[120px] max-h-[180px] overflow-y-auto scrollbar-thin">
-                                    <p class="text-gray-400 italic text-xs">No notes yet. Press Enter to add from Remark.</p>
-                                </div>
-                            </div>
+                        <!-- Bagian Remark -->
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1.5">Remark:</label>
+                            <textarea id="remarkTextarea" placeholder="Enter remark for this document..." class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500 resize-none" rows="3"></textarea>
+                        
                         </div>
                     </div>
                 </section>
@@ -1016,12 +1009,22 @@
             background-color: #dbeafe;
             border-left: 3px solid #2563eb;
         }
+        
+        /* Always show delete button with consistent style */
+        .delete-btn {
+            opacity: 1 !important;
+        }
+        
+        /* Row hover effect */
+        #itemTableBody tr.group:hover {
+            background-color: #eff6ff !important;
+        }
     </style>
 
     <script>
         // Document types akan diload dari server
         let receivedDocumentTypes = [];
-        let currentDocType = null; // Track currently selected document type
+        // ✅ Use selectedDocType consistently throughout the code (removed currentDocType to avoid confusion)
         let currentDocSeries = null; // Current document series number
         let currentPeriodeCode = {{ $periode ?? 'null' }}; // Current periode code from server
         let currentDocStatus = null; // Current document status
@@ -1211,69 +1214,25 @@
             
             // Store selected doc type for later use
             window.selectedReceivedDocType = selectedDocType;
-            currentDocType = selectedDocType; // Also store in currentDocType for consistency
             
             // Open detail form with selected document type
             openDetail(null, selectedDocType);
         }
 
-        // Add remark note to history
-        function addRemarkNote() {
-            const textarea = document.getElementById('remarkTextarea');
-            const notesItems = document.getElementById('notesItems');
-            const noteText = textarea.value.trim();
-            
-            if (!noteText) {
-                alert('Please enter a note before adding.');
+        // ✅ NEW: Open item edit modal (double click handler)
+        function openItemEditModal(index) {
+            const item = currentItems[index];
+            if (!item) {
+                console.error('Item not found at index:', index);
                 return;
             }
             
-            // Remove "no notes" message if it exists
-            if (notesItems.querySelector('.text-gray-400')) {
-                notesItems.innerHTML = '';
-            }
-            
-            // Create note element with timestamp
-            const timestamp = new Date().toLocaleString('id-ID', {
-                day: '2-digit',
-                month: 'short',
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit'
-            });
-            
-            const noteDiv = document.createElement('div');
-            noteDiv.className = 'mb-2 p-2 bg-white border border-gray-200 rounded text-xs';
-            noteDiv.innerHTML = `
-                <div class="flex justify-between items-start mb-1">
-                    <span class="font-semibold text-blue-700">${timestamp}</span>
-                    <button onclick="this.parentElement.parentElement.remove()" class="text-red-500 hover:text-red-700">
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                    </button>
-                </div>
-                <div class="text-gray-700">${noteText}</div>
-            `;
-            
-            notesItems.appendChild(noteDiv);
-            
-            // Clear textarea
-            textarea.value = '';
-            textarea.focus();
-        }
-
-        // Clear remark textarea
-        function clearRemarkTextarea() {
-            const textarea = document.getElementById('remarkTextarea');
-            textarea.value = '';
-            textarea.focus();
-        }
-
-        // Handle Enter key in remark textarea
-        function handleRemarkEnter(event) {
-            if (event.key === 'Enter' && !event.shiftKey) {
-                event.preventDefault();
-                addRemarkNote();
-            }
+            // TODO: Implement item edit modal
+            // For now, just show alert with item details
+            customAlert(
+                `Item Edit (Coming Soon)\\n\\nItem Code: ${item.ItemCode}\\nItem Name: ${item.ItemName}\\nQty: ${item.QtyTotal}`,
+                'Edit Item'
+            );
         }
 
         // Make functions globally available (setelah semua fungsi didefinisikan)
@@ -1393,47 +1352,77 @@
                 
                 if (data.details && data.details.length > 0) {
                     let html = '<div class="overflow-x-auto rounded-lg border border-gray-300">';
-                    html += '<table class="w-full text-xs" id="detail-table-'+trxUid+'">';
-                    html += '<thead class="bg-gray-100">';
-                    html += '<tr>';
-                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">TRX Date</th>';
-                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">Item Code</th>';
-                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">Item Name</th>';
-                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">Brand</th>';
-                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">Qty Total</th>';
-                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">Unit</th>';
-                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">Line Remark</th>';
-                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">Ref No</th>';
-                    html += '</tr></thead><tbody>';
+                    html += '<table class="w-full text-xs border-collapse" id="detail-table-'+trxUid+'">';
+                    html += '<thead class="bg-gray-50">';
+                    html += '<tr class="border-b border-gray-300">';
+                    html += '<th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-12">+</th>';
+                    html += '<th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-12">X</th>';
+                    html += '<th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-12">L</th>';
+                    html += '<th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[120px]">PO No</th>';
+                    html += '<th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[120px]">Item Code</th>';
+                    html += '<th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[200px]">Item Name</th>';
+                    html += '<th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[100px]">Brand</th>';
+                    html += '<th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-24">Received Qty</th>';
+                    html += '<th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-20">Unit Received</th>';
+                    html += '<th class="px-3 py-2.5 text-center font-semibold text-gray-700 whitespace-nowrap min-w-[150px]">Item Remark</th>';
+                    html += '</tr></thead><tbody class="divide-y divide-gray-200">';
                     
                     data.details.forEach((item, index) => {
-                        const rowClass = index % 2 === 0 ? 'bg-white hover:bg-gray-50' : 'bg-gray-50 hover:bg-gray-100';
-                        const formattedDate = item.TRX_Date ? new Date(item.TRX_Date).toLocaleDateString('id-ID', {day: '2-digit', month: '2-digit', year: 'numeric'}) : '';
-                        html += `<tr class="${rowClass} border-b border-gray-200 transition-colors" data-line-uid="${item.LINE_UID || ''}">`;
+                        html += `<tr class="hover:bg-blue-50 transition-colors group cursor-pointer" data-line-uid="${item.LINE_UID || ''}">`;
                         
-                        // TRX Date - Read only
-                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${formattedDate}</td>`;
+                        // + button column (disabled for saved items)
+                        html += `<td class="px-3 py-2.5 text-center border-r border-gray-200">
+                            <button type="button" class="p-1.5 rounded-md text-gray-300 cursor-not-allowed" disabled title="Item already saved">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                            </button>
+                        </td>`;
                         
-                        // Item Code - Read only
-                        html += `<td class="px-2 py-1.5 text-center"><span class="font-medium text-gray-700">${item.ItemCode || ''}</span></td>`;
+                        // X button column (disabled for saved items)
+                        html += `<td class="px-3 py-2.5 text-center border-r border-gray-200">
+                            <button type="button" class="p-1.5 rounded-md text-gray-300 cursor-not-allowed" disabled title="Cannot delete saved item">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                            </button>
+                        </td>`;
                         
-                        // Item Name - Read only
-                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${item.ItemName || ''}</td>`;
+                        // L button column
+                        html += `<td class="px-3 py-2.5 text-center border-r border-gray-200">
+                            <button type="button" class="text-gray-600 hover:text-gray-800 font-mono text-xs font-semibold" title="View Log">L</button>
+                        </td>`;
                         
-                        // Brand - Read only
-                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${item.Brand || ''}</td>`;
+                        // PO No
+                        html += `<td class="px-3 py-2.5 border-r border-gray-200">
+                            <span class="text-xs text-gray-700">${item.RefNo || ''}</span>
+                        </td>`;
                         
-                        // Qty Total - Read only
-                        html += `<td class="px-2 py-1.5 text-center font-semibold text-gray-700">${parseFloat(item.QtyTotal || 0).toFixed(2)}</td>`;
+                        // Item Code
+                        html += `<td class="px-3 py-2.5 border-r border-gray-200">
+                            <span class="text-xs text-blue-600 font-medium">${item.ItemCode || ''}</span>
+                        </td>`;
                         
-                        // Unit - Read only
-                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${item.UnitContent || ''}</td>`;
+                        // Item Name
+                        html += `<td class="px-3 py-2.5 border-r border-gray-200">
+                            <span class="text-xs text-gray-700">${item.ItemName || ''}</span>
+                        </td>`;
                         
-                        // Line Remark - Read only
-                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${item.LineRemark || ''}</td>`;
+                        // Brand
+                        html += `<td class="px-3 py-2.5 text-center border-r border-gray-200">
+                            <span class="text-xs text-gray-600">${item.Brand || ''}</span>
+                        </td>`;
                         
-                        // Ref No - Read only
-                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${item.RefNo || ''}</td>`;
+                        // Received Qty - read only untuk item tersimpan
+                        html += `<td class="px-3 py-2.5 text-center border-r border-gray-200">
+                            <span class="text-xs text-gray-700 font-semibold">${parseFloat(item.QtyTotal || 0).toFixed(6)}</span>
+                        </td>`;
+                        
+                        // Unit Received
+                        html += `<td class="px-3 py-2.5 text-center border-r border-gray-200">
+                            <span class="text-xs text-gray-700">${item.UnitContent || ''}</span>
+                        </td>`;
+                        
+                        // Item Remark - read only untuk item tersimpan
+                        html += `<td class="px-3 py-2.5">
+                            <span class="text-xs text-gray-700">${item.LineRemark || ''}</span>
+                        </td>`;
                         
                         html += '</tr>';
                     });
@@ -1687,26 +1676,45 @@
                         currentDocument = data.document;
                         currentItems = data.items || [];
                         
-                        // Set global variables from loaded document
+                        // ✅ Set global variables from loaded document
                         currentTRX_UID = currentDocument.TRX_UID || null;
                         currentDocSeries = currentDocument.SeriesNum || 0;
-                        currentPeriodeCode = currentDocument.Periode || 0;
+                        currentPeriodeCode = currentDocument.Periode || {{ $periode ?? 0 }};
                         currentDocStatus = currentDocument.LastDocStatus || 1;
+                        
+                        // ✅ IMPORTANT: Set selectedDocType from document data to avoid "Please select document type" error
+                        // This ensures edit mode has proper document type context
+                        if (!selectedDocType && currentDocument.SeriesNum) {
+                            // Build minimal docType object from existing document
+                            selectedDocType = {
+                                series: currentDocument.SeriesNum,
+                                name: currentDocument.DocSeries || 'Document',
+                                code: 'EXISTING',
+                                icon: '📄'
+                            };
+                        }
                         
                         populateForm();
                     } else {
-                        alert('Failed to load document: ' + data.message);
+                        await customAlert('Failed to load document: ' + data.message, 'Error');
                         handleBack();
                     }
                 } catch (error) {
                     console.error('Error loading document:', error);
-                    alert('Error loading document. Please try again.');
+                    await customAlert('Error loading document. Please try again.', 'Error');
                     handleBack();
                 }
             } else {
                 // New document mode
                 currentDocument = null;
                 currentItems = [];
+                
+                // ✅ Check if document type is selected for new document
+                if (!selectedDocType) {
+                    await customAlert('Please select a document type first', 'Warning');
+                    handleBack();
+                    return;
+                }
                 
                 // Set global variables for new document
                 currentTRX_UID = null; // New document doesn't have TRX_UID yet
@@ -1769,7 +1777,6 @@
             if (currentDocument) {
                 document.getElementById('docNoInput').value = currentDocument.DocNo || '';
                 document.getElementById('docDateInput').value = currentDocument.TRX_Date ? currentDocument.TRX_Date.split('T')[0] : '';
-                document.getElementById('refNumberInput').value = currentDocument.RefNumber || '';
                 document.getElementById('remarkTextarea').value = currentDocument.Remarks || '';
                 
                 // Update status badge
@@ -1777,6 +1784,10 @@
                 
                 // Populate items table
                 populateItemsTable();
+                
+                // Use saved RefNumber from database
+                const savedRefNo = currentDocument.RefNumber || '';
+                document.getElementById('refNumberInput').value = savedRefNo;
             } else {
                 // New document - set defaults
                 document.getElementById('docDateInput').value = new Date().toISOString().split('T')[0];
@@ -1819,33 +1830,53 @@
             
             currentItems.forEach((item, index) => {
                 const row = document.createElement('tr');
-                row.className = 'hover:bg-gray-50 border-b border-gray-200';
+                row.className = 'hover:bg-blue-50 transition-colors group cursor-pointer';
+                row.dataset.index = index;
+                row.dataset.itemCode = item.ItemCode || '';
+                
+                // Add double click handler for edit
+                row.addEventListener('dblclick', function(e) {
+                    // Don't trigger if clicking on input/button
+                    if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' || e.target.closest('button')) {
+                        return;
+                    }
+                    openItemEditModal(index);
+                });
+                
                 row.innerHTML = `
                     <td class="px-3 py-2.5 text-center border-r border-gray-200">
-                        <button class="text-blue-600 hover:text-blue-800 font-bold" onclick="addNewItem()">+</button>
-                    </td>
-                    <td class="px-3 py-2.5 text-center border-r border-gray-200">
-                        <button class="text-red-600 hover:text-red-800" onclick="removeItem(${index})">
-                            <svg class="w-3 h-3 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        <button type="button" class="p-1.5 rounded-md hover:bg-blue-100 text-blue-600 transition-all duration-200" onclick="event.stopPropagation(); openItemPOPRLookup()" title="Add Item">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                         </button>
                     </td>
                     <td class="px-3 py-2.5 text-center border-r border-gray-200">
-                        <button class="text-gray-600 hover:text-gray-800 font-mono text-xs" onclick="viewItemLog(${index})">L</button>
+                        <button type="button" class="delete-btn p-1.5 rounded-md hover:bg-red-100 text-red-600 transition-all duration-200" onclick="event.stopPropagation(); deleteRow(this)" title="Delete item">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
                     </td>
-                    <td class="px-3 py-2.5 border-r border-gray-200">
-                        <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded text-xs bg-white" value="${item.JobOrder || ''}" placeholder="Job Order" onchange="updateItemJobOrder(${index}, this.value)">
-                    </td>
-                    <td class="px-3 py-2.5 border-r border-gray-200">
-                        <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded text-xs bg-gray-50" value="${item.ItemCode || ''}" placeholder="Item Code" disabled>
-                    </td>
-                    <td class="px-3 py-2.5 text-center border-r border-gray-200 text-xs">${item.ItemName || ''}</td>
-                    <td class="px-3 py-2.5 text-center border-r border-gray-200 text-xs">${item.Brand || ''}</td>
                     <td class="px-3 py-2.5 text-center border-r border-gray-200">
-                        <input type="number" class="w-20 px-2 py-1 border border-gray-300 rounded text-right text-xs" value="${item.QtyTotal || 0}" step="0.01" onchange="updateItemQty(${index}, this.value)">
+                        <button type="button" class="text-gray-600 hover:text-gray-800 font-mono text-xs font-semibold" onclick="event.stopPropagation(); viewItemLog(${index})" title="View Log">L</button>
                     </td>
-                    <td class="px-3 py-2.5 text-gray-700 border-r border-gray-200 text-xs text-center">${item.UnitContent || ''}</td>
+                    <td class="px-3 py-2.5 border-r border-gray-200">
+                        <span class="text-xs text-gray-700">${item.DocPurchase || ''}</span>
+                    </td>
+                    <td class="px-3 py-2.5 border-r border-gray-200">
+                        <span class="text-xs text-blue-600 font-medium">${item.ItemCode || ''}</span>
+                    </td>
+                    <td class="px-3 py-2.5 border-r border-gray-200">
+                        <span class="text-xs text-gray-700">${item.ItemName || ''}</span>
+                    </td>
+                    <td class="px-3 py-2.5 text-center border-r border-gray-200">
+                        <span class="text-xs text-gray-600">${item.Brand || ''}</span>
+                    </td>
+                    <td class="px-3 py-2.5 text-center border-r border-gray-200">
+                        <input type="number" class="w-20 px-2 py-1 border border-gray-300 rounded text-right text-xs qty-receive" value="${item.QtyTotal || 0}" step="0.01" min="0" onclick="event.stopPropagation()" onchange="updateItemQty(${index}, this.value)" title="Received Quantity">
+                    </td>
+                    <td class="px-3 py-2.5 text-center border-r border-gray-200">
+                        <span class="text-xs text-gray-700">${item.UnitContent || ''}</span>
+                    </td>
                     <td class="px-3 py-2.5">
-                        <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded text-xs" value="${item.LineRemark || ''}" placeholder="Remark" onchange="updateItemRemark(${index}, this.value)">
+                        <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded text-xs item-remark" value="${item.LineRemark || ''}" placeholder="Item Remark" onclick="event.stopPropagation()" onchange="updateItemRemark(${index}, this.value)">
                     </td>
                 `;
                 tbody.appendChild(row);
@@ -2047,7 +2078,7 @@
                     dept_id: parseInt(document.getElementById('toDeptSelect').value) || 0,
                     dept_from: parseInt(document.getElementById('fromDeptSelect').value) || 0,
                     reff_no: document.getElementById('refNumberInput')?.value || '',
-                    remarks: document.getElementById('remarksInput')?.value || '',
+                    remarks: document.getElementById('remarkTextarea')?.value || '',
                     periode: currentPeriodeCode || 0,
                     doc_status: currentDocStatus || 1,
                     items: []
@@ -2072,17 +2103,18 @@
                 const rows = tbody ? tbody.querySelectorAll('tr') : [];
                 
                 rows.forEach((row, index) => {
-                    // Skip the "No items" row
-                    const itemCodeSpan = row.querySelector('td:nth-child(5) span');
-                    if (!itemCodeSpan || !itemCodeSpan.textContent.trim()) return;
+                    // Skip the "No items" row if exists or use data-item-code
+                    const itemCode = row.dataset.itemCode;
+                    if (!itemCode || !itemCode.trim()) return;
                     
-                    const itemCode = itemCodeSpan.textContent.trim();
-                    const itemName = row.querySelector('td:nth-child(6) span')?.textContent.trim() || '';
-                    const brand = row.querySelector('td:nth-child(7) span')?.textContent.trim() || '';
-                    const qtyReceive = parseFloat(row.querySelector('td:nth-child(8) input.qty-receive')?.value || 0);
-                    const unitPO = row.querySelector('td:nth-child(9) span')?.textContent.trim() || '';
-                    const lineRemark = row.querySelector('td:nth-child(10) input.item-remark')?.value || '';
-                    const docPurchase = row.querySelector('td:nth-child(4) input')?.value || '';
+                    // Get values from table cells
+                    // Column order: + | X | L | PO No | Item Code | Item Name | Brand | Received Qty | Unit Received | Item Remark
+                    const docPurchase = row.querySelector('td:nth-child(4) span')?.textContent.trim() || '';  // PO No
+                    const itemName = row.querySelector('td:nth-child(6) span')?.textContent.trim() || '';     // Item Name
+                    const brand = row.querySelector('td:nth-child(7) span')?.textContent.trim() || '';        // Brand
+                    const qtyReceive = parseFloat(row.querySelector('td:nth-child(8) input.qty-receive')?.value || 0); // Received Qty
+                    const unitReceived = row.querySelector('td:nth-child(9) span')?.textContent.trim() || ''; // Unit Received
+                    const lineRemark = row.querySelector('td:nth-child(10) input.item-remark')?.value || ''; // Item Remark
                     
                     // Find corresponding item from currentItems to get additional data
                     const currentItem = currentItems.find(item => item.ItemCode === itemCode);
@@ -2095,12 +2127,12 @@
                             uom_pack: '',                         // Not used in current form
                             qty_per_pack: 1,                      // Default to 1
                             qty_total: qtyReceive,                // Use Qty Receive as Qty Total
-                            uom_content: unitPO || 'PCS',         // Use UnitPO as UOM
-                            currency: currentItem.Cur || 'IDR',
+                            uom_content_id: 1,                    // ✅ FIX: Use ID instead of string (1 = PCS default)
+                            currency_id: 1,                       // ✅ FIX: Use ID instead of string (1 = IDR default)
                             price: parseFloat(currentItem.Price) || 0,
-                            doc_no_app: docPurchase,              // Doc Purchase number
-                            item_receive: '',                     // Not used in current form
-                            use_start: '',                        // Not used in current form
+                            doc_no_app: currentItem.DocPurchase || '',  // ✅ Get from currentItem instead of DOM
+                            item_receive: 0,                      // ✅ FIX: Use 0 instead of empty string
+                            use_start: 0,                         // ✅ FIX: Use 0 instead of empty string
                             line_remark: lineRemark
                         });
                     }
@@ -2279,8 +2311,8 @@
         async function openRefLookup() {
             // Update modal title with current document type
             let docTypeName = 'Material Received';
-            if (currentDocType && currentDocType.name) {
-                docTypeName = currentDocType.name;
+            if (selectedDocType && selectedDocType.name) {
+                docTypeName = selectedDocType.name;
             } else if (window.selectedReceivedDocType && window.selectedReceivedDocType.name) {
                 docTypeName = window.selectedReceivedDocType.name;
             }
@@ -2730,6 +2762,28 @@
                     }
                 });
             }
+            
+            // ✅ Auto-generate RefNumber when department or date changes
+            const deptSelect = document.getElementById('toDeptSelect');
+            const dateInput = document.getElementById('docDateInput');
+            
+            if (deptSelect) {
+                deptSelect.addEventListener('change', function() {
+                    // Only auto-generate for new documents
+                    if (!isEditMode) {
+                        generateRefNumber();
+                    }
+                });
+            }
+            
+            if (dateInput) {
+                dateInput.addEventListener('change', function() {
+                    // Only auto-generate for new documents
+                    if (!isEditMode) {
+                        generateRefNumber();
+                    }
+                });
+            }
         });
 
         // ===== Item POPR Lookup Functions =====
@@ -2744,8 +2798,8 @@
                 return;
             }
             
-            // Check if document type is selected
-            if (!currentDocType || !currentDocType.series) {
+            // ✅ Check if document type is selected (use selectedDocType for consistency)
+            if (!selectedDocType || !selectedDocType.series) {
                 await customAlert('Please select a document type first', 'Warning');
                 return;
             }
@@ -2757,7 +2811,7 @@
             
             // Get department from form and current doc type series
             const toDept = document.getElementById('toDeptSelect')?.value || '';
-            const docSeries = currentDocType.series || '';
+            const docSeries = selectedDocType.series || '';
             await loadItemPOPRData('', toDept, docSeries);
         }
 
@@ -2930,7 +2984,7 @@
         function filterItemPOPR() {
             const search = document.getElementById('itemPOPRSearch')?.value || '';
             const toDept = document.getElementById('toDeptSelect')?.value || '';
-            const docSeries = currentDocType?.series || '';
+            const docSeries = selectedDocType?.series || '';
             loadItemPOPRData(search, toDept, docSeries);
         }
 
@@ -3037,6 +3091,44 @@
                 if (tbody && tbody.querySelectorAll('tr').length === 0) {
                     tbody.innerHTML = '<tr><td colspan="10" class="px-4 py-8 text-center text-gray-400 text-xs">No items selected. Select items from Item PO/PR to begin.</td></tr>';
                 }
+            }
+        }
+        
+        // ✅ Auto-generate RefNumber dengan format database: NNNN/DEPT/MONTH/YEAR
+        async function generateRefNumber() {
+            const deptId = document.getElementById('toDeptSelect')?.value;
+            const trxDate = document.getElementById('docDateInput')?.value;
+            
+            if (!deptId || !trxDate) {
+                console.log('⚠️ Cannot generate RefNumber: Department or date missing');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/material/received/get-next-refnumber', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                    },
+                    body: JSON.stringify({
+                        dept_id: deptId,
+                        trx_date: trxDate
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('refNumberInput').value = data.refNumber;
+                    console.log('✅ RefNumber generated:', data.refNumber, data.components);
+                } else {
+                    console.error('❌ Failed to generate RefNumber:', data.message);
+                    await customAlert('Failed to generate Ref Number: ' + data.message, 'Error');
+                }
+            } catch (error) {
+                console.error('❌ Error generating RefNumber:', error);
+                await customAlert('Error generating Ref Number', 'Error');
             }
         }
         

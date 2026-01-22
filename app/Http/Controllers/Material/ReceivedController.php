@@ -305,12 +305,12 @@ class ReceivedController extends Controller
             ->setCreator("IMAP Inventory")
             ->setTitle("Material Received Report");
 
-        $headers = ['Date', 'Doc Series', 'Doc No', 'Ref Number', 'Dept From', 'Dept To', 'Operator', 'Status', 'Remarks'];
+        $headers = ['Date', 'Doc Series', 'Doc No', 'Ref Number', 'Dept From', 'Dept To', 'Remark', 'Created By', 'Created Date', 'Payment Due', 'Vendor', 'Status'];
         foreach ($headers as $col => $header) {
             $sheet->setCellValue(chr(65 + $col) . '1', $header);
         }
 
-        $sheet->getStyle('A1:I1')->applyFromArray([
+        $sheet->getStyle('A1:L1')->applyFromArray([
             'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '4472C4']],
             'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
@@ -345,13 +345,16 @@ class ReceivedController extends Controller
             $sheet->setCellValue('D' . $row, $item->RefNumber);
             $sheet->setCellValue('E' . $row, $deptFrom);
             $sheet->setCellValue('F' . $row, $deptTo);
-            $sheet->setCellValue('G' . $row, $item->Operator ?? 'N/A');
-            $sheet->setCellValue('H' . $row, $status);
-            $sheet->setCellValue('I' . $row, $item->Remarks ?? '');
+            $sheet->setCellValue('G' . $row, $item->Remarks ?? '');
+            $sheet->setCellValue('H' . $row, $item->Operator ?? 'N/A');
+            $sheet->setCellValue('I' . $row, $item->CreatedDate ? date('d/m/Y H:i:s', strtotime($item->CreatedDate)) : '-');
+            $sheet->setCellValue('J' . $row, $item->PaymentDue ? date('d/m/Y', strtotime($item->PaymentDue)) : '-');
+            $sheet->setCellValue('K' . $row, $item->BPName ?? '-');
+            $sheet->setCellValue('L' . $row, $status);
             $row++;
         }
 
-        foreach (range('A', 'I') as $col) {
+        foreach (range('A', 'L') as $col) {
             $sheet->getColumnDimension($col)->setAutoSize(true);
         }
 
@@ -376,19 +379,39 @@ class ReceivedController extends Controller
         }
         
         try {
-            $user = Session::get('user');
-            $deptId = $user['DeptId'] ?? 0;
-            
+            // ✅ Get document header from INV_MR_Receive
             $document = DB::selectOne(
-                'EXEC SP_Gridutama_RMIN @nGrid=?, @nModuleId=?, @cLocation=?, @nPeriode=?, @nDeptId=?, @nDateFrom=?, @nDateTo=?',
-                [1, 83, 'SKI', 0, $deptId, '2020-01-01', '2030-12-31']
+                "SELECT * FROM INV_MR_Receive WHERE DocNo = ?",
+                [$docNo]
             );
+            
+            if (!$document) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Document not found'
+                ], 404);
+            }
+            
+            // ✅ Get detail items using SP_AddEdit_INV_RMIN
+            $items = DB::select('EXEC SP_AddEdit_INV_RMIN ?', [$document->TRX_UID]);
+            
+            Log::info('📄 Material Received - Document loaded', [
+                'docNo' => $docNo,
+                'trxUid' => $document->TRX_UID,
+                'itemCount' => count($items)
+            ]);
             
             return response()->json([
                 'success' => true,
-                'document' => $document
+                'document' => $document,
+                'items' => $items
             ]);
         } catch (\Exception $e) {
+            Log::error('Error loading document', [
+                'docNo' => $docNo,
+                'error' => $e->getMessage()
+            ]);
+            
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage()
@@ -418,6 +441,94 @@ class ReceivedController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Get next RefNumber untuk Material Received
+     * Format: NNNN/DEPT_CODE/MONTH_ROMAN/YEAR
+     * Contoh: 0001/ME/I/2026
+     */
+    public function getNextRefNumber(Request $request)
+    {
+        try {
+            $deptId = $request->input('dept_id');
+            $trxDate = $request->input('trx_date');
+            
+            if (!$deptId || !$trxDate) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Department and transaction date are required'
+                ], 400);
+            }
+            
+            // Get department code
+            $dept = DB::selectOne(
+                "SELECT Department FROM V_HR_mOrganization WHERE Id = ?",
+                [$deptId]
+            );
+            
+            if (!$dept) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Department not found'
+                ], 404);
+            }
+            
+            // Extract department code (ambil 2-3 karakter pertama atau sesuai pattern)
+            $deptCode = strtoupper(substr($dept->Department, 0, 3));
+            
+            // Parse date
+            $date = new \DateTime($trxDate);
+            $year = $date->format('Y');
+            $monthNum = (int)$date->format('n'); // 1-12
+            
+            // Convert month to Roman
+            $romanMonths = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+            $monthRoman = $romanMonths[$monthNum - 1];
+            
+            // Get last RefNumber for this department + month + year
+            $pattern = "%/{$deptCode}/{$monthRoman}/{$year}";
+            $lastRef = DB::selectOne("
+                SELECT TOP 1 RefNumber 
+                FROM INV_MR_Receive 
+                WHERE RefNumber LIKE ? 
+                ORDER BY RefNumber DESC
+            ", [$pattern]);
+            
+            $nextNum = 1;
+            if ($lastRef && $lastRef->RefNumber) {
+                // Parse nomor: "0219/ME/XII/2025" -> 219
+                if (preg_match('/^(\d+)\//', $lastRef->RefNumber, $matches)) {
+                    $nextNum = (int)$matches[1] + 1;
+                }
+            }
+            
+            // Format: NNNN/DEPT/MONTH/YEAR
+            $refNumber = sprintf('%04d/%s/%s/%s', $nextNum, $deptCode, $monthRoman, $year);
+            
+            return response()->json([
+                'success' => true,
+                'refNumber' => $refNumber,
+                'components' => [
+                    'number' => $nextNum,
+                    'deptCode' => $deptCode,
+                    'month' => $monthRoman,
+                    'year' => $year
+                ]
+            ]);
+            
+        } catch (\Exception $e) {
+            Log::error('Error generating RefNumber', [
+                'error' => $e->getMessage(),
+                'dept_id' => $request->input('dept_id'),
+                'trx_date' => $request->input('trx_date')
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Error generating RefNumber: ' . $e->getMessage()
             ], 500);
         }
     }
@@ -973,6 +1084,16 @@ class ReceivedController extends Controller
                 'items.*.qty_total' => 'required|numeric|min:0'
             ]);
 
+            // ✅ DEBUG: Log received data to verify items are being sent
+            Log::info('📦 Material Received - Store Request Data', [
+                'series_num' => $request->input('series_num'),
+                'doc_no' => $request->input('doc_no'),
+                'dept_id' => $request->input('dept_id'),
+                'dept_from' => $request->input('dept_from'),
+                'items_count' => count($request->input('items', [])),
+                'items_sample' => array_slice($request->input('items', []), 0, 2), // First 2 items
+            ]);
+
             $seriesNum = $request->input('series_num');
             $docNo = $request->input('doc_no');
 
@@ -1030,9 +1151,18 @@ class ReceivedController extends Controller
             // Parameters: @TRX_UID, @LineUID, @LineUIDPO, @ItemCode, @QtyPack, @UomPack, @QtyPerPack, 
             //             @QtyTotal, @UomContent (SMALLINT!), @Cur (SMALLINT!), @Price, @DocNoApp, @ItemReceive, @UseStart, 
             //             @ItemLastDocStatus, @LineRemark
+            Log::info('💾 Saving detail items', ['count' => count($request->input('items'))]);
+            
             foreach ($request->input('items') as $index => $item) {
                 try {
                     $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
+
+                    Log::info("  📝 Item #{$index}: {$item['item_code']}", [
+                        'qty_total' => $item['qty_total'],
+                        'uom_content_id' => $item['uom_content_id'] ?? 1,
+                        'currency_id' => $item['currency_id'] ?? 1,
+                        'price' => $item['price'] ?? 0
+                    ]);
 
                     $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
                     $stmt->execute([
@@ -1146,6 +1276,17 @@ class ReceivedController extends Controller
                 'items' => 'required|array|min:1'
             ]);
 
+            // ✅ DEBUG: Log received data to verify items are being sent
+            Log::info('📦 Material Received - Update Request Data', [
+                'trx_uid' => $trxUid,
+                'series_num' => $request->input('series_num'),
+                'doc_no' => $request->input('doc_no'),
+                'dept_id' => $request->input('dept_id'),
+                'dept_from' => $request->input('dept_from'),
+                'items_count' => count($request->input('items', [])),
+                'items_sample' => array_slice($request->input('items', []), 0, 2), // First 2 items
+            ]);
+
             // Get existing document info
             $existing = DB::selectOne(
                 "SELECT DocNo, SeriesNum, DocNum FROM INV_MR_Receive WHERE TRX_UID = ?",
@@ -1204,9 +1345,18 @@ class ReceivedController extends Controller
             }
 
             // ✅ CALL SP_Save_INV_RMIN_Detail untuk setiap item (insert fresh)
+            Log::info('💾 Updating detail items', ['count' => count($request->input('items'))]);
+            
             foreach ($request->input('items') as $index => $item) {
                 try {
                     $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
+
+                    Log::info("  📝 Item #{$index}: {$item['item_code']}", [
+                        'qty_total' => $item['qty_total'],
+                        'uom_content_id' => $item['uom_content_id'] ?? 1,
+                        'currency_id' => $item['currency_id'] ?? 1,
+                        'price' => $item['price'] ?? 0
+                    ]);
 
                     $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
                     $stmt->execute([
