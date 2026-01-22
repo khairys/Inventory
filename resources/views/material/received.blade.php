@@ -524,7 +524,6 @@
                                         <tr class="border-b border-gray-300">
                                             <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-12">+</th>
                                             <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-12">X</th>
-                                            <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-12">L</th>
                                             <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[120px]">PO No</th>
                                             <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[120px]">Item Code</th>
                                             <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[200px]">Item Name</th>
@@ -1803,7 +1802,7 @@
             tbody.innerHTML = '';
             
             if (currentItems.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="10" class="px-4 py-8 text-center text-gray-400 text-xs">No items selected. Select items from Item PO/PR to begin.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-gray-400 text-xs">No items selected. Select items from Item PO/PR to begin.</td></tr>';
                 return;
             }
             
@@ -1832,9 +1831,6 @@
                         <button type="button" class="delete-btn p-1.5 rounded-md hover:bg-red-100 text-red-600 transition-all duration-200" onclick="event.stopPropagation(); deleteRow(this)" title="Delete item">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                         </button>
-                    </td>
-                    <td class="px-3 py-2.5 text-center border-r border-gray-200">
-                        <button type="button" class="text-gray-600 hover:text-gray-800 font-mono text-xs font-semibold" onclick="event.stopPropagation(); viewItemLog(${index})" title="View Log">L</button>
                     </td>
                     <td class="px-3 py-2.5 border-r border-gray-200">
                         <span class="text-xs text-gray-700">${item.DocPurchase || ''}</span>
@@ -3118,14 +3114,6 @@
                 return;
             }
             
-            const tbody = document.getElementById('itemTableBody');
-            if (!tbody) return;
-            
-            // Clear empty message if exists
-            if (currentItems.length === 0) {
-                tbody.innerHTML = '';
-            }
-            
             let addedCount = 0;
             let duplicateCount = 0;
             
@@ -3141,64 +3129,26 @@
                         return; // Skip this item
                     }
                     
-                    // Add to currentItems array
+                    // Add to currentItems array with consistent structure
                     currentItems.push({
                         ItemCode: item.ItemCode,
                         ItemName: item.ItemName,
                         Brand: item.Brand,
-                        Outstanding: item.Outstanding,
-                        UnitPO: item.UnitPO,
-                        ItemRemarks: item.ItemRemarks || '',
+                        QtyTotal: parseFloat(item.Outstanding || 0),
+                        UnitContent: item.UnitPO || '',
+                        LineRemark: item.ItemRemarks || '',
                         LineUIDPO: item.LineUIDPO || '',
                         Price: item.Price || 0,
                         Cur: item.Cur || '',
                         DocPurchase: item.DocPurchase || ''
                     });
                     
-                    const tr = document.createElement('tr');
-                    tr.className = 'border-b border-gray-200 hover:bg-gray-50';
-                    
-                    tr.innerHTML = `
-                        <td class="px-3 py-2 text-center border-r border-gray-200">
-                            <button class="btn-icon-table" onclick="openItemPOPRLookup()" title="Add Item">
-                                <svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                            </button>
-                        </td>
-                        <td class="px-3 py-2 text-center border-r border-gray-200">
-                            <button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row">
-                                <svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                            </button>
-                        </td>
-                        <td class="px-3 py-2 text-center border-r border-gray-200">
-                            <input type="checkbox" class="cursor-pointer w-4 h-4">
-                        </td>
-                        <td class="px-3 py-2 border-r border-gray-200">
-                            <input type="text" class="table-input w-full" value="${item.DocPurchase || ''}" placeholder="Doc Purchase" readonly>
-                        </td>
-                        <td class="px-3 py-2 text-center border-r border-gray-200">
-                            <span class="text-blue-600 font-medium">${item.ItemCode || ''}</span>
-                        </td>
-                        <td class="px-3 py-2 border-r border-gray-200">
-                            <span class="text-gray-700">${item.ItemName || ''}</span>
-                        </td>
-                        <td class="px-3 py-2 text-center border-r border-gray-200">
-                            <span class="text-gray-600">${item.Brand || ''}</span>
-                        </td>
-                        <td class="px-3 py-2 border-r border-gray-200">
-                            <input type="number" class="table-input w-full text-right qty-receive" value="${parseFloat(item.Outstanding || 0).toFixed(2)}" step="0.01" max="${item.Outstanding || 0}">
-                        </td>
-                        <td class="px-3 py-2 text-center border-r border-gray-200">
-                            <span class="text-gray-700">${item.UnitPO || ''}</span>
-                        </td>
-                        <td class="px-3 py-2">
-                            <input type="text" class="table-input w-full item-remark" value="${item.ItemRemarks || ''}" placeholder="Add remark...">
-                        </td>
-                    `;
-                    
-                    tbody.appendChild(tr);
                     addedCount++;
                 }
             });
+            
+            // Re-render entire table using populateItemsTable for consistent styling
+            populateItemsTable();
             
             closeItemPOPRLookup();
             
