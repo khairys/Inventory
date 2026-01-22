@@ -212,14 +212,29 @@ class ReceivedController extends Controller
         }
         
         try {
+            // ✅ Get header info untuk TRX_Date dan RefNo
+            $header = DB::selectOne(
+                "SELECT TRX_Date, RefNumber as RefNo FROM INV_MR_Receive WHERE TRX_UID = ?", 
+                [$trxUid]
+            );
+            
             // ✅ CALL SP_AddEdit_INV_RMIN untuk load detail items
             // Parameter: @cTRX_UID
-            // Returns: Detail items dengan info OutReceive, DocPurchase, dll
+            // Returns: TRX_UID, ItemCode, ItemName, Brand, QtyTotal, UnitContent, LineRemark
             $details = DB::select('EXEC SP_AddEdit_INV_RMIN ?', [$trxUid]);
+            
+            // ✅ Tambahkan TRX_Date dan RefNo ke setiap detail item
+            if ($header) {
+                foreach ($details as $detail) {
+                    $detail->TRX_Date = $header->TRX_Date;
+                    $detail->RefNo = $header->RefNo;
+                }
+            }
             
             Log::info('SP_AddEdit_INV_RMIN called', [
                 'trxUid' => $trxUid,
-                'itemCount' => count($details)
+                'itemCount' => count($details),
+                'hasHeader' => $header !== null
             ]);
 
             return response()->json([

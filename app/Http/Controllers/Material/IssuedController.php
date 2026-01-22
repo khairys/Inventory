@@ -533,29 +533,39 @@ class IssuedController extends Controller
         $deptId = $user['DeptId'] ?? 0;
         
         try {
-            // ✅ CALL SP_AddEdit_INV_RMOUT untuk load detail items
-            // Parameters: @cTRX_UID, @cLocation, @nDeptId
-            // Returns: Detail items dengan info OutStd (stock available), JO_No, DocPurchase
-            $items = DB::select('EXEC SP_AddEdit_INV_RMOUT ?, ?, ?', [
-                $trxUid,
-                $location,
-                $deptId
+            // ✅ CALL SP_Gridutama_RMOUT dengan @nGrid=0 untuk load detail items
+            // Parameters: @nGrid=0 (detail), @nModuleId, @cLocation, @nDateFrom, @nDateTo, @nPeriode, @nDeptId
+            // Returns: Detail items dengan TRX_UID, TRX_Date, ItemCode, ItemName, Brand, QtyOut, UnitContent, LineRemark, LastDocStatus, Period, DeptIdFrom
+            $items = DB::select('EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?', [
+                0,              // @nGrid = 0 untuk detail items
+                0,              // @nModuleId (not used in WHERE for details)
+                $location,      // @cLocation
+                date('Y-01-01'),// @nDateFrom (menggunakan range tahun ini)
+                date('Y-12-31'),// @nDateTo
+                0,              // @nPeriode
+                $deptId         // @nDeptId
             ]);
             
-            Log::info('SP_AddEdit_INV_RMOUT called', [
+            // Filter hanya items yang sesuai dengan TRX_UID yang diminta
+            $filteredItems = array_filter($items, function($item) use ($trxUid) {
+                return $item->TRX_UID === $trxUid;
+            });
+            
+            Log::info('SP_Gridutama_RMOUT called for detail items', [
                 'trxUid' => $trxUid,
                 'location' => $location,
                 'deptId' => $deptId,
-                'itemCount' => count($items)
+                'totalItems' => count($items),
+                'filteredItems' => count($filteredItems)
             ]);
             
             return response()->json([
                 'success' => true, 
-                'items' => $items
+                'items' => array_values($filteredItems)
             ]);
             
         } catch (\Exception $e) {
-            Log::error('Error in getDetailItems (SP_AddEdit_INV_RMOUT)', [
+            Log::error('Error in getDetailItems (SP_Gridutama_RMOUT)', [
                 'trxUid' => $trxUid,
                 'error' => $e->getMessage()
             ]);

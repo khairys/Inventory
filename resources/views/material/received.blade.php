@@ -1393,47 +1393,56 @@
                 
                 if (data.details && data.details.length > 0) {
                     let html = '<div class="overflow-x-auto rounded-lg border border-gray-300">';
-                    html += '<table class="w-full text-xs" id="detail-table-'+trxUid+'">';
+                    html += '<table class="w-full text-xs border-collapse" id="detail-table-'+trxUid+'">';
                     html += '<thead class="bg-gray-100">';
-                    html += '<tr>';
-                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">TRX Date</th>';
-                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">Item Code</th>';
-                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">Item Name</th>';
-                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">Brand</th>';
-                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">Qty Total</th>';
-                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">Unit</th>';
-                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">Line Remark</th>';
-                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700">Ref No</th>';
-                    html += '</tr></thead><tbody>';
+                    html += '<tr class="border-b border-gray-300">';
+                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap">TRX Date</th>';
+                    html += '<th class="px-2 py-2 text-left font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap">Item Code</th>';
+                    html += '<th class="px-2 py-2 text-left font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap">Item Name</th>';
+                    html += '<th class="px-2 py-2 text-left font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap">Brand</th>';
+                    html += '<th class="px-2 py-2 text-right font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap">Qty Total</th>';
+                    html += '<th class="px-2 py-2 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap">Unit Content</th>';
+                    html += '<th class="px-2 py-2 text-left font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap">Remark</th>';
+                    html += '<th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Ref No</th>';
+                    html += '</tr></thead><tbody class="bg-white divide-y divide-gray-200">';
                     
                     data.details.forEach((item, index) => {
-                        const rowClass = index % 2 === 0 ? 'bg-white hover:bg-gray-50' : 'bg-gray-50 hover:bg-gray-100';
-                        const formattedDate = item.TRX_Date ? new Date(item.TRX_Date).toLocaleDateString('id-ID', {day: '2-digit', month: '2-digit', year: 'numeric'}) : '';
-                        html += `<tr class="${rowClass} border-b border-gray-200 transition-colors" data-line-uid="${item.LINE_UID || ''}">`;
+                        // Format TRX_Date
+                        let formattedDate = '-';
+                        if (item.TRX_Date) {
+                            try {
+                                const date = new Date(item.TRX_Date);
+                                formattedDate = date.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                            } catch (e) {
+                                formattedDate = item.TRX_Date;
+                            }
+                        }
                         
-                        // TRX Date - Read only
-                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${formattedDate}</td>`;
+                        html += `<tr class="hover:bg-gray-50 transition-colors" data-line-uid="${item.LINE_UID || ''}">`;
                         
-                        // Item Code - Read only
-                        html += `<td class="px-2 py-1.5 text-center"><span class="font-medium text-gray-700">${item.ItemCode || ''}</span></td>`;
+                        // TRX Date
+                        html += `<td class="px-2 py-2 text-center border-r border-gray-200 text-gray-600 whitespace-nowrap">${formattedDate}</td>`;
                         
-                        // Item Name - Read only
-                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${item.ItemName || ''}</td>`;
+                        // Item Code
+                        html += `<td class="px-2 py-2 border-r border-gray-200 whitespace-nowrap"><span class="font-medium text-gray-900">${item.ItemCode || '-'}</span></td>`;
                         
-                        // Brand - Read only
-                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${item.Brand || ''}</td>`;
+                        // Item Name
+                        html += `<td class="px-2 py-2 border-r border-gray-200 text-gray-700" style="max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${item.ItemName || '-'}">${item.ItemName || '-'}</td>`;
                         
-                        // Qty Total - Read only
-                        html += `<td class="px-2 py-1.5 text-center font-semibold text-gray-700">${parseFloat(item.QtyTotal || 0).toFixed(2)}</td>`;
+                        // Brand
+                        html += `<td class="px-2 py-2 border-r border-gray-200 text-gray-600 whitespace-nowrap">${item.Brand || '--'}</td>`;
                         
-                        // Unit - Read only
-                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${item.UnitContent || ''}</td>`;
+                        // Qty Total
+                        html += `<td class="px-2 py-2 text-right border-r border-gray-200 font-medium text-gray-900 whitespace-nowrap">${parseFloat(item.QtyTotal || 0).toFixed(2)}</td>`;
                         
-                        // Line Remark - Read only
-                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${item.LineRemark || ''}</td>`;
+                        // Unit Content
+                        html += `<td class="px-2 py-2 text-center border-r border-gray-200 text-gray-700 whitespace-nowrap">${item.UnitContent || 'LOT'}</td>`;
                         
-                        // Ref No - Read only
-                        html += `<td class="px-2 py-1.5 text-center text-gray-700">${item.RefNo || ''}</td>`;
+                        // Remark (LineRemark)
+                        html += `<td class="px-2 py-2 border-r border-gray-200 text-gray-600" style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${item.LineRemark || '-'}">${item.LineRemark || '-'}</td>`;
+                        
+                        // Ref No (RefNo)
+                        html += `<td class="px-2 py-2 text-gray-700 whitespace-nowrap">${item.RefNo || ''}</td>`;
                         
                         html += '</tr>';
                     });
