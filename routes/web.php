@@ -20,8 +20,21 @@ Route::middleware(['user.session'])->group(function () {
         ->name('material.issued.')
         ->group(function () {
             Route::get('/', [IssuedController::class, 'index'])->name('index');
+            
+            // CREATE & EDIT Pages (NEW)
+            Route::get('/create', [IssuedController::class, 'create'])->name('create');
+            Route::get('/{trxUid}/edit', [IssuedController::class, 'edit'])->name('edit');
+            
+            // CRUD Operations
+            Route::post('/store', [IssuedController::class, 'store'])->name('store');
+            Route::put('/update/{trxUid}', [IssuedController::class, 'update'])->name('update');
+            Route::delete('/destroy/{trxUid}', [IssuedController::class, 'destroy'])->name('destroy');
+            
+            // Export & Reports
             Route::get('/export', [IssuedController::class, 'export'])->name('export');
             Route::get('/export-detail/{docNo}', [IssuedController::class, 'exportDetail'])->name('export-detail');
+            
+            // API Endpoints
             Route::get('/departments', [IssuedController::class, 'getDepartments'])->name('departments');
             Route::get('/document-series', [IssuedController::class, 'getDocumentSeries'])->name('document-series');
             Route::get('/shipto', [IssuedController::class, 'getShipTo'])->name('shipto');
@@ -32,12 +45,9 @@ Route::middleware(['user.session'])->group(function () {
             Route::post('/generate-docno', [IssuedController::class, 'generateDocNo'])->name('generate-docno');
             Route::get('/detail-items/{trxUid}', [IssuedController::class, 'getDetailItems'])->name('detail-items');
             Route::get('/units', [IssuedController::class, 'getUnits'])->name('units');
-            Route::get('/{docNo}', [IssuedController::class, 'show'])->name('show');
             
-            // ✅ CRUD Routes (NEW)
-            Route::post('/store', [IssuedController::class, 'store'])->name('store');
-            Route::put('/update/{trxUid}', [IssuedController::class, 'update'])->name('update');
-            Route::delete('/destroy/{trxUid}', [IssuedController::class, 'destroy'])->name('destroy');
+            // Detail View (Read-Only)
+            Route::get('/{docNo}', [IssuedController::class, 'show'])->name('show');
         });
     
     // Halaman Material Received - Module 83 - PROTECTED

@@ -10,6 +10,119 @@ let currentDocStatus = 1; // Default status: 1 = Draft/Open Data
 let currentTRX_UID = null; // TRX_UID untuk edit mode
 
 /**
+ * ========================================
+ * MODAL MANAGER - Solusi Back Button
+ * ========================================
+ */
+class ModalManager {
+    constructor() {
+        this.activeModals = [];
+        this.initEventListeners();
+    }
+    
+    initEventListeners() {
+        // Handle browser back button
+        window.addEventListener('popstate', () => this.handleBackButton());
+        
+        // Handle Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') this.closeTopModal();
+        });
+    }
+    
+    open(modalId) {
+        const modal = document.getElementById(modalId);
+        if (!modal) {
+            console.error(`Modal ${modalId} not found`);
+            return;
+        }
+        
+        // PUSH history state untuk back button support
+        history.pushState({ modal: modalId }, '', `#${modalId}`);
+        
+        // Show modal
+        modal.style.display = 'flex';
+        
+        // Track in stack
+        this.activeModals.push(modalId);
+        
+        // Prevent body scroll
+        document.body.style.overflow = 'hidden';
+        
+        console.log('Modal opened:', modalId, 'Stack:', this.activeModals);
+    }
+    
+    close(modalId) {
+        const modal = document.getElementById(modalId);
+        if (!modal) return;
+        
+        modal.style.display = 'none';
+        
+        // Remove from stack
+        this.activeModals = this.activeModals.filter(id => id !== modalId);
+        
+        // Restore body scroll if no modals active
+        if (this.activeModals.length === 0) {
+            document.body.style.overflow = '';
+        }
+        
+        console.log('Modal closed:', modalId, 'Stack:', this.activeModals);
+    }
+    
+    closeTopModal() {
+        if (this.activeModals.length > 0) {
+            const topModal = this.activeModals[this.activeModals.length - 1];
+            
+            // Call specific close function based on modal ID
+            switch(topModal) {
+                case 'vehicleModal':
+                    closeVehicleLookup();
+                    break;
+                case 'driverModal':
+                    closeDriverLookup();
+                    break;
+                case 'stockRMModal':
+                    closeStockRMLookup();
+                    break;
+                case 'itemModal':
+                    closeItemLookup();
+                    break;
+                case 'customerModal':
+                    closeCustomerLookup();
+                    break;
+                case 'customAlert':
+                    closeCustomAlert(false);
+                    break;
+                default:
+                    this.close(topModal);
+            }
+        }
+    }
+    
+    closeAll() {
+        [...this.activeModals].forEach(modalId => this.close(modalId));
+    }
+    
+    handleBackButton() {
+        console.log('Back button pressed, active modals:', this.activeModals.length);
+        
+        // Jika ada modal aktif, tutup modal
+        if (this.activeModals.length > 0) {
+            this.closeTopModal();
+            
+            // Clean URL hash
+            if (this.activeModals.length === 0) {
+                history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+        }
+        // Jika tidak ada modal, biarkan browser handle navigation normal
+    }
+}
+
+// Initialize Modal Manager globally
+const modalManager = new ModalManager();
+
+/**
  * Helper function to set field disabled state with consistent styling
  * @param {string} fieldId - The ID of the field element
  * @param {boolean} disabled - Whether to disable the field
@@ -210,13 +323,13 @@ function selectRow(trxUid, docNo, status) {
 
 // Fungsi untuk edit row yang dipilih (sama dengan double click)
 function editSelectedRow() {
-    if (!selectedRowDocNo) {
+    if (!selectedRowTrxUid) {
         customAlert('Silakan pilih data terlebih dahulu!', 'Warning');
         return;
     }
     
-    // Panggil fungsi openDetail yang sama dengan double click
-    openDetail(selectedRowDocNo);
+    // Redirect ke edit page
+    window.location.href = `/material/issued/${selectedRowTrxUid}/edit`;
 }
 
 // Wrapper untuk double click dengan validasi status
@@ -411,8 +524,7 @@ function customAlert(message, title = 'Alert') {
         document.getElementById('alertMessage').innerHTML = message;
         document.getElementById('alertBtnCancel').style.display = 'none';
         document.getElementById('alertBtnOk').textContent = 'OK';
-        document.getElementById('customAlert').style.display = 'flex';
-        document.body.classList.add('modal-open');
+        modalManager.open('customAlert');
         alertCallback = () => {
             resolve(true);
         };
@@ -425,8 +537,7 @@ function customConfirm(message, title = 'Confirmation') {
         document.getElementById('alertMessage').innerHTML = message;
         document.getElementById('alertBtnCancel').style.display = 'inline-block';
         document.getElementById('alertBtnOk').textContent = 'Yes';
-        document.getElementById('customAlert').style.display = 'flex';
-        document.body.classList.add('modal-open');
+        modalManager.open('customAlert');
         alertCallback = (result) => {
             resolve(result);
         };
@@ -434,8 +545,7 @@ function customConfirm(message, title = 'Confirmation') {
 }
 
 function closeCustomAlert(result) {
-    document.getElementById('customAlert').style.display = 'none';
-    document.body.classList.remove('modal-open');
+    modalManager.close('customAlert');
     if (alertCallback) {
         alertCallback(result);
         alertCallback = null;
@@ -545,16 +655,32 @@ function doSearch() {
 
         // Back button handler
         async function handleBack() {
-            if (checkFormChanged() || formChanged) {
-                const confirmed = await customConfirm(
-                    'You have <strong>unsaved changes</strong>.<br>Are you sure you want to go back?',
-                    '⚠️ Unsaved Changes'
-                );
-                if (confirmed) {
-                    closeDetail();
+            // Check if on create/edit page
+            if (window.PAGE_MODE === 'create' || window.PAGE_MODE === 'edit') {
+                if (checkFormChanged() || formChanged) {
+                    const confirmed = await customConfirm(
+                        'You have <strong>unsaved changes</strong>.<br>Are you sure you want to go back?',
+                        '⚠️ Unsaved Changes'
+                    );
+                    if (confirmed) {
+                        window.location.href = window.APP_ROUTES.materialIssuedIndex;
+                    }
+                } else {
+                    window.location.href = window.APP_ROUTES.materialIssuedIndex;
                 }
             } else {
-                closeDetail();
+                // Old behavior for modal-based detail view (if still used)
+                if (checkFormChanged() || formChanged) {
+                    const confirmed = await customConfirm(
+                        'You have <strong>unsaved changes</strong>.<br>Are you sure you want to go back?',
+                        '⚠️ Unsaved Changes'
+                    );
+                    if (confirmed) {
+                        closeDetail();
+                    }
+                } else {
+                    closeDetail();
+                }
             }
         }
 
@@ -1219,9 +1345,8 @@ function doSearch() {
 
         // Customer Lookup Modal
         async function openCustomerLookup() {
-            document.getElementById('customerModal').style.display = 'flex';
+            modalManager.open('customerModal');
             document.getElementById('customerSearch').focus();
-            document.body.classList.add('modal-open');
             
             // Load initial data
             await loadShipToData();
@@ -1259,9 +1384,8 @@ function doSearch() {
         }
 
         function closeCustomerLookup() {
-            document.getElementById('customerModal').style.display = 'none';
+            modalManager.close('customerModal');
             clearSearch();
-            document.body.classList.remove('modal-open');
         }
 
         function selectCustomer(name, address) {
@@ -1331,9 +1455,8 @@ function doSearch() {
 
         // ========== VEHICLE LOOKUP ==========
         async function openVehicleLookup() {
-            document.getElementById('vehicleModal').style.display = 'flex';
+            modalManager.open('vehicleModal');
             document.getElementById('vehicleSearch').focus();
-            document.body.classList.add('modal-open');
             
             // Load initial data
             await loadVehicleData();
@@ -1370,7 +1493,7 @@ function doSearch() {
         }
 
         function closeVehicleLookup() {
-            document.getElementById('vehicleModal').style.display = 'none';
+            modalManager.close('vehicleModal');
             clearVehicleSearch();
             document.body.classList.remove('modal-open');
         }
@@ -1418,9 +1541,8 @@ function doSearch() {
 
         // ========== DRIVER LOOKUP ==========
         async function openDriverLookup() {
-            document.getElementById('driverModal').style.display = 'flex';
+            modalManager.open('driverModal');
             document.getElementById('driverSearch').focus();
-            document.body.classList.add('modal-open');
             
             // Load initial data
             await loadDriverData();
@@ -1457,9 +1579,8 @@ function doSearch() {
         }
 
         function closeDriverLookup() {
-            document.getElementById('driverModal').style.display = 'none';
+            modalManager.close('driverModal');
             clearDriverSearch();
-            document.body.classList.remove('modal-open');
         }
 
         function selectDriver(id, driverName) {
@@ -1505,19 +1626,17 @@ function doSearch() {
 
         // ========== ITEM LOOKUP ==========
         function openItemLookup() {
-            document.getElementById('itemModal').style.display = 'flex';
+            modalManager.open('itemModal');
             document.getElementById('itemSearch').focus();
             updateSelectedCount();
-            document.body.classList.add('modal-open');
         }
 
         function closeItemLookup() {
-            document.getElementById('itemModal').style.display = 'none';
+            modalManager.close('itemModal');
             clearItemSearch();
             // Uncheck all checkboxes
             const checkboxes = document.querySelectorAll('.item-checkbox');
             checkboxes.forEach(cb => cb.checked = false);
-            document.body.classList.remove('modal-open');
         }
 
         function clearItemSearch() {
@@ -1972,7 +2091,7 @@ async function openStockRMLookup() {
         return;
     }
     
-    modal.style.display = 'flex';
+    modalManager.open('stockRMModal');
     selectedStockRMItems.clear();
     updateStockRMSelectedCount();
     
@@ -1982,12 +2101,9 @@ async function openStockRMLookup() {
 
 // Tutup Modal Stock RM
 function closeStockRMLookup() {
-    const modal = document.getElementById('stockRMModal');
-    if (modal) {
-        modal.style.display = 'none';
-        selectedStockRMItems.clear();
-        updateStockRMSelectedCount();
-    }
+    modalManager.close('stockRMModal');
+    selectedStockRMItems.clear();
+    updateStockRMSelectedCount();
 }
 
 // Muat Data Stock RM dari API

@@ -144,6 +144,67 @@ class IssuedController extends Controller
         return $iconMap[$code] ?? '📄';
     }
 
+    /**
+     * Display the create form for new Material Issued document
+     * 
+     * @return \Illuminate\View\View
+     */
+    public function create()
+    {
+        if (!can_perform_action(self::MODULE_ID, 'ADD')) {
+            abort(403, 'You do not have permission to create new Material Issued documents');
+        }
+        
+        $user = Session::get('user');
+        
+        return view('material.issued.create', compact('user'));
+    }
+
+    /**
+     * Display the edit form for existing Material Issued document
+     * 
+     * @param string $trxUid
+     * @return \Illuminate\View\View
+     */
+    public function edit($trxUid)
+    {
+        if (!can_perform_action(self::MODULE_ID, 'EDIT')) {
+            abort(403, 'You do not have permission to edit Material Issued documents');
+        }
+        
+        $user = Session::get('user');
+        $deptId = $user['DeptId'] ?? 0;
+        
+        try {
+            // Load document header
+            $documents = collect(DB::select("EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?", [
+                1, 0, 'SKI', date('Y-01-01'), date('Y-12-31'), 0, $deptId
+            ]));
+            
+            $document = $documents->firstWhere('TRX_UID', $trxUid);
+            
+            if (!$document) {
+                abort(404, 'Document not found');
+            }
+            
+            // Load detail items
+            $items = collect(DB::select("EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?", [
+                0, 0, 'SKI', date('Y-01-01'), date('Y-12-31'), 0, $deptId
+            ]));
+            
+            $detailItems = $items->where('TRX_UID', $trxUid)->values();
+            
+            return view('material.issued.edit', [
+                'user' => $user,
+                'trxUid' => $trxUid,
+                'document' => $document,
+                'detailItems' => $detailItems
+            ]);
+        } catch (\Exception $e) {
+            abort(500, 'Error loading document: ' . $e->getMessage());
+        }
+    }
+
     public function show($docNo)
     {
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
