@@ -60,6 +60,9 @@
 
             {{-- Table List Section --}}
             @include("material.issued.sections.table-list")
+
+            {{-- Detail View Section (Modal) --}}
+            @include("material.issued.sections.detail-view")
             
             </div>
             
