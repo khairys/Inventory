@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Material Issued - Document Series Debug</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+        }
+        
+        h1 {
+            color: #2d3748;
+            margin-bottom: 10px;
+            font-size: 32px;
+        }
+        
+        .subtitle {
+            color: #718096;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .info-box {
+            background: #f7fafc;
+            border-left: 4px solid #4299e1;
+            padding: 16px;
+            margin-bottom: 30px;
+            border-radius: 8px;
+        }
+        
+        .info-box h2 {
+            color: #2d3748;
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+        
+        .info-box p {
+            color: #4a5568;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+        
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #edf2f7;
+            color: #2d3748;
+        }
+        
+        .btn-secondary:hover {
+            background: #e2e8f0;
+        }
+        
+        #results {
+            background: #f7fafc;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        #results.show {
+            display: block;
+        }
+        
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #cbd5e0;
+        }
+        
+        .result-header h3 {
+            color: #2d3748;
+            font-size: 18px;
+        }
+        
+        .badge {
+            background: #48bb78;
+            color: white;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .badge.error {
+            background: #f56565;
+        }
+        
+        .series-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+        
+        .series-card {
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+        
+        .series-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 12px rgba(0,0,0,0.15);
+        }
+        
+        .series-card .series-number {
+            font-size: 24px;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+        
+        .series-card .series-desc {
+            font-size: 14px;
+            color: #2d3748;
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+        
+        .series-card .series-meta {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        
+        .series-card .meta-tag {
+            background: #edf2f7;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            color: #4a5568;
+        }
+        
+        pre {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-top: 20px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #718096;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Material Issued Document Series Debugger</h1>
+        <p class="subtitle">User: <strong>Internship (ID: 1)</strong> | Module: <strong>Material Issued (84)</strong></p>
+        
+        <div class="info-box">
+            <h2>ℹ️ Information</h2>
+            <p><strong>Database Query:</strong> SP_ZOpenDocSeries returns <strong>10 series</strong></p>
+            <p><strong>Frontend Display:</strong> Only <strong>4 series</strong> shown in dropdown</p>
+            <p><strong>Issue:</strong> Missing 6 document types in the dropdown</p>
+        </div>
+        
+        <div class="btn-group">
+            <button class="btn-primary" onclick="testEndpoint()">
+                🌐 Test /material/issued/document-series
+            </button>
+            <button class="btn-secondary" onclick="clearResults()">
+                🗑️ Clear Results
+            </button>
+        </div>
+        
+        <div id="results">
+            <div class="result-header">
+                <h3>Test Results</h3>
+                <span class="badge" id="status-badge">Loading...</span>
+            </div>
+            <div id="content"></div>
+        </div>
+    </div>
+    
+    <script>
+        async function testEndpoint() {
+            const results = document.getElementById('results');
+            const content = document.getElementById('content');
+            const badge = document.getElementById('status-badge');
+            
+            results.classList.add('show');
+            badge.className = 'badge';
+            badge.textContent = 'Loading...';
+            content.innerHTML = '<div class="loading"><div class="spinner"></div><p>Fetching document series...</p></div>';
+            
+            try {
+                const response = await fetch('/material/issued/document-series', {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                console.log('Response:', data);
+                
+                if (data.success && Array.isArray(data.series)) {
+                    const count = data.series.length;
+                    badge.className = count >= 10 ? 'badge' : 'badge error';
+                    badge.textContent = `${count} Series Found`;
+                    
+                    let html = `
+                        <div style="background: #fff; padding: 16px; border-radius: 8px; margin-bottom: 20px;">
+                            <h4 style="color: #2d3748; margin-bottom: 12px;">📊 Summary</h4>
+                            <p style="color: #4a5568; font-size: 14px; line-height: 1.6;">
+                                <strong>Expected:</strong> 10 document series<br>
+                                <strong>Received:</strong> ${count} document series<br>
+                                <strong>Status:</strong> ${count >= 10 ? '✅ ALL SERIES RETURNED' : '❌ MISSING ' + (10 - count) + ' SERIES'}
+                            </p>
+                        </div>
+                        
+                        <h4 style="color: #2d3748; margin-bottom: 16px;">📋 Document Series List</h4>
+                        <div class="series-grid">
+                    `;
+                    
+                    data.series.forEach((series, index) => {
+                        html += `
+                            <div class="series-card">
+                                <div class="series-number">${series.series || 'N/A'}</div>
+                                <div class="series-desc">${series.name || 'No description'}</div>
+                                <div class="series-meta">
+                                    <span class="meta-tag">Code: ${series.code || 'N/A'}</span>
+                                    <span class="meta-tag">ID: ${series.id || 'N/A'}</span>
+                                    <span class="meta-tag">${series.icon || '📋'}</span>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    html += '</div>';
+                    
+                    // Add JSON view
+                    html += `
+                        <h4 style="color: #2d3748; margin: 30px 0 16px;">🔧 Raw JSON Response</h4>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                    
+                    content.innerHTML = html;
+                } else {
+                    badge.className = 'badge error';
+                    badge.textContent = 'Error';
+                    content.innerHTML = `
+                        <div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 16px; border-radius: 8px;">
+                            <h4 style="color: #856404; margin-bottom: 8px;">⚠️ Unexpected Response</h4>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        </div>
+                    `;
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                badge.className = 'badge error';
+                badge.textContent = 'Error';
+                content.innerHTML = `
+                    <div style="background: #f8d7da; border-left: 4px solid #dc3545; padding: 16px; border-radius: 8px;">
+                        <h4 style="color: #721c24; margin-bottom: 8px;">❌ Request Failed</h4>
+                        <p style="color: #721c24; font-size: 14px;">${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+        
+        function clearResults() {
+            document.getElementById('results').classList.remove('show');
+            document.getElementById('content').innerHTML = '';
+        }
+        
+        // Auto test on load
+        window.addEventListener('load', () => {
+            console.log('Document Series Debugger loaded');
+            console.log('Click "Test Endpoint" to start debugging');
+        });
+    </script>
+</body>
+</html>

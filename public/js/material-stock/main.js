@@ -29,6 +29,12 @@ class ModalManager {
             return;
         }
         
+        // PREVENT DUPLICATE: Check if modal already open
+        if (this.activeModals.includes(modalId)) {
+            console.warn(`Modal ${modalId} already open. Stack:`, this.activeModals);
+            return; // Don't open again
+        }
+        
         // PUSH history state untuk back button support
         history.pushState({ modal: modalId }, '', `#${modalId}`);
         
@@ -85,7 +91,23 @@ class ModalManager {
         
         // Jika ada modal aktif, tutup modal
         if (this.activeModals.length > 0) {
-            this.closeTopModal();
+            const topModal = this.activeModals[this.activeModals.length - 1];
+            
+            // Close the top modal WITHOUT calling close() to prevent removing from stack twice
+            const modal = document.getElementById(topModal);
+            if (modal) {
+                modal.style.display = 'none';
+            }
+            
+            // Remove from stack manually
+            this.activeModals.pop();
+            
+            // Restore body scroll if no modals active
+            if (this.activeModals.length === 0) {
+                document.body.style.overflow = '';
+            }
+            
+            console.log('Modal closed by back button:', topModal, 'Remaining stack:', this.activeModals);
             
             // Clean URL hash jika semua modal sudah tertutup
             if (this.activeModals.length === 0) {

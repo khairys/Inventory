@@ -173,9 +173,10 @@ body.modal-open {
 .orange-text { color: #9a3412; font-weight: 700; }
 
 /* 8. MODAL */
-.modal {
+.modal,
+.modal-overlay {
     position: fixed;
-    z-index: 1000;
+    z-index: 9999;
     left: 0;
     top: 0;
     width: 100%;
@@ -188,7 +189,8 @@ body.modal-open {
     padding: 20px;
 }
 
-.modal-content {
+.modal-content,
+.modal-container {
     width: 90%;
     max-width: 1200px;
     max-height: 90vh;
@@ -196,12 +198,22 @@ body.modal-open {
     flex-direction: column;
     padding: 0;
     overflow: hidden;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.modal-container.modal-xl {
+    max-width: 1400px;
 }
 
 .modal-header {
     padding: 24px 28px;
     border-bottom: 1px solid #e5e7eb;
     background: #fafbfc;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
 }
 
 .modal-header h3 {
@@ -211,12 +223,58 @@ body.modal-open {
     font-weight: 700;
 }
 
+.close-btn {
+    background: none;
+    border: none;
+    font-size: 28px;
+    color: #6b7280;
+    cursor: pointer;
+    padding: 0;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    transition: all 0.2s;
+}
+
+.close-btn:hover {
+    background: #f3f4f6;
+    color: #1f2937;
+}
+
 .modal-body {
     display: flex;
     flex-direction: column;
     flex-grow: 1;
     overflow: hidden;
     padding: 24px 28px;
+}
+
+.modal-footer {
+    padding: 16px 28px;
+    border-top: 1px solid #e5e7eb;
+    background: #fafbfc;
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.btn-secondary {
+    padding: 10px 20px;
+    background: #6b7280;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.875rem;
+    transition: all 0.2s;
+}
+
+.btn-secondary:hover {
+    background: #4b5563;
 }
 
 .modal-search {

@@ -108,18 +108,31 @@ class IssuedController extends Controller
     private function generateCodeFromDesc($desc)
     {
         $descToCode = [
+            // MEI Series
             'Penyerahan Barang Ke Gudang Lain (MEI)' => 'MEI-GDG',
+            'Pengeluaran Barang Untuk Proses (MEI)' => 'MEI-PROSES',
             'Adjustment RM Stock OUT (MEI)' => 'MEI-ADJ',
-            'Pengeluaran Barang Non Pembelian' => 'NON-PO',
-            'Pengeluaran Barang (Retur/Dll)' => 'RETUR',
+            'Bon Keluar Pemakaian Barang (MEI)' => 'MEI-BON',
+            'Pemakaian Antar Plant (Dari MEI)' => 'MEI-PLANT',
+            'Konfirmasi Pengeluaran Non Barang / Jasa (MEI)' => 'MEI-NON',
+            
+            // SKI Series
+            'Pengiriman Antar Plant (SKI-SKC)' => 'SKI-SKC',
             'Bon Keluar Pemakaian Barang (SKI)' => 'SKI-BON',
             'Pemakaian Antar Gudang (SKI)' => 'SKI-GDG',
             'Pemakaian Antar Plant (Dari SKI)' => 'SKI-PLANT',
             'Konfirmasi Pengeluaran Non Barang / Jasa (SKI)' => 'SKI-NON',
             'Adjustment Stock OUT (SKI)' => 'SKI-ADJ',
-            'Bon Keluar Pemakaian Barang (MEI)' => 'MEI-BON',
-            'Pemakaian Antar Plant (Dari MEI)' => 'MEI-PLANT',
-            'Konfirmasi Pengeluaran Non Barang / Jasa (MEI)' => 'MEI-NON'
+            
+            // SKC Series
+            'Penyerahan Barang Ke Gudang Lain (SKC)' => 'SKC-GDG',
+            'Pengiriman Antar Plant (SKC Ke SKI)' => 'SKC-SKI',
+            'Pengeluaran Barang Untun Proses (SKC)' => 'SKC-PROSES',
+            
+            // Common Series
+            'Pengeluaran Barang Non Pembelian' => 'NON-PO',
+            'Pengeluaran Barang (Retur/Dll)' => 'RETUR',
+            'Penyerahan Hasil Produksi (WIP/FG)' => 'PROD-WIP'
         ];
         
         return $descToCode[$desc] ?? strtoupper(str_replace(' ', '-', substr($desc, 0, 10)));
@@ -128,18 +141,31 @@ class IssuedController extends Controller
     private function getIconForSeries($code)
     {
         $iconMap = [
+            // MEI Icons
             'MEI-GDG' => '🏭',
+            'MEI-PROSES' => '⚗️',
             'MEI-ADJ' => '⚙️',
-            'NON-PO' => '📤',
-            'RETUR' => '↪️',
+            'MEI-BON' => '📦',
+            'MEI-PLANT' => '🚛',
+            'MEI-NON' => '📃',
+            
+            // SKI Icons
+            'SKI-SKC' => '🚚',
             'SKI-BON' => '📋',
             'SKI-GDG' => '🏬',
             'SKI-PLANT' => '🚚',
             'SKI-NON' => '📄',
             'SKI-ADJ' => '🔧',
-            'MEI-BON' => '📦',
-            'MEI-PLANT' => '🚛',
-            'MEI-NON' => '📃'
+            
+            // SKC Icons
+            'SKC-GDG' => '🏪',
+            'SKC-SKI' => '🚐',
+            'SKC-PROSES' => '🧪',
+            
+            // Common Icons
+            'NON-PO' => '📤',
+            'RETUR' => '↪️',
+            'PROD-WIP' => '🏗️'
         ];
         
         return $iconMap[$code] ?? '📄';

@@ -13,6 +13,11 @@ Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::middleware(['user.session'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    
+    // DEBUG TOOLS (Development Only)
+    Route::get('/test-dropdown-debug', function() {
+        return view('test-dropdown-debug');
+    })->name('test.dropdown');
 
     // Halaman Material Issued - Module 84 - PROTECTED
     Route::prefix('material/issued')
