@@ -317,22 +317,55 @@ class IssuedController extends Controller
             $search = $request->input('search', '');
             $location = $request->input('location', 'SKI');
             
+            // Log untuk debugging
+            \Log::info('Stock RM Search Request', [
+                'search' => $search,
+                'location' => $location,
+                'search_length' => strlen($search),
+                'search_empty' => empty($search)
+            ]);
+            
             // Menggunakan SP_Cari_StockRM dengan Series 275 untuk mendapatkan stock RM
             // DeptId 14 (fixed) untuk menampilkan semua stock yang tersedia
+            // CATATAN: SP_Cari_StockRM tidak menggunakan parameter search untuk filtering
+            // Filtering akan dilakukan di client-side (JavaScript)
             $deptId = 14;
             $series = 275;
             
+            // Panggil SP dengan search kosong karena SP tidak menggunakan parameter ini
             $stockItems = DB::select("EXEC SP_Cari_StockRM ?, ?, ?, ?", [
-                $search,
+                '',  // Kosongkan search, filtering akan di client-side
                 $deptId,
                 $location,
                 $series
             ]);
             
+            // Client-side filtering akan dilakukan di JavaScript
+            // Jika search tidak kosong, lakukan filtering di backend sebagai backup
+            if (!empty($search)) {
+                $searchLower = strtolower($search);
+                $stockItems = array_filter($stockItems, function($item) use ($searchLower) {
+                    return stripos($item->ItemCode, $searchLower) !== false ||
+                           stripos($item->ItemName, $searchLower) !== false ||
+                           stripos($item->Brand ?? '', $searchLower) !== false ||
+                           stripos($item->ItemGroup ?? '', $searchLower) !== false ||
+                           stripos($item->ItemType ?? '', $searchLower) !== false;
+                });
+                // Re-index array after filtering
+                $stockItems = array_values($stockItems);
+            }
+            
+            \Log::info('Stock RM Search Result', [
+                'search' => $search,
+                'result_count' => count($stockItems),
+                'first_item' => count($stockItems) > 0 ? $stockItems[0] : null
+            ]);
+            
             return response()->json([
                 'success' => true, 
                 'data' => $stockItems,
-                'count' => count($stockItems)
+                'count' => count($stockItems),
+                'search_keyword' => $search  // Tambahkan untuk debugging di frontend
             ]);
         } catch (\Exception $e) {
             \Log::error('Error getting Stock RM', [

@@ -1939,6 +1939,7 @@ function closeStockRMLookup() {
 // Muat Data Stock RM dari API
 async function loadStockRMData(search = '') {
     try {
+        console.log('📡 loadStockRMData - Searching for:', search);
         const tbody = document.getElementById('stockRMTableBody');
         if (!tbody) return;
         
@@ -1957,6 +1958,7 @@ async function loadStockRMData(search = '') {
             </tr>`;
         
         const url = window.APP_ROUTES.materialIssuedStockRM + '?search=' + encodeURIComponent(search);
+        console.log('🌐 API URL:', url);
         const response = await fetch(url, {
             headers: {
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
@@ -1969,13 +1971,29 @@ async function loadStockRMData(search = '') {
         }
         
         const result = await response.json();
+        console.log('✅ API Response:', {
+            success: result.success,
+            dataCount: result.data ? result.data.length : 0,
+            searchKeyword: result.search_keyword
+        });
         
         if (result.success && result.data && result.data.length > 0) {
             stockRMData = result.data;
             renderStockRMTable(stockRMData);
+            
+            // Show success message if search was performed
+            if (result.search_keyword && result.search_keyword.trim() !== '') {
+                console.log(`✅ Found ${result.data.length} items matching "${result.search_keyword}"`);
+            }
         } else {
             console.log('❌ No data condition triggered');
             console.log('Reason: success=', result.success, ', data exists=', !!result.data, ', length=', result.data?.length);
+            
+            const searchKeyword = result.search_keyword || search;
+            const noDataMessage = searchKeyword && searchKeyword.trim() !== '' 
+                ? `No items found matching "${searchKeyword}"`
+                : 'No stock data available';
+            
             tbody.innerHTML = `
                 <tr>
                     <td colspan="13" class="px-4 py-12 text-center text-gray-400">
@@ -1983,8 +2001,8 @@ async function loadStockRMData(search = '') {
                             <svg class="w-16 h-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
                             </svg>
-                            <p class="text-sm font-medium text-gray-500">No stock data found</p>
-                            <p class="text-xs text-gray-400">Try adjusting your search criteria</p>
+                            <p class="text-sm font-medium text-gray-500">${noDataMessage}</p>
+                            <p class="text-xs text-gray-400">Try adjusting your search criteria or click "Clear" to see all items</p>
                         </div>
                     </td>
                 </tr>`;
@@ -2157,6 +2175,26 @@ function updateStockRMSelectedCount() {
 async function filterStockRM() {
     const searchInput = document.getElementById('stockRMSearch');
     const search = searchInput ? searchInput.value.trim() : '';
+    
+    console.log('🔍 filterStockRM called with search:', search);
+    
+    // Show user feedback that search is being performed
+    const tbody = document.getElementById('stockRMTableBody');
+    if (tbody) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="13" class="px-4 py-8 text-center text-blue-500">
+                    <div class="flex items-center justify-center gap-2">
+                        <svg class="animate-spin h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span>Searching for "${search}"...</span>
+                    </div>
+                </td>
+            </tr>`;
+    }
+    
     await loadStockRMData(search);
 }
 
@@ -2170,7 +2208,9 @@ function clearStockRMSearch() {
     if (hideCheckbox) {
         hideCheckbox.checked = false;
     }
-    loadStockRMData();
+    
+    console.log('🧹 Clearing search and reloading all data');
+    loadStockRMData('');
 }
 
 // Tambahkan Stock RM Terpilih ke Detail Items
