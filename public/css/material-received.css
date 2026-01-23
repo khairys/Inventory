@@ -1,0 +1,150 @@
+/* Material Received Custom CSS - Extracted from received.blade.php */
+
+/* Row Selection Styles */
+.row-selectable {
+    transition: background-color 0.2s ease;
+}
+
+.row-selectable.selected-row {
+    background-color: #dbeafe !important;
+}
+
+.row-selectable.selected-row:hover {
+    background-color: #bfdbfe !important;
+}
+
+/* Document Type Dropdown Styles */
+.doc-type-dropdown {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1), 0 0 1px rgba(0, 0, 0, 0.1);
+    animation: dropdownSlideDown 0.15s ease-out;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.doc-type-dropdown::-webkit-scrollbar {
+    width: 6px;
+}
+
+.doc-type-dropdown::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+
+.doc-type-dropdown::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 3px;
+}
+
+.doc-type-dropdown::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+@keyframes dropdownSlideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.doc-type-item {
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    border-left: 3px solid transparent;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: white;
+}
+
+.doc-type-item:hover {
+    background-color: #eff6ff;
+    border-left-color: #3b82f6;
+}
+
+.doc-type-item:active {
+    background-color: #dbeafe;
+    transform: scale(0.98);
+}
+
+.doc-type-icon {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
+}
+
+.doc-type-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.doc-type-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 3px;
+    line-height: 1.2;
+    display: block;
+}
+
+.doc-type-code {
+    font-size: 10.5px;
+    color: #6b7280;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+}
+
+.doc-type-divider {
+    height: 1px;
+    background-color: #e5e7eb;
+    margin: 0;
+}
+
+/* Period Modal Animations */
+@keyframes fade-in {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.animate-fade-in {
+    animation: fade-in 0.2s ease-out;
+}
+
+#periodTableBody tr {
+    transition: all 0.15s ease;
+}
+
+#periodTableBody tr:hover {
+    background-color: #f0f9ff;
+    transform: scale(1.001);
+}
+
+#periodTableBody tr.selected-period {
+    background-color: #dbeafe;
+    border-left: 3px solid #2563eb;
+}
+
+/* Always show delete button with consistent style */
+.delete-btn {
+    opacity: 1 !important;
+}
+
+/* Row hover effect */
+#itemTableBody tr.group:hover {
+    background-color: #eff6ff !important;
+}

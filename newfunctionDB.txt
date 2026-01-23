@@ -122,6 +122,61 @@ END
 		*///
 DELIMITER ;
 
+-- Dumping structure for function DB_TEST.EnkriptWeb
+DELIMITER //
+CREATE FUNCTION [dbo].[EnkriptWeb]  
+(
+	@sWord nvarchar(10)	
+)
+RETURNS nvarchar(10)
+
+AS
+BEGIN
+	-- Declare the return variable here
+	    DECLARE @sEncrypt nvarchar(100);
+		DECLARE @nCnt smallint;
+        DECLARE @iI smallint;
+        DECLARE @nAscValue Int;
+		DECLARE @xCharAdd nvarchar(1);
+
+		SET @sEncrypt = '';
+        SET @sWord = LTrim(RTrim(@sWord));
+        If @sWord = '' 
+			SET @sEncrypt = '';
+		SET @nCnt = 2;
+        SET @iI = 1;
+        
+        While (@iI <= Len(@sWord))
+			BEGIN
+				SET @nAscValue = ASCII(SUBSTRING(@sWord, @iI, 1)) + @nCnt;
+				If @nCnt > 4 
+					SET @nCnt = 1;
+				SET @nCnt = @nCnt + 1;
+				SET @iI = @iI + 1;
+				SET @xCharAdd = CHAR((case when @nAscValue > 255 then 255 else @nAscValue end))
+				--IF @xCharAdd ='''
+				--	SET @sEncrypt = @sEncrypt + @xCharAdd;
+				SET @sEncrypt = @sEncrypt + CHAR((CASE WHEN @nAscValue > 255 THEN 255 ELSE @nAscValue END));
+			END
+        Return @sEncrypt;
+END
+        	
+		/*
+		nCnt = 2
+        For iI = 1 To Len(sWord)
+            nAscValue = Asc(Mid(sWord, iI, 1)) + nCnt
+            If nCnt > 4 Then nCnt = 1
+            nCnt = nCnt + 1
+            If Chr(IIf(nAscValue > 255, 255, nAscValue)) = "'" Then
+                cEncrypt = cEncrypt + "'"
+            End If
+            cEncrypt = cEncrypt + Chr(IIf(nAscValue > 255, 255, nAscValue))
+        Next
+        GF_Encript = cEncrypt
+
+		*///
+DELIMITER ;
+
 -- Dumping structure for function DB_TEST.FAmbilPriviledgeTertinggi
 DELIMITER //
 -- =============================================
@@ -19774,6 +19829,132 @@ BEGIN
 END//
 DELIMITER ;
 
+-- Dumping structure for procedure DB_TEST.SP_Gridutama_INV_MR_KARTUSTOCK
+DELIMITER //
+CREATE PROCEDURE [dbo].[SP_Gridutama_INV_MR_KARTUSTOCK]
+(
+	@ItemCode		nvarchar(50),
+	@dateFrom		date,
+	@dateUntil	date,
+	@nDeptId		smallint=0
+)
+AS
+BEGIN
+	DECLARE @cDeptName nvarchar(100)
+	SELECT @cDeptName=cekdep.Department FROM HR_mOrganization as cekdep WHERE cekdep.Id = @nDeptId 
+
+	SELECT * FROM (
+
+	----------------------- Ambil Saldo Awal
+				--	
+
+				--cAmbil.DateTRX as DocDate,
+				--cAmbil.DocNo,
+				--cAmbil.KP,
+				--cAmbil.NoOrder,
+				--(case when cAmbil.QtyTRX>0 then cAmbil.QtyTRX else 0 end) as QtyIN,
+				--(case when cAmbil.QtyTRX<0 then -1*cAmbil.QtyTRX else 0 end) as QtyOUT,
+	SELECT 
+		cast(1 as bit) as List,
+		cast(cast(@dateFrom as nvarchar(10))+' 00:00:000' as datetime) as CutOffIn,
+		cast(cast(@dateFrom as nvarchar(10))+' 00:00:000' as datetime) as CutOffOut,
+		@dateFrom as DocDate,
+		cast(cast(@dateFrom as nvarchar(10))+' 00:00:000' as datetime) as TglEntry,
+		cast('Saldo Awal Per : '+format(@dateFrom,'dd-MMM-yyyy')  as nvarchar(250)) as DocNo,
+		cast((ISNULL(untilin.QtyTotal,0)-ISNULL(untilout.QtyTotal,0)) as numeric(14,4)) as QtyIN,
+		cast(0 as numeric(14,4)) as QtyOUT,
+		cast((ISNULL(untilin.QtyTotal,0)-ISNULL(untilout.QtyTotal,0)) as numeric(14,4)) as Balance
+	FROM (SELECT * FROM FA_ItemMasterData as aa WHERE aa.ItemCode=@ItemCode) as a 
+	LEFT JOIN (
+				SELECT 
+					rdin.ItemCode,
+					CAST(SUM(rdin.QtyTotal) AS NUMERIC(10,2)) as QtyTotal
+					--CAST((rdin.QtyTotal) AS NUMERIC(10,2)) as QtyTotal
+				FROM (SELECT * FROM INV_MR_ReceiveDetail as rdin2 WHERE rdin2.ItemCode=@ItemCode) as rdin
+				INNER JOIN INV_MR_Receive as rhin ON rdin.TRX_UID=rhin.TRX_UID 
+				AND rhin.DeptIdTo=@nDeptId
+				AND rhin.TRX_Date<@dateFrom
+				AND rhin.LastDocStatus>2
+				AND rhin.LastDocStatus NOT IN(10,99)
+				AND rhin.TRX_Date >= '2023-11-27'
+				GROUP BY rdin.ItemCode
+				) as untilin on a.ItemCode=untilin.ItemCode					
+	LEFT JOIN (SELECT 
+					rdout.ItemCode,
+					SUM(rdout.QtyOut) as QtyTotal
+					--(rdout.QtyOut) as QtyTotal
+				FROM (SELECT * FROM INV_MR_IssuedDetail as rdout2 WHERE rdout2.ItemCode=@ItemCode) as rdout
+				INNER JOIN INV_MR_Issued as rhout ON rdout.TRX_UID=rhout.TRX_UID 
+				AND rhout.DeptIdFrom=@nDeptId
+				AND rhout.TRX_Date<@dateFrom
+				AND rhout.LastDocStatus>2
+				AND rhout.LastDocStatus NOT IN(10,99)
+				AND rhout.TRX_Date >= '2023-11-27'
+				GROUP BY rdout.ItemCode
+				) as untilout on a.ItemCode=untilout.ItemCode
+	UNION ALL
+
+	------------------------ Ambil Detail Penerimaan ---------------------------------
+	SELECT 
+		cast(1 as bit) as List,
+		cast(cast(@dateFrom as nvarchar(10))+' 00:00:000' as datetime) as CutOffIn,
+		cast(cast(@dateFrom as nvarchar(10))+' 00:00:000' as datetime) as CutOffOut,
+		hiderin.TRX_Date as DocDate,
+		hiderin.CreatedDate as TglEntry,
+		cast(rtrim(dokser.DocDesc)+' No. : '+hiderin.DocNo as nvarchar(250)) as Keterangan,
+		cast(DetailMasuk.QtyTotal as numeric(14,4)) as QtyIN,
+		cast(0 as numeric(14,4)) as QtyOUT,
+		cast(0 as numeric(14,4)) as Balance
+	FROM (SELECT 
+				rdin.TRX_UID,
+				--CAST(SUM(rdin.QtyTotal) AS NUMERIC(10,2)) as QtyTotal
+				CAST((rdin.QtyTotal) AS NUMERIC(10,2)) as QtyTotal
+			FROM (SELECT * FROM INV_MR_ReceiveDetail as rdin2 WHERE rdin2.ItemCode=@ItemCode) as rdin
+			INNER JOIN INV_MR_Receive as rhin ON rdin.TRX_UID=rhin.TRX_UID 
+			AND rhin.DeptIdTo=@nDeptId
+			AND rhin.TRX_Date>=@dateFrom
+			AND rhin.TRX_Date<=@dateUntil
+			AND rhin.LastDocStatus>2
+			AND rhin.LastDocStatus NOT IN(10,99)
+			--GROUP BY rdin.TRX_UID
+			) as DetailMasuk
+	LEFT JOIN INV_MR_Receive as hiderin ON DetailMasuk.TRX_UID=hiderin.TRX_UID
+	LEFT JOIN ZDOC_SettingNumber as dokser ON hiderin.SeriesNum=dokser.SeriesNum
+	UNION ALL
+
+	------------------------ Ambil Detail Pengeluaran ---------------------------------
+	SELECT 
+		cast(1 as bit) as List,
+		cast(cast(@dateFrom as nvarchar(10))+' 00:00:000' as datetime) as CutOffIn,
+		cast(cast(@dateFrom as nvarchar(10))+' 00:00:000' as datetime) as CutOffOut,
+		hiderout.TRX_Date as DocDate,
+		hiderout.CreatedDate as TglEntry,
+		cast(rtrim(dokser.DocDesc)+' No. : '+hiderout.DocNo as nvarchar(250)) as Keterangan,
+		cast(0 as numeric(14,4)) as QtyIN,
+		cast(Detailkeluar.QtyTotal as numeric(14,4)) as QtyOUT,
+		0 as Balance
+	FROM (SELECT 
+				rhout.TRX_UID,
+				--CAST(SUM(rdout.QtyOut) AS NUMERIC(10,2)) as QtyTotal
+				CAST((rdout.QtyOut) AS NUMERIC(10,2)) as QtyTotal
+			FROM (SELECT * FROM INV_MR_IssuedDetail as rdout2 WHERE rdout2.ItemCode=@ItemCode) as rdout
+			INNER JOIN INV_MR_Issued as rhout ON rdout.TRX_UID=rhout.TRX_UID 
+			AND rhout.DeptIdFrom=@nDeptId
+			AND rhout.TRX_Date>=@dateFrom
+			AND rhout.TRX_Date<=@dateUntil
+			AND rhout.LastDocStatus>2
+			AND rhout.LastDocStatus NOT IN(10,99)
+			--GROUP BY rhout.TRX_UID
+			) as Detailkeluar
+	LEFT JOIN INV_MR_Issued as hiderout ON Detailkeluar.TRX_UID=hiderout.TRX_UID
+	LEFT JOIN ZDOC_SettingNumber as dokser ON hiderout.SeriesNum=dokser.SeriesNum
+
+	) as Ambil
+	ORDER BY Ambil.TglEntry 
+
+END//
+DELIMITER ;
+
 -- Dumping structure for procedure DB_TEST.SP_Gridutama_INV_MR_PRICE
 DELIMITER //
 CREATE PROCEDURE [dbo].[SP_Gridutama_INV_MR_PRICE]
@@ -35510,6 +35691,222 @@ BEGIN
 END//
 DELIMITER ;
 
+-- Dumping structure for procedure DB_TEST.SP_Save_INV_RMIN
+DELIMITER //
+CREATE PROCEDURE [dbo].[SP_Save_INV_RMIN]
+(
+      @TRX_UID		    nvarchar(50),
+      @TRX_Date		    datetime,
+      @ModuleId			  nvarchar(10),
+      @SeriesNum	    smallint,
+      @DocNum			    nvarchar(10),
+      @DocNo			    nvarchar(10),
+      @RefNumber			nvarchar(10),
+      @Location			  nvarchar(10),
+      @DeptIdFrom		  nvarchar(10),
+      @DeptIdTo 		  nvarchar(10),
+      @Remarks		    nvarchar(500),
+      @CreatedBy		  smallint,
+      @CreatedDate		datetime,
+      @Editable	      smallint,
+      @LastDocStatus	smallint
+)
+AS
+BEGIN
+
+	IF NOT EXISTS(SELECT * FROM INV_MR_Receive as Cek WHERE Cek.TRX_UID=@TRX_UID AND Cek.DocNo=@DocNo) 
+		BEGIN
+			BEGIN TRANSACTION 
+			INSERT INTO INV_MR_Receive 
+			VALUES(@TRX_UID,@TRX_Date,@ModuleId,@SeriesNum,@DocNum,@DocNo,@RefNumber,@Location,@DeptIdFrom,@DeptIdTo,@Remarks,@CreatedBy,GETDATE(),@Editable,@LastDocStatus)
+			COMMIT
+		END
+	ELSE
+		BEGIN
+			---------------- update yang utama nya -----------------------
+			BEGIN TRANSACTION
+			UPDATE INV_MR_Receive SET
+			      TRX_Date = @TRX_Date,
+			      ModuleId = @ModuleId,
+			      SeriesNum = @SeriesNum,
+			      DocNum = @DocNum,
+			      DocNo = @DocNo,
+			      RefNumber = @RefNumber,
+						Location = @Location,
+			      DeptIdFrom = @DeptIdFrom,
+			      DeptIdTo = @DeptIdTo,
+			      Remarks = @Remarks,
+			      Editable = @Editable,
+			      LastDocStatus = @LastDocStatus
+			WHERE TRX_UID=@TRX_UID 
+			COMMIT
+		END
+END//
+DELIMITER ;
+
+-- Dumping structure for procedure DB_TEST.SP_Save_INV_RMIN_Detail
+DELIMITER //
+CREATE PROCEDURE [dbo].[SP_Save_INV_RMIN_Detail]
+(
+      @TRX_UID		        nvarchar(50),
+      @LineUID		        nvarchar(50),
+      @LineUIDPO		      nvarchar(50),
+      @ItemCode			      nvarchar(50),
+      @QtyPack	          numeric(10,2),
+      @UomPack			      nvarchar(10),
+      @QtyPerPack			    numeric(10,2),
+      @QtyTotal			      numeric(10,2),
+      @UomContent		      smallint,
+      @Cur		            smallint,
+      @Price		          money,
+      @DocNoApp           nvarchar(50),
+      @ItemReceive        bit,
+      @UseStart           bit,
+      @ItemLastDocStatus  smallint,
+      @LineRemark		    nvarchar(500)
+)
+AS
+BEGIN
+
+	IF NOT EXISTS(SELECT * FROM INV_MR_ReceiveDetail as Cek WHERE Cek.LineUID=@LineUID AND Cek.TRX_UID=@TRX_UID) 
+		BEGIN
+			BEGIN TRANSACTION 
+			INSERT INTO INV_MR_ReceiveDetail 
+			VALUES(@TRX_UID,@LineUID,@LineUIDPO,@ItemCode,@QtyPack,@UomPack,@QtyPerPack,@QtyTotal,@UomContent,@Cur,@Price,@DocNoApp,@ItemReceive,@UseStart,@ItemLastDocStatus,@LineRemark)
+			COMMIT
+		END
+	ELSE
+		BEGIN
+			---------------- update yang utama nya -----------------------
+			BEGIN TRANSACTION
+			UPDATE INV_MR_ReceiveDetail SET
+			      LineUIDPO = @LineUIDPO,
+			      ItemCode = @ItemCode,
+			      QtyPack = @QtyPack,
+			      UomPack = @UomPack,
+			      QtyPerPack = @QtyPerPack,
+			      QtyTotal = @QtyTotal,
+						UomContent = @UomContent,
+			      Cur = @Cur,
+			      Price = @Price,
+			      DocNoApp = @DocNoApp,
+			      ItemReceive = @ItemReceive,
+			      UseStart = @UseStart,
+			      ItemLastDocStatus = @ItemLastDocStatus,
+			      LineRemark = @LineRemark
+			WHERE LineUID=@LineUID 
+			COMMIT
+		END
+END//
+DELIMITER ;
+
+-- Dumping structure for procedure DB_TEST.SP_Save_INV_RMOUT
+DELIMITER //
+CREATE PROCEDURE [dbo].[SP_Save_INV_RMOUT]
+(
+      @TRX_UID		    nvarchar(50),
+      @TRX_Date		    datetime,
+      @ModuleId			  nvarchar(10),
+      @SeriesNum	    smallint,
+      @DocNum			    nvarchar(20),
+      @DocNo			    nvarchar(20),
+      @BP_Code    		nvarchar(20),
+      @ReffNo    			nvarchar(20),
+      @VehicleNo    	nvarchar(20),
+      @DriverName   	nvarchar(50),
+      @Location			  nvarchar(20),
+      @DeptIdFrom		  nvarchar(20),
+      @DeptIdTo 		  nvarchar(20),
+      @Remarks		    nvarchar(500),
+      @CreatedBy		  smallint,
+      @CreatedDate		datetime,
+      @Editable	      smallint,
+      @LastDocStatus	smallint
+)
+AS
+BEGIN
+
+	IF NOT EXISTS(SELECT * FROM INV_MR_Issued as Cek WHERE Cek.TRX_UID=@TRX_UID AND Cek.DocNo=@DocNo) 
+		BEGIN
+			BEGIN TRANSACTION 
+			INSERT INTO INV_MR_Issued 
+			VALUES(@TRX_UID,@TRX_Date,@ModuleId,@SeriesNum,@DocNum,@DocNo,@BP_Code,@ReffNo,@VehicleNo,@DriverName,@Location,@DeptIdFrom,@DeptIdTo,@Remarks,@CreatedBy,GETDATE(),@Editable,@LastDocStatus)
+			COMMIT
+		END
+	ELSE
+		BEGIN
+			---------------- update yang utama nya -----------------------
+			BEGIN TRANSACTION
+			UPDATE INV_MR_Issued SET
+			      TRX_Date = @TRX_Date,
+			      ModuleId = @ModuleId,
+			      SeriesNum = @SeriesNum,
+			      DocNum = @DocNum,
+			      DocNo = @DocNo,
+			      BP_Code= @BP_Code,
+			      ReffNo= @ReffNo,
+			      VehicleNo= @VehicleNo,
+			      DriverName= @DriverName,
+						Location = @Location,
+			      DeptIdFrom = @DeptIdFrom,
+			      DeptIdTo = @DeptIdTo,
+			      Remarks = @Remarks,
+			      Editable = @Editable,
+			      LastDocStatus = @LastDocStatus
+			WHERE TRX_UID=@TRX_UID 
+			COMMIT
+		END
+END//
+DELIMITER ;
+
+-- Dumping structure for procedure DB_TEST.SP_Save_INV_RMOUT_Detail
+DELIMITER //
+CREATE PROCEDURE [dbo].[SP_Save_INV_RMOUT_Detail]
+(
+      @TRX_UID		        nvarchar(50),
+      @LineUID		        nvarchar(50),
+      @LineUIDJO		      nvarchar(50),
+      @ItemCode			      nvarchar(50),
+      @QtyPack	          numeric(10,2),
+      @UnitPack			      nvarchar(10),
+      @QtyPerPack			    numeric(10,2),
+      @QtyOut			      numeric(10,2),
+      @UomOut		      smallint,
+      @Cur		            smallint,
+      @Price		          money,
+      @LineRemark		    nvarchar(500)
+)
+AS
+BEGIN
+
+	IF NOT EXISTS(SELECT * FROM INV_MR_IssuedDetail as Cek WHERE Cek.LineUID=@LineUID AND Cek.TRX_UID=@TRX_UID) 
+		BEGIN
+			BEGIN TRANSACTION 
+			INSERT INTO INV_MR_IssuedDetail 
+			VALUES(@TRX_UID,@LineUID,@LineUIDJO,@ItemCode,@QtyPack,@UnitPack,@QtyPerPack,@QtyOut,@UomOut,@Cur,@Price,@LineRemark)
+			COMMIT
+		END
+	ELSE
+		BEGIN
+			---------------- update yang utama nya -----------------------
+			BEGIN TRANSACTION
+			UPDATE INV_MR_IssuedDetail SET
+			      LineUIDJO = @LineUIDJO,
+			      ItemCode = @ItemCode,
+			      QtyPack = @QtyPack,
+			      UnitPack = @UnitPack,
+			      QtyPerPack = @QtyPerPack,
+			      QtyOut = @QtyOut,
+						UomOut = @UomOut,
+			      Cur = @Cur,
+			      Price = @Price,
+			      LineRemark = @LineRemark
+			WHERE LineUID=@LineUID 
+			COMMIT
+		END
+END//
+DELIMITER ;
+
 -- Dumping structure for procedure DB_TEST.SP_Save_KomisiSales
 DELIMITER //
 --STORE PROCEDURE UNTUK Proses Save Komisi Sales Header nya
@@ -41594,6 +41991,85 @@ BEGIN
 				B.Location as Location				
 		FROM ZOPR AS B 
 		WHERE B.UserLogon = @cUserLogon 
+
+	--SELECT 
+	--	@cNamaUser = RTRIM(B.FirstName)+' '+rtrim(B.LastName),
+	--	@nDept = ISNULL(B.DeptId,0),
+	--	@cDeptName  = ISNULL(C.Department,''),
+	--	@cLogonStatus = (CASE WHEN A.UserLogon IS NULL THEN 'NO' ELSE 'OK' END),
+	--	@cPassStatus = (CASE WHEN @cPassword=DBO.Dekript(A.UserPassCode) THEN 'OK' ELSE 'NO' END)
+	--	FROM ZOPR AS A
+	--	LEFT JOIN HR_Employee AS B ON A.LinkToEmployee=B.EmployeeNo 
+	--	LEFT JOIN HR_mOrganization AS C ON B.DeptId = C.Id
+	--	WHERE A.UserLogon = @cUserLogon 
+END//
+DELIMITER ;
+
+-- Dumping structure for procedure DB_TEST.SP_ZLoginAuthUserWeb
+DELIMITER //
+CREATE PROCEDURE [dbo].[SP_ZLoginAuthUserWeb]
+(
+	@cUserLogon as nvarchar(10),
+	@cPassword as nvarchar(10),
+  @cType     as [smallint] 
+)
+AS
+BEGIN
+	DECLARE @cResult NVARCHAR(10)
+	DECLARE @cNamaUser NVARCHAR(100)
+	DECLARE @nDept smallint
+	DECLARE @cDeptName NVARCHAR(50)
+	DECLARE @cLogonStatus NVARCHAR(2)
+	DECLARE @cPassStatus NVARCHAR(2)
+	DECLARE @cPassEncrypt NVARCHAR(20)
+	
+	SET @cPassEncrypt = (dbo.EnkriptWeb(@cPassword))
+	
+  IF @cType = 1
+  BEGIN
+	SELECT 
+		@cNamaUser = RTRIM(B.FirstName)+' '+rtrim(B.LastName),
+		@nDept = ISNULL(B.DeptId,0),
+		@cDeptName  = ISNULL(C.Department,''),
+		@cLogonStatus = (CASE WHEN A.UserLogon IS NULL THEN 'NO' ELSE 'OK' END),
+		--@cPassStatus = (CASE WHEN @cPassword=A.UserPassCode THEN 'OK' ELSE 'NO' END)
+		@cPassStatus = (CASE WHEN @cPassEncrypt=A.UserPassCode THEN 'OK' ELSE 'NO' END)
+		FROM ZOPR AS A
+		LEFT JOIN HR_Employee AS B ON A.LinkToEmployee=B.EmployeeNo 
+		LEFT JOIN HR_mOrganization AS C ON B.DeptId = C.Id
+		WHERE A.UserLogon = @cUserLogon and a.UserPassCode=@cPassEncrypt
+		
+	SELECT 
+		B.UserId, 
+		@cUserLogon as UserLogon,
+		@cNamaUser as NamaUser,
+	 	@nDept as DeptId,
+		@cDeptName  as DeptName,
+		@cPassStatus as PasswordStatus,
+		@cLogonStatus as LogonStatus,
+		B.UserPassCode as Passwords,
+		@cPassEncrypt as PasswordsEnc,
+		B.LinkDashboard as WebDashboard,
+		B.Skin as Skin,
+		B.Location as Location				
+		FROM ZOPR AS B 
+		WHERE B.UserLogon = @cUserLogon and b.UserPassCode=@cPassEncrypt
+	END 
+	else if @cType = 2
+  BEGIN
+  SELECT
+  a.UserID,
+  a.UserLogon,
+  a.Location,
+  b.EmployeeNo,
+  b.FirstName as NamaUser,
+  b.DeptId,
+  c.Department as DeptName
+  FROM ZOPR a
+  LEFT JOIN HR_Employee b ON a.LinkToEmployee=b.EmployeeNo
+  LEFT JOIN HR_mOrganization c ON b.DeptId=c.Id
+  WHERE a.UserLogon = @cUserLogon
+  END
 
 	--SELECT 
 	--	@cNamaUser = RTRIM(B.FirstName)+' '+rtrim(B.LastName),
