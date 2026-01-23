@@ -78,8 +78,8 @@
     align-items: center;
     justify-content: center;
     border-radius: 8px;
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-    box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2);
 }
 
 .doc-type-content {
@@ -147,4 +147,37 @@
 /* Row hover effect */
 #itemTableBody tr.group:hover {
     background-color: #eff6ff !important;
+}
+
+/* Status Badge Hover Effect - Simple & Fast */
+.status-badge {
+    transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.status-badge:hover {
+    filter: brightness(0.95);
+    transform: scale(1.02);
+}
+
+/* Transaction Log Modal */
+#transactionLogBody tr {
+    transition: background-color 0.15s ease;
+}
+
+#transactionLogBody tr:hover {
+    background-color: #f0f9ff;
+}
+
+#transactionLogBody tr.highlight {
+    background-color: #fef3c7;
+    animation: highlight-fade 2s ease-out;
+}
+
+@keyframes highlight-fade {
+    0% {
+        background-color: #fef3c7;
+    }
+    100% {
+        background-color: transparent;
+    }
 }

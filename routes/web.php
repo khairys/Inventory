@@ -59,6 +59,7 @@ Route::middleware(['user.session'])->group(function () {
             Route::get('/get-item-popr', [ReceivedController::class, 'getItemPOPR'])->name('get-item-popr');
             Route::get('/periods', [ReceivedController::class, 'getPeriods'])->name('periods');
             Route::post('/save-period', [ReceivedController::class, 'savePeriod'])->name('save-period');
+            Route::get('/transaction-log/{trxUid}', [ReceivedController::class, 'getTransactionLog'])->name('transaction-log');
             
             // ✅ CRUD Routes (NEW)
             Route::post('/store', [ReceivedController::class, 'store'])->name('store');

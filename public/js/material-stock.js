@@ -1,4 +1,8 @@
 ﻿        let currentData = [];
+        let stockCardData = [];
+        let stockCardTotals = null;
+        let priceHistoryData = [];
+        let priceHistoryTotals = null;
         
         // Muat data saat halaman dimuat
         document.addEventListener('DOMContentLoaded', function() {
@@ -269,23 +273,23 @@
         });
 
         // Stock Card Functions
-        let stockCardData = [];
         let currentStockCardItem = '';
 
         function showStockCard(itemCode, itemName) {
             currentStockCardItem = itemCode;
+
             const dateFrom = document.getElementById('dateFrom').value;
             const dateTo = document.getElementById('dateTo').value;
-            
+
             // Update modal info details
             document.getElementById('stockCardItemCode').textContent = itemCode;
             document.getElementById('stockCardItemName').textContent = itemName;
             document.getElementById('stockCardItemName').setAttribute('title', itemName);
             document.getElementById('stockCardPeriod').textContent = `${formatDateShort(dateFrom)} - ${formatDateShort(dateTo)}`;
-            
+
             // Show modal
             document.getElementById('stockCardModal').style.display = 'flex';
-            
+
             // Load stock card data
             loadStockCardData(itemCode, dateFrom, dateTo);
         }
@@ -317,7 +321,8 @@
                 .then(data => {
                     if (data.success) {
                         stockCardData = data.data;
-                        renderStockCardTable(data.data);
+                        stockCardTotals = data.totals || null;
+                        renderStockCardTable(data.data, stockCardTotals);
                     } else {
                         tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-12 text-center text-red-500 font-medium">${data.message || 'Failed to load stock card'}</td></tr>`;
                     }
@@ -328,12 +333,12 @@
                 });
         }
 
-        function renderStockCardTable(data) {
+        function renderStockCardTable(data, totals = null) {
             const tbody = document.getElementById('stockCardTableBody');
             
             if (data.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-12 text-center text-gray-400">No transaction found</td></tr>';
-                updateStockCardTotals([]);
+                updateStockCardTotals([], totals);
                 return;
             }
             
@@ -345,9 +350,9 @@
                             <input type="checkbox" class="stock-card-checkbox w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500" data-index="${index}">
                         </td>
                         <td class="px-2 py-2 text-left text-gray-700">${item.DocNo || '-'}</td>
-                        <td class="px-2 py-2 text-left text-gray-700">${item.DocDate ? formatDateOnly(item.DocDate) : '-'}</td>
-                        <td class="px-2 py-2 text-right text-gray-900 font-medium">${formatNumber(item.QtyIn)}</td>
-                        <td class="px-2 py-2 text-right text-gray-900 font-medium">${formatNumber(item.QtyOut)}</td>
+                        <td class="px-2 py-2 text-left text-gray-700">${item.TglEntry ? formatDateOnly(item.TglEntry) : (item.DocDate ? formatDateOnly(item.DocDate) : '-')}</td>
+                        <td class="px-2 py-2 text-right text-gray-900 font-medium">${formatNumber(item.QtyIN || item.QtyIn || 0)}</td>
+                        <td class="px-2 py-2 text-right text-gray-900 font-medium">${formatNumber(item.QtyOUT || item.QtyOut || 0)}</td>
                         <td class="px-2 py-2 text-right text-gray-900 font-semibold">${formatNumber(item.Balance)}</td>
                         <td class="px-2 py-2 text-left text-gray-700 text-xs">${item.CutOffIn || '-'}</td>
                         <td class="px-2 py-2 text-left text-gray-700 text-xs">${item.CutOffOut || '-'}</td>
@@ -356,12 +361,22 @@
             });
             
             tbody.innerHTML = html;
-            updateStockCardTotals(data);
+            updateStockCardTotals(data, totals);
         }
 
-        function updateStockCardTotals(data) {
-            const totalIn = data.reduce((sum, item) => sum + (parseFloat(item.QtyIn) || 0), 0);
-            const totalOut = data.reduce((sum, item) => sum + (parseFloat(item.QtyOut) || 0), 0);
+        function updateStockCardTotals(data, totals = null) {
+            // Use backend totals if available, otherwise calculate from data
+            let totalIn, totalOut;
+            
+            if (totals && totals.qtyIn !== undefined && totals.qtyOut !== undefined) {
+                // Backend already calculated totals, use them directly
+                totalIn = totals.qtyIn;
+                totalOut = totals.qtyOut;
+            } else {
+                // Fallback to frontend calculation - support both QtyIN/QtyIn naming
+                totalIn = data.reduce((sum, item) => sum + (parseFloat(item.QtyIN || item.QtyIn || 0)), 0);
+                totalOut = data.reduce((sum, item) => sum + (parseFloat(item.QtyOUT || item.QtyOut || 0)), 0);
+            }
             
             document.getElementById('stockCardCount').textContent = `${data.length} entries`;
             document.getElementById('totalQtyIn').textContent = formatNumber(totalIn);
@@ -372,7 +387,7 @@
             const searchText = document.getElementById('stockCardSearch').value.toLowerCase();
             
             if (!searchText) {
-                renderStockCardTable(stockCardData);
+                renderStockCardTable(stockCardData, stockCardTotals);
                 return;
             }
             
@@ -381,12 +396,12 @@
                 (item.Remarks && item.Remarks.toLowerCase().includes(searchText))
             );
             
-            renderStockCardTable(filtered);
+            renderStockCardTable(filtered, stockCardTotals);
         }
 
         function clearStockCardSearch() {
             document.getElementById('stockCardSearch').value = '';
-            renderStockCardTable(stockCardData);
+            renderStockCardTable(stockCardData, stockCardTotals);
         }
 
         function confirmStockCard() {
@@ -456,7 +471,6 @@
         });
 
         // Price History Functions
-        let priceHistoryData = [];
         let currentPriceHistoryItem = '';
 
         function showPriceHistory(itemCode, itemName) {
@@ -503,7 +517,8 @@
                 .then(data => {
                     if (data.success) {
                         priceHistoryData = data.data;
-                        renderPriceHistoryTable(data.data);
+                        priceHistoryTotals = data.totals || null;
+                        renderPriceHistoryTable(data.data, priceHistoryTotals);
                     } else {
                         tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-12 text-center text-red-500 font-medium">${data.message || 'Failed to load price history'}</td></tr>`;
                     }
@@ -514,12 +529,12 @@
                 });
         }
 
-        function renderPriceHistoryTable(data) {
+        function renderPriceHistoryTable(data, totals = null) {
             const tbody = document.getElementById('priceHistoryTableBody');
             
             if (data.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-12 text-center text-gray-400">No purchase order found</td></tr>';
-                updatePriceHistoryTotals([]);
+                updatePriceHistoryTotals([], totals);
                 return;
             }
             
@@ -541,15 +556,28 @@
             });
             
             tbody.innerHTML = html;
-            updatePriceHistoryTotals(data);
+            updatePriceHistoryTotals(data, totals);
         }
 
-        function updatePriceHistoryTotals(data) {
-            const totalQty = data.reduce((sum, item) => sum + (parseFloat(item.QtyPO) || 0), 0);
-            const totalAmount = data.reduce((sum, item) => sum + (parseFloat(item.SubTotalFinal) || 0), 0);
+        function updatePriceHistoryTotals(data, totals = null) {
+            // Use backend totals if available, otherwise calculate from data
+            let totalQty, totalAmount, totalItemPrice;
+            
+            if (totals && totals.totalPrice !== undefined && totals.totalSubTotal !== undefined) {
+                // Backend already calculated totals, use them directly
+                totalQty = data.reduce((sum, item) => sum + (parseFloat(item.QtyPO) || 0), 0);
+                totalItemPrice = totals.totalPrice;
+                totalAmount = totals.totalSubTotal;
+            } else {
+                // Fallback to frontend calculation
+                totalQty = data.reduce((sum, item) => sum + (parseFloat(item.QtyPO) || 0), 0);
+                totalItemPrice = data.reduce((sum, item) => sum + (parseFloat(item.ItemPrice) || 0), 0);
+                totalAmount = data.reduce((sum, item) => sum + (parseFloat(item.SubTotalFinal) || 0), 0);
+            }
             
             document.getElementById('priceHistoryCount').textContent = `${data.length} entries`;
             document.getElementById('totalQtyPO').textContent = formatNumber(totalQty);
+            document.getElementById('totalItemPrice').textContent = formatNumber(totalItemPrice);
             document.getElementById('totalSubTotalFinal').textContent = formatNumber(totalAmount);
         }
 
@@ -567,13 +595,13 @@
                 return fieldValue && fieldValue.toString().toLowerCase().includes(searchText);
             });
             
-            renderPriceHistoryTable(filtered);
+            renderPriceHistoryTable(filtered, priceHistoryTotals);
         }
 
         function clearPriceHistorySearch() {
             document.getElementById('priceHistorySearchField').value = '';
             document.getElementById('priceHistorySearch').value = '';
-            renderPriceHistoryTable(priceHistoryData);
+            renderPriceHistoryTable(priceHistoryData, priceHistoryTotals);
         }
 
         function closePriceHistoryModal() {

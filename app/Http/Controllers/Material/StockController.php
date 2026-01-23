@@ -264,7 +264,7 @@ class StockController extends Controller
         
         try {
             $itemCode = $request->get('item_code');
-            $dateFrom = $request->get('date_from', date('Y-m-01'));
+            $dateFrom = $request->get('date_from', date('Y-01-01'));
             $dateTo = $request->get('date_to', date('Y-m-d'));
             $user = Session::get('user');
             $deptId = $user['DeptId'] ?? 0;
@@ -276,36 +276,54 @@ class StockController extends Controller
                 ], 400);
             }
             
-            // Stored procedure menerima parameter: ItemCode, dateFrom, dateUntil, nDeptId
-            $stockCard = DB::select(
-                "EXEC SP_Gridutama_INV_MR_KARTUSTOCK ?, ?, ?, ?", 
+            // Use SP_Gridutama_INV_MR_KARTUSTOCK as requested
+            $transactions = DB::select(
+                "EXEC SP_Gridutama_INV_MR_KARTUSTOCK ?, ?, ?, ?",
                 [$itemCode, $dateFrom, $dateTo, $deptId]
             );
-            
-            $formattedData = collect($stockCard)->map(fn($item) => (object) [
-                'DocNo' => $item->DocNo ?? '',
-                'DocDate' => $item->DocDate ?? '',
-                'QtyIn' => $item->QtyIn ?? 0,
-                'QtyOut' => $item->QtyOut ?? 0,
-                'Balance' => $item->Balance ?? 0,
-                'CutOffIn' => $item->CutOffIn ?? '',
-                'CutOffOut' => $item->CutOffOut ?? '',
-                'TRX_UID' => $item->TRX_UID ?? '',
-                'Remarks' => $item->Remarks ?? '',
-            ]);
+
+            // Calculate running balance from SP output to match desktop behavior
+            $balance = 0;
+            $totalQtyIn = 0;
+            $totalQtyOut = 0;
+
+            $formattedData = collect($transactions)->map(function($item, $index) use (&$balance, &$totalQtyIn, &$totalQtyOut) {
+                $qtyIn = floatval($item->QtyIN ?? 0);
+                $qtyOut = floatval($item->QtyOUT ?? 0);
+
+                $balance = $balance + $qtyIn - $qtyOut;
+                $totalQtyIn += $qtyIn;
+                $totalQtyOut += $qtyOut;
+
+                return (object) [
+                    'List' => $index + 1,
+                    'DocNo' => $item->DocNo ?? '',
+                    'DocDate' => $item->DocDate ?? '',
+                    'TglEntry' => $item->TglEntry ?? '',
+                    'QtyIN' => $qtyIn,
+                    'QtyOUT' => $qtyOut,
+                    'Balance' => $balance,
+                    'CutOffIn' => $item->CutOffIn ?? '',
+                    'CutOffOut' => $item->CutOffOut ?? ''
+                ];
+            });
             
             return response()->json([
                 'success' => true,
                 'data' => $formattedData,
                 'itemCode' => $itemCode,
                 'dateFrom' => $dateFrom,
-                'dateTo' => $dateTo
+                'dateTo' => $dateTo,
+                'totals' => [
+                    'qtyIn' => $totalQtyIn,
+                    'qtyOut' => $totalQtyOut
+                ]
             ]);
+            
         } catch (\Exception $e) {
-            Log::error('Stock card error: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => 'Failed to load stock card: ' . $e->getMessage()
             ], 500);
         }
     }
@@ -340,24 +358,38 @@ class StockController extends Controller
                 [$itemCode, $dateFrom, $dateTo, $deptId]
             );
             
-            $formattedData = collect($priceHistory)->map(fn($item) => (object) [
-                'DocNo' => $item->DocNo ?? '',
-                'TRX_Date' => $item->TRX_Date ?? '',
-                'ItemCode' => $item->ItemCode ?? '',
-                'ItemName' => $item->ItemName ?? '',
-                'ItemPrice' => $item->ItemPrice ?? 0,
-                'QtyPO' => $item->QtyPO ?? 0,
-                'Uom' => $item->Uom ?? 'PCS',
-                'SubTotalFinal' => $item->SubTotalFinal ?? 0,
-                'Vendor' => $item->Vendor ?? '-'
-            ]);
+            $totalPrice = 0;
+            $totalSubTotal = 0;
+            
+            $formattedData = collect($priceHistory)->map(function($item) use (&$totalPrice, &$totalSubTotal) {
+                $price = $item->ItemPrice ?? 0;
+                $subTotal = $item->SubTotalFinal ?? 0;
+                $totalPrice += $price;
+                $totalSubTotal += $subTotal;
+                
+                return (object) [
+                    'DocNo' => $item->DocNo ?? '',
+                    'TRX_Date' => $item->TRX_Date ?? '',
+                    'ItemCode' => $item->ItemCode ?? '',
+                    'ItemName' => $item->ItemName ?? '',
+                    'ItemPrice' => $price,
+                    'QtyPO' => $item->QtyPO ?? 0,
+                    'Uom' => $item->Uom ?? 'PCS',
+                    'SubTotalFinal' => $subTotal,
+                    'Vendor' => $item->Vendor ?? '-'
+                ];
+            });
             
             return response()->json([
                 'success' => true,
                 'data' => $formattedData,
                 'itemCode' => $itemCode,
                 'dateFrom' => $dateFrom,
-                'dateTo' => $dateTo
+                'dateTo' => $dateTo,
+                'totals' => [
+                    'totalPrice' => $totalPrice,
+                    'totalSubTotal' => $totalSubTotal
+                ]
             ]);
         } catch (\Exception $e) {
             Log::error('Price history error: ' . $e->getMessage());

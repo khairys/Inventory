@@ -1519,4 +1519,42 @@ class ReceivedController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Get transaction log/history status for Material Received document
+     * Menampilkan log perubahan status dokumen (Open Data, Dept Verified, Printed, dll)
+     */
+    public function getTransactionLog($trxUid)
+    {
+        try {
+            \Log::info('📊 Fetching transaction log', ['trxUid' => $trxUid]);
+
+            // Call stored procedure SP_ZTRX_LogStatus
+            // Parameters: @cTRX_UID, @nAction (0 = semua action)
+            $logs = DB::select('EXEC SP_ZTRX_LogStatus ?, ?', [$trxUid, 0]);
+
+            \Log::info('✅ Transaction log retrieved', [
+                'trxUid' => $trxUid,
+                'count' => count($logs)
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'data' => $logs,
+                'trxUid' => $trxUid
+            ]);
+
+        } catch (\Exception $e) {
+            \Log::error('❌ Failed to fetch transaction log', [
+                'trxUid' => $trxUid,
+                'error' => $e->getMessage()
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to fetch transaction log: ' . $e->getMessage()
+            ], 500);
+        }
+    }
 }
+

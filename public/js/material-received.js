@@ -126,9 +126,9 @@
                 
                 // Populate dropdown content with header
                 const dropdownHTML = `
-                    <div style="padding: 10px 14px; background: linear-gradient(to right, #059669, #10b981); border-bottom: 1px solid #e5e7eb;">
+                    <div style="padding: 10px 14px; background: linear-gradient(to right, #2563eb, #3b82f6); border-bottom: 1px solid #e5e7eb;">
                         <div style="color: white; font-size: 11px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase;">Select Document Type</div>
-                        <div style="color: #d1fae5; font-size: 10px; margin-top: 2px;">Choose the type of material received document</div>
+                        <div style="color: #dbeafe; font-size: 10px; margin-top: 2px;">Choose the type of material received document</div>
                     </div>
                     ${receivedDocumentTypes.map((docType, index) => `
                         ${index > 0 ? '<div class="doc-type-divider"></div>' : ''}
@@ -783,7 +783,7 @@
             tbody.innerHTML = '';
             
             if (currentItems.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="10" class="px-4 py-8 text-center text-gray-400 text-xs">No items selected. Select items from Item PO/PR to begin.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="11" class="px-4 py-8 text-center text-gray-400 text-xs">No items selected. Select items from Item PO/PR to begin.</td></tr>';
                 return;
             }
             
@@ -827,6 +827,9 @@
                     </td>
                     <td class="px-3 py-2.5 text-center border-r border-gray-200">
                         <input type="number" class="w-20 px-2 py-1 border border-gray-300 rounded text-right text-xs qty-receive" value="${item.QtyTotal || 0}" step="0.01" min="0" onclick="event.stopPropagation()" onchange="updateItemQty(${index}, this.value)" title="Received Quantity">
+                    </td>
+                    <td class="px-3 py-2.5 text-center border-r border-gray-200">
+                        <span class="text-xs text-orange-600 font-medium">${item.OutReceive || 0}</span>
                     </td>
                     <td class="px-3 py-2.5 text-center border-r border-gray-200">
                         <span class="text-xs text-gray-700">${item.UnitContent || ''}</span>
@@ -1064,13 +1067,13 @@
                     if (!itemCode || !itemCode.trim()) return;
                     
                     // Get values from table cells
-                    // Column order after removing L: + | X | PO No | Item Code | Item Name | Brand | Received Qty | Unit Received | Item Remark
+                    // Column order: + | X | PO No | Item Code | Item Name | Brand | Received Qty | Receive Remain | Unit Received | Item Remark
                     const docPurchase = row.querySelector('td:nth-child(3) span')?.textContent.trim() || '';  // PO No
                     const itemName = row.querySelector('td:nth-child(5) span')?.textContent.trim() || '';     // Item Name
                     const brand = row.querySelector('td:nth-child(6) span')?.textContent.trim() || '';        // Brand
                     const qtyReceive = parseFloat(row.querySelector('td:nth-child(7) input.qty-receive')?.value || 0); // Received Qty
-                    const unitReceived = row.querySelector('td:nth-child(8) span')?.textContent.trim() || ''; // Unit Received
-                    const lineRemark = row.querySelector('td:nth-child(9) input.item-remark')?.value || ''; // Item Remark
+                    const unitReceived = row.querySelector('td:nth-child(9) span')?.textContent.trim() || ''; // Unit Received (shifted by 1)
+                    const lineRemark = row.querySelector('td:nth-child(10) input.item-remark')?.value || ''; // Item Remark (shifted by 1)
                     
                     // Find corresponding item from currentItems to get additional data
                     const currentItem = currentItems.find(item => item.ItemCode === itemCode);
@@ -2045,7 +2048,7 @@
                 // Check if table is now empty
                 const tbody = document.getElementById('itemTableBody');
                 if (tbody && tbody.querySelectorAll('tr').length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="10" class="px-4 py-8 text-center text-gray-400 text-xs">No items selected. Select items from Item PO/PR to begin.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="11" class="px-4 py-8 text-center text-gray-400 text-xs">No items selected. Select items from Item PO/PR to begin.</td></tr>';
                 }
             }
         }
@@ -2123,9 +2126,10 @@
                         ItemCode: item.ItemCode,
                         ItemName: item.ItemName,
                         Brand: item.Brand,
-                        Outstanding: item.Outstanding,
-                        UnitPO: item.UnitPO,
-                        ItemRemarks: item.ItemRemarks || '',
+                        QtyTotal: item.Outstanding || 0,  // Use Outstanding as default QtyTotal
+                        OutReceive: item.Outstanding || 0, // Receive Remain = Outstanding
+                        UnitContent: item.UnitPO || '',    // Unit Received
+                        LineRemark: item.ItemRemarks || '',
                         LineUIDPO: item.LineUIDPO || '',
                         Price: item.Price || 0,
                         Cur: item.Cur || '',
@@ -2133,42 +2137,53 @@
                     });
                     
                     const tr = document.createElement('tr');
-                    tr.className = 'border-b border-gray-200 hover:bg-gray-50';
+                    tr.className = 'hover:bg-blue-50 transition-colors group cursor-pointer';
+                    tr.dataset.itemCode = item.ItemCode || '';
+                    
+                    // Add double click handler for edit
+                    tr.addEventListener('dblclick', function(e) {
+                        // Don't trigger if clicking on input/button
+                        if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' || e.target.closest('button')) {
+                            return;
+                        }
+                        const index = Array.from(tbody.children).indexOf(tr);
+                        openItemEditModal(index);
+                    });
                     
                     tr.innerHTML = `
-                        <td class="px-3 py-2 text-center border-r border-gray-200">
-                            <button class="btn-icon-table" onclick="openItemPOPRLookup()" title="Add Item">
-                                <svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        <td class="px-3 py-2.5 text-center border-r border-gray-200">
+                            <button type="button" class="p-1.5 rounded-md hover:bg-blue-100 text-blue-600 transition-all duration-200" onclick="event.stopPropagation(); openItemPOPRLookup()" title="Add Item">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                             </button>
                         </td>
-                        <td class="px-3 py-2 text-center border-r border-gray-200">
-                            <button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row">
-                                <svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        <td class="px-3 py-2.5 text-center border-r border-gray-200">
+                            <button type="button" class="delete-btn p-1.5 rounded-md hover:bg-red-100 text-red-600 transition-all duration-200" onclick="event.stopPropagation(); deleteRow(this)" title="Delete item">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                             </button>
                         </td>
-                        <td class="px-3 py-2 text-center border-r border-gray-200">
-                            <input type="checkbox" class="cursor-pointer w-4 h-4">
+                        <td class="px-3 py-2.5 border-r border-gray-200">
+                            <span class="text-xs text-gray-700">${item.DocPurchase || ''}</span>
                         </td>
-                        <td class="px-3 py-2 border-r border-gray-200">
-                            <input type="text" class="table-input w-full" value="${item.DocPurchase || ''}" placeholder="Doc Purchase" readonly>
+                        <td class="px-3 py-2.5 border-r border-gray-200">
+                            <span class="text-xs text-blue-600 font-medium">${item.ItemCode || ''}</span>
                         </td>
-                        <td class="px-3 py-2 text-center border-r border-gray-200">
-                            <span class="text-blue-600 font-medium">${item.ItemCode || ''}</span>
+                        <td class="px-3 py-2.5 border-r border-gray-200">
+                            <span class="text-xs text-gray-700">${item.ItemName || ''}</span>
                         </td>
-                        <td class="px-3 py-2 border-r border-gray-200">
-                            <span class="text-gray-700">${item.ItemName || ''}</span>
+                        <td class="px-3 py-2.5 text-center border-r border-gray-200">
+                            <span class="text-xs text-gray-600">${item.Brand || ''}</span>
                         </td>
-                        <td class="px-3 py-2 text-center border-r border-gray-200">
-                            <span class="text-gray-600">${item.Brand || ''}</span>
+                        <td class="px-3 py-2.5 text-center border-r border-gray-200">
+                            <input type="number" class="w-20 px-2 py-1 border border-gray-300 rounded text-right text-xs qty-receive" value="${parseFloat(item.Outstanding || 0).toFixed(2)}" step="0.01" min="0" onclick="event.stopPropagation()" onchange="updateItemQty(${currentItems.length - 1}, this.value)" title="Received Quantity">
                         </td>
-                        <td class="px-3 py-2 border-r border-gray-200">
-                            <input type="number" class="table-input w-full text-right qty-receive" value="${parseFloat(item.Outstanding || 0).toFixed(2)}" step="0.01" max="${item.Outstanding || 0}">
+                        <td class="px-3 py-2.5 text-center border-r border-gray-200">
+                            <span class="text-xs text-orange-600 font-medium">${parseFloat(item.Outstanding || 0).toFixed(2)}</span>
                         </td>
-                        <td class="px-3 py-2 text-center border-r border-gray-200">
-                            <span class="text-gray-700">${item.UnitPO || ''}</span>
+                        <td class="px-3 py-2.5 text-center border-r border-gray-200">
+                            <span class="text-xs text-gray-700">${item.UnitPO || ''}</span>
                         </td>
-                        <td class="px-3 py-2">
-                            <input type="text" class="table-input w-full item-remark" value="${item.ItemRemarks || ''}" placeholder="Add remark...">
+                        <td class="px-3 py-2.5">
+                            <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded text-xs item-remark" value="${item.ItemRemarks || ''}" placeholder="Item Remark" onclick="event.stopPropagation()" onchange="updateItemRemark(${currentItems.length - 1}, this.value)">
                         </td>
                     `;
                     
@@ -2326,6 +2341,155 @@
                 closeItemPOPRModal();
             }
         }
+
+        // ==========================================
+        // TRANSACTION LOG MODAL FUNCTIONS
+        // ==========================================
+
+        let transactionLogData = [];
+
+        /**
+         * Show transaction log modal for a specific document
+         */
+        async function showTransactionLog(trxUid, docNo) {
+            console.log('📊 Opening transaction log modal', { trxUid, docNo });
+
+            try {
+                // Show modal with loading state
+                document.getElementById('transactionLogModal').style.display = 'flex';
+                document.body.classList.add('modal-open');
+
+                // Set loading state
+                const tbody = document.getElementById('transactionLogBody');
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="px-4 py-8 text-center text-gray-400">
+                            <svg class="w-8 h-8 mx-auto mb-2 text-gray-300 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            Loading transaction log...
+                        </td>
+                    </tr>
+                `;
+
+                // Fetch transaction log from API
+                const url = window.APP_ROUTES.materialReceivedTransactionLog.replace('__ID__', trxUid);
+                console.log('🔗 Fetching from:', url);
+
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const result = await response.json();
+
+                if (!result.success) {
+                    throw new Error(result.message || 'Failed to fetch transaction log');
+                }
+
+                console.log('✅ Transaction log loaded', result.data);
+                transactionLogData = result.data;
+
+                // Populate table
+                populateTransactionLog(transactionLogData);
+
+            } catch (error) {
+                console.error('❌ Error loading transaction log:', error);
+                document.getElementById('transactionLogBody').innerHTML = `
+                    <tr>
+                        <td colspan="3" class="px-4 py-8 text-center text-red-600">
+                            <svg class="w-8 h-8 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            ${error.message || 'Failed to load transaction log'}
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        /**
+         * Populate transaction log table
+         */
+        function populateTransactionLog(data) {
+            const tbody = document.getElementById('transactionLogBody');
+
+            if (!data || data.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="px-4 py-8 text-center text-gray-400">
+                            <svg class="w-8 h-8 mx-auto mb-2 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
+                            </svg>
+                            No transaction log found
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            // Render rows
+            tbody.innerHTML = data.map((log, index) => `
+                <tr class="hover:bg-gray-50 transition-colors" data-index="${index}">
+                    <td class="px-3 py-2 text-left text-gray-700">${log.ActionWhat || '-'}</td>
+                    <td class="px-3 py-2 text-center text-gray-700">${log.ActionDate || '-'}</td>
+                    <td class="px-3 py-2 text-center text-gray-700">${log.ActionBy || '-'}</td>
+                </tr>
+            `).join('');
+        }
+
+        /**
+         * Search transaction log
+         */
+        function searchTransactionLog() {
+            const searchTerm = document.getElementById('logSearchInput').value.toLowerCase().trim();
+            
+            if (!searchTerm) {
+                populateTransactionLog(transactionLogData);
+                return;
+            }
+
+            console.log('🔍 Searching transaction log:', searchTerm);
+
+            const filtered = transactionLogData.filter(log => {
+                return (
+                    (log.ActionWhat || '').toLowerCase().includes(searchTerm) ||
+                    (log.ActionDate || '').toLowerCase().includes(searchTerm) ||
+                    (log.ActionBy || '').toLowerCase().includes(searchTerm)
+                );
+            });
+
+            populateTransactionLog(filtered);
+
+            // Highlight matching rows
+            setTimeout(() => {
+                document.querySelectorAll('#transactionLogBody tr').forEach(row => {
+                    row.classList.add('highlight');
+                });
+            }, 100);
+        }
+
+        /**
+         * Clear search and show all logs
+         */
+        function clearLogSearch() {
+            document.getElementById('logSearchInput').value = '';
+            populateTransactionLog(transactionLogData);
+        }
+
+        /**
+         * Close transaction log modal
+         */
+        function closeTransactionLogModal() {
+            document.getElementById('transactionLogModal').style.display = 'none';
+            document.body.classList.remove('modal-open');
+            document.getElementById('logSearchInput').value = '';
+            transactionLogData = [];
+        }
         
         // Export all required functions to global scope
         window.selectRow = selectRow;
@@ -2344,3 +2508,7 @@
         window.openDetail = openDetail;
         window.openDetailWithStatusCheck = openDetailWithStatusCheck;
         window.loadItemDetails = loadItemDetails;
+        window.showTransactionLog = showTransactionLog;
+        window.searchTransactionLog = searchTransactionLog;
+        window.clearLogSearch = clearLogSearch;
+        window.closeTransactionLogModal = closeTransactionLogModal;

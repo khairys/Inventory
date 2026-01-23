@@ -234,7 +234,7 @@
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;" id="headerEndUntil">End Until: {{ date('d-M-y', strtotime($dateFrom)) }}</th>
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;" id="headerEndFor">End For: {{ date('d-M-y', strtotime($dateTo)) }}</th>
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 120px;">Subtotal</th>
-                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;">PPN (11%)</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;">PPN </th>
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 120px;">Total</th>
                             </tr>
                         </thead>
@@ -422,6 +422,7 @@
                     <div class="flex flex-wrap gap-2 text-xs font-medium text-gray-700">
                         <span id="priceHistoryCount">0 entries</span>
                         <span>Total Qty: <strong class="text-blue-600" id="totalQtyPO">0.00</strong></span>
+                        <span>Total Item Price: <strong class="text-indigo-600" id="totalItemPrice">0.00</strong></span>
                         <span>Total Amount: <strong class="text-green-600" id="totalSubTotalFinal">0.00</strong></span>
                     </div>
                 </div>
