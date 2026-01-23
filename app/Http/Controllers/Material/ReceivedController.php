@@ -175,10 +175,22 @@ class ReceivedController extends Controller
         $search = $request->input('search', '');
         $deptId = $user['DeptId'] ?? 0;
         
-        $receivedItems = collect(DB::select(
-            'EXEC SP_Gridutama_RMIN @nGrid=?, @nModuleId=?, @cLocation=?, @nPeriode=?, @nDeptId=?, @nDateFrom=?, @nDateTo=?',
-            [1, 83, 'SKI', $periodeParam, $deptId, $dateFrom, $dateTo]
-        ));
+        // Set timeout untuk stored procedure yang lambat (60 detik)
+        try {
+            DB::statement('SET LOCK_TIMEOUT 60000');
+            
+            $receivedItems = collect(DB::select(
+                'EXEC SP_Gridutama_RMIN @nGrid=?, @nModuleId=?, @cLocation=?, @nPeriode=?, @nDeptId=?, @nDateFrom=?, @nDateTo=?',
+                [1, 83, 'SKI', $periodeParam, $deptId, $dateFrom, $dateTo]
+            ));
+        } catch (\Exception $e) {
+            Log::error('SP_Gridutama_RMIN Error/Timeout', [
+                'error' => $e->getMessage(),
+                'params' => ['periode' => $periodeParam, 'deptId' => $deptId, 'dateFrom' => $dateFrom, 'dateTo' => $dateTo]
+            ]);
+            // Return empty collection jika error/timeout
+            $receivedItems = collect([]);
+        }
         
         // ✅ LOG: Debug kolom yang dikembalikan SP_Gridutama_RMIN
         if ($receivedItems->isNotEmpty()) {

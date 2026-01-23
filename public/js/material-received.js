@@ -483,6 +483,9 @@
 
         // Event listeners
         document.addEventListener('DOMContentLoaded', function() {
+            // Load document series immediately on page load
+            loadDocumentSeries();
+            
             // Tombol Period (support both mobile and desktop)
             const btnPeriodButtons = document.querySelectorAll('.btn-period');
             btnPeriodButtons.forEach(btn => {

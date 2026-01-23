@@ -25,8 +25,8 @@
     <script>
         window.APP_ROUTES = {
             materialReceivedIndex: '{{ route("material.received.index") }}',
-            materialReceivedShow: '{{ route("material.received.show", ["docNo" => "PLACEHOLDER"]) }}'.replace('PLACEHOLDER', ''),
-            materialReceivedDetails: '{{ route("material.received.details", ["trxUid" => "PLACEHOLDER"]) }}'.replace('PLACEHOLDER', ''),
+            materialReceivedShow: '{{ route("material.received.show", ["docNo" => "__ID__"]) }}'.replace('/__ID__', ''),
+            materialReceivedDetails: '{{ route("material.received.details", ["trxUid" => "__ID__"]) }}'.replace('/__ID__', ''),
             materialReceivedUpdateDetails: '{{ route("material.received.update-details") }}',
             materialReceivedExport: '{{ route("material.received.export") }}',
             materialReceivedDepartments: '{{ route("material.received.departments") }}',
@@ -39,8 +39,8 @@
             materialReceivedPeriods: '{{ route("material.received.periods") }}',
             materialReceivedSavePeriod: '{{ route("material.received.save-period") }}',
             materialReceivedStore: '{{ route("material.received.store") }}',
-            materialReceivedUpdate: '{{ route("material.received.update", ["trxUid" => "PLACEHOLDER"]) }}'.replace('PLACEHOLDER', ''),
-            materialReceivedDestroy: '{{ route("material.received.destroy", ["trxUid" => "PLACEHOLDER"]) }}'.replace('PLACEHOLDER', '')
+            materialReceivedUpdate: '{{ route("material.received.update", ["trxUid" => "__ID__"]) }}'.replace('/__ID__', ''),
+            materialReceivedDestroy: '{{ route("material.received.destroy", ["trxUid" => "__ID__"]) }}'.replace('/__ID__', '')
         };
         
         // Data dari server

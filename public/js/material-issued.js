@@ -295,6 +295,7 @@ async function generateDocNoForType(docType) {
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
             },
             body: JSON.stringify({
+                series: docType.series,
                 type: docType.code,
                 date: dateStr
             })
@@ -628,35 +629,39 @@ function doSearch() {
                         console.log(`📦 Processing row ${index}:`, row);
                         console.log(`📦 Row has ${row.cells.length} cells`);
                         
-                        // Cell ke-4 (index 4) = Item Code (span dengan text-blue-600)
-                        const itemCodeCell = row.cells[4];
+                        // Cell ke-2 (index 2) = Job Order (input text)
+                        const jobOrderCell = row.cells[2];
+                        const jobOrderInput = jobOrderCell?.querySelector('input[type="text"]');
+                        const jobOrder = jobOrderInput?.value?.trim() || '';
+                        
+                        // Cell ke-3 (index 3) = Item Code (span dengan text-blue-600)
+                        const itemCodeCell = row.cells[3];
                         const itemCode = itemCodeCell?.querySelector('span')?.textContent?.trim() || '';
                         console.log(`📦 Row ${index} - ItemCode:`, itemCode);
                         
-                        // Cell ke-5 (index 5) = Item Name
-                        const itemNameCell = row.cells[5];
+                        // Cell ke-4 (index 4) = Item Name
+                        const itemNameCell = row.cells[4];
                         const itemName = itemNameCell?.querySelector('span')?.textContent?.trim() || '';
                         console.log(`📦 Row ${index} - ItemName:`, itemName);
                         
-                        // Cell ke-7 (index 7) = Qty Out (input number)
-                        const qtyCell = row.cells[7];
+                        // Cell ke-5 (index 5) = Brand
+                        const brandCell = row.cells[5];
+                        const brand = brandCell?.querySelector('span')?.textContent?.trim() || '';
+                        
+                        // Cell ke-6 (index 6) = Qty Out (input number) ← PERBAIKAN INDEX
+                        const qtyCell = row.cells[6];
                         const qtyInput = qtyCell?.querySelector('input[type="number"]');
                         const qtyTotal = parseFloat(qtyInput?.value) || 0;
                         console.log(`📦 Row ${index} - Qty:`, qtyTotal, 'Input:', qtyInput);
                         
-                        // Cell ke-8 (index 8) = Unit (span)
-                        const unitCell = row.cells[8];
+                        // Cell ke-7 (index 7) = Unit (span)
+                        const unitCell = row.cells[7];
                         const unit = unitCell?.querySelector('span')?.textContent?.trim() || 'Pcs';
                         
-                        // Cell ke-9 (index 9) = Line Remark (input text)
-                        const remarkCell = row.cells[9];
+                        // Cell ke-8 (index 8) = Line Remark (input text)
+                        const remarkCell = row.cells[8];
                         const remarkInput = remarkCell?.querySelector('input[type="text"]');
                         const lineRemark = remarkInput?.value?.trim() || '';
-                        
-                        // Cell ke-3 (index 3) = Job Order (input text)
-                        const jobOrderCell = row.cells[3];
-                        const jobOrderInput = jobOrderCell?.querySelector('input[type="text"]');
-                        const jobOrder = jobOrderInput?.value?.trim() || '';
                         
                         // Hanya tambahkan jika ada ItemCode dan Qty > 0
                         if (itemCode && itemCode !== '-' && qtyTotal > 0) {
@@ -982,7 +987,6 @@ function doSearch() {
                             newRow.innerHTML = `
                                 <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table" onclick="openStockRMLookup()" title="Add Item from Stock RM"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
                                 <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></td>
-                                <td class="px-3 py-2 text-center border-r border-gray-200"><input type="checkbox" class="cursor-pointer w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"></td>
                                 <td class="px-3 py-2 border-r border-gray-200"><input type="text" class="table-input w-full" value="" placeholder="Job Order"></td>
                                 <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-blue-600 font-medium">${item.ItemCode || ''}</span></td>
                                 <td class="px-3 py-2 border-r border-gray-200"><span class="text-gray-700">${item.ItemName || ''}</span></td>
@@ -999,7 +1003,6 @@ function doSearch() {
                         newRow.innerHTML = `
                             <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table" onclick="openStockRMLookup()" title="Add Item from Stock RM"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
                             <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></td>
-                            <td class="px-3 py-2 text-center border-r border-gray-200"><input type="checkbox" class="cursor-pointer w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"></td>
                             <td class="px-3 py-2 border-r border-gray-200"><input type="text" class="table-input w-full" value="" placeholder="Job Order"></td>
                             <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-gray-400">-</span></td>
                             <td class="px-3 py-2 border-r border-gray-200"><span class="text-gray-400">-</span></td>
@@ -1010,21 +1013,10 @@ function doSearch() {
                         `;
                     }
                     
-                    // Muat catatan jika ada
-                    const notesItems = document.getElementById('notesItems');
-                    notesItems.innerHTML = '';
-                    if (doc.Remarks) {
-                        const noteDiv = document.createElement('div');
-                        noteDiv.className = 'note-item';
-                        noteDiv.innerHTML = `
-                            <div class="flex flex-col gap-1 flex-1">
-                                <p class="text-gray-800 text-sm leading-relaxed">${doc.Remarks}</p>
-                            </div>
-                            <button onclick="removeNote(this)" class="px-2 py-1 bg-red-100 text-red-600 border border-red-300 rounded hover:bg-red-200 transition-colors text-xs font-medium flex-shrink-0"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
-                        `;
-                        notesItems.appendChild(noteDiv);
-                    } else {
-                        notesItems.innerHTML = '<p class="text-gray-400 italic text-sm">No notes yet. Press Enter to add from Remark.</p>';
+                    // Load remark ke textarea jika ada
+                    const remarkTextarea = document.getElementById('remarkTextarea');
+                    if (remarkTextarea) {
+                        remarkTextarea.value = doc.Remarks || '';
                     }
                     
                 } else {
@@ -1143,77 +1135,6 @@ function doSearch() {
             const docTypeInfo = document.getElementById('docTypeInfo');
             if (docTypeInfo) {
                 docTypeInfo.innerHTML = '';
-            }
-        
-            const notesItems = document.getElementById('notesItems');
-            notesItems.innerHTML = '<p style="color: rgba(0,0,0,0.5); font-style: italic; font-size: 0.9rem;">No notes yet. Press Enter to add from Remark.</p>';
-        }
-
-        // Tangani tombol Enter pada textarea Remark
-        function handleRemarkEnter(event) {
-            if (event.key === 'Enter' && !event.shiftKey) {
-                event.preventDefault();
-                addRemarkNote();
-            }
-        }
-
-        // Tambah catatan dari textarea remark
-        function addRemarkNote() {
-            const textarea = document.getElementById('remarkTextarea');
-            const noteText = textarea.value.trim();
-            
-            if (noteText) {
-                addNoteToList(noteText);
-                textarea.value = '';
-                markFormChanged();
-            }
-        }
-
-        // Clear remark textarea
-        function clearRemarkTextarea() {
-            const textarea = document.getElementById('remarkTextarea');
-            textarea.value = '';
-        }
-
-        // Add note to the notes list
-        function addNoteToList(noteText) {
-            const notesItems = document.getElementById('notesItems');
-            
-            // Remove placeholder message if exists
-            const placeholder = notesItems.querySelector('p.text-gray-400');
-            if (placeholder) {
-                notesItems.innerHTML = '';
-            }
-            
-            // Create note item
-            const noteDiv = document.createElement('div');
-            noteDiv.className = 'note-item';
-            noteDiv.innerHTML = `
-                <div class="flex flex-col gap-1 flex-1">
-                    <small class="text-gray-500 text-xs">${new Date().toLocaleString()}</small>
-                    <p class="text-gray-800 text-sm leading-relaxed">${noteText}</p>
-                </div>
-                <button onclick="removeNote(this)" class="px-2 py-1 bg-red-100 text-red-600 border border-red-300 rounded hover:bg-red-200 transition-colors text-xs font-medium flex-shrink-0"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
-            `;
-            
-            notesItems.appendChild(noteDiv);
-        }
-
-        // Remove note from list
-        async function removeNote(button) {
-            const confirmed = await customConfirm(
-                'Are you sure you want to <strong>delete this note</strong>?',
-                '🗑️ Delete Note'
-            );
-            if (confirmed) {
-                button.closest('.note-item').remove();
-                markFormChanged();
-                
-                // Add placeholder if no notes left
-                const notesItems = document.getElementById('notesItems');
-                if (notesItems.children.length === 0) {
-                    notesItems.innerHTML = '<p class="text-gray-400 italic text-sm">No notes yet. Press Enter to add from Remark.</p>';
-                }
             }
         }
 
@@ -1946,7 +1867,6 @@ function addItemToDetailTable(item) {
     tr.innerHTML = `
         <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table" onclick="openStockRMLookup()" title="Add Item from Stock RM"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
         <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></td>
-        <td class="px-3 py-2 text-center border-r border-gray-200"><input type="checkbox" class="cursor-pointer w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"></td>
         <td class="px-3 py-2 border-r border-gray-200"><input type="text" class="table-input w-full" value="" placeholder="Job Order"></td>
         <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-blue-600 font-medium">${item.ItemCode || ''}</span></td>
         <td class="px-3 py-2 border-r border-gray-200"><span class="text-gray-700">${item.ItemName || ''}</span></td>
