@@ -813,9 +813,6 @@
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                         </button>
                     </td>
-                    <td class="px-3 py-2.5 text-center border-r border-gray-200">
-                        <button type="button" class="text-gray-600 hover:text-gray-800 font-mono text-xs font-semibold" onclick="event.stopPropagation(); viewItemLog(${index})" title="View Log">L</button>
-                    </td>
                     <td class="px-3 py-2.5 border-r border-gray-200">
                         <span class="text-xs text-gray-700">${item.DocPurchase || ''}</span>
                     </td>
@@ -1067,13 +1064,13 @@
                     if (!itemCode || !itemCode.trim()) return;
                     
                     // Get values from table cells
-                    // Column order: + | X | L | PO No | Item Code | Item Name | Brand | Received Qty | Unit Received | Item Remark
-                    const docPurchase = row.querySelector('td:nth-child(4) span')?.textContent.trim() || '';  // PO No
-                    const itemName = row.querySelector('td:nth-child(6) span')?.textContent.trim() || '';     // Item Name
-                    const brand = row.querySelector('td:nth-child(7) span')?.textContent.trim() || '';        // Brand
-                    const qtyReceive = parseFloat(row.querySelector('td:nth-child(8) input.qty-receive')?.value || 0); // Received Qty
-                    const unitReceived = row.querySelector('td:nth-child(9) span')?.textContent.trim() || ''; // Unit Received
-                    const lineRemark = row.querySelector('td:nth-child(10) input.item-remark')?.value || ''; // Item Remark
+                    // Column order after removing L: + | X | PO No | Item Code | Item Name | Brand | Received Qty | Unit Received | Item Remark
+                    const docPurchase = row.querySelector('td:nth-child(3) span')?.textContent.trim() || '';  // PO No
+                    const itemName = row.querySelector('td:nth-child(5) span')?.textContent.trim() || '';     // Item Name
+                    const brand = row.querySelector('td:nth-child(6) span')?.textContent.trim() || '';        // Brand
+                    const qtyReceive = parseFloat(row.querySelector('td:nth-child(7) input.qty-receive')?.value || 0); // Received Qty
+                    const unitReceived = row.querySelector('td:nth-child(8) span')?.textContent.trim() || ''; // Unit Received
+                    const lineRemark = row.querySelector('td:nth-child(9) input.item-remark')?.value || ''; // Item Remark
                     
                     // Find corresponding item from currentItems to get additional data
                     const currentItem = currentItems.find(item => item.ItemCode === itemCode);

@@ -663,6 +663,10 @@ function doSearch() {
                         const remarkInput = remarkCell?.querySelector('input[type="text"]');
                         const lineRemark = remarkInput?.value?.trim() || '';
                         
+                        // Get UomOut ID from row dataset (stored when item was added)
+                        const uomOutId = parseInt(row.dataset.uomOutId) || 1;
+                        console.log(`📦 Row ${index} - UomOutId:`, uomOutId);
+                        
                         // Hanya tambahkan jika ada ItemCode dan Qty > 0
                         if (itemCode && itemCode !== '-' && qtyTotal > 0) {
                             console.log(`✅ Row ${index} - ADDED to items`);
@@ -674,7 +678,7 @@ function doSearch() {
                                 uom_pack: '',
                                 qty_per_pack: 1,
                                 qty_total: qtyTotal,  // For SP: @QtyOut
-                                uom_out_id: 1,  // For SP: @UomOut (SMALLINT - default 1=PCS, TODO: get from lookup)
+                                uom_out_id: uomOutId,  // ✅ FIXED: Get from row dataset instead of hardcoding
                                 currency_id: 1,  // For SP: @Cur (SMALLINT - default 1=IDR)
                                 price: 0,
                                 line_remark: lineRemark
@@ -984,9 +988,13 @@ function doSearch() {
                         items.forEach(item => {
                             const newRow = tbody.insertRow();
                             newRow.className = 'hover:bg-gray-50 transition-colors';
+                            
+                            // ✅ Store UomOut ID in dataset
+                            newRow.dataset.uomOutId = item.UomOut || 1;
+                            
                             newRow.innerHTML = `
-                                <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table" onclick="openStockRMLookup()" title="Add Item from Stock RM"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
-                                <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></td>
+                                <td class="px-3 py-2.5 text-center border-r border-gray-200"><button type="button" class="p-1.5 rounded-md hover:bg-blue-100 text-blue-600 transition-all duration-200" onclick="event.stopPropagation(); openStockRMLookup()" title="Add Item from Stock RM"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
+                                <td class="px-3 py-2.5 text-center border-r border-gray-200"><button type="button" class="delete-btn p-1.5 rounded-md hover:bg-red-100 text-red-600 transition-all duration-200" onclick="event.stopPropagation(); deleteRow(this)" title="Delete Row"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></td>
                                 <td class="px-3 py-2 border-r border-gray-200"><input type="text" class="table-input w-full" value="" placeholder="Job Order"></td>
                                 <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-blue-600 font-medium">${item.ItemCode || ''}</span></td>
                                 <td class="px-3 py-2 border-r border-gray-200"><span class="text-gray-700">${item.ItemName || ''}</span></td>
@@ -1001,8 +1009,8 @@ function doSearch() {
                         const newRow = tbody.insertRow();
                         newRow.className = 'hover:bg-gray-50 transition-colors';
                         newRow.innerHTML = `
-                            <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table" onclick="openStockRMLookup()" title="Add Item from Stock RM"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
-                            <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></td>
+                            <td class="px-3 py-2.5 text-center border-r border-gray-200"><button type="button" class="p-1.5 rounded-md hover:bg-blue-100 text-blue-600 transition-all duration-200" onclick="event.stopPropagation(); openStockRMLookup()" title="Add Item from Stock RM"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
+                            <td class="px-3 py-2.5 text-center border-r border-gray-200"><button type="button" class="delete-btn p-1.5 rounded-md hover:bg-red-100 text-red-600 transition-all duration-200" onclick="event.stopPropagation(); deleteRow(this)" title="Delete Row"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></td>
                             <td class="px-3 py-2 border-r border-gray-200"><input type="text" class="table-input w-full" value="" placeholder="Job Order"></td>
                             <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-gray-400">-</span></td>
                             <td class="px-3 py-2 border-r border-gray-200"><span class="text-gray-400">-</span></td>
@@ -1651,6 +1659,20 @@ function doSearch() {
                             const response = await fetch(url);
                             const result = await response.json();
                             
+                            // Debug: Log first item to see all available fields
+                            if (result.items && result.items.length > 0) {
+                                console.log('🔍 First detail item fields:', result.items[0]);
+                                console.log('🔍 All items with Unit fields:');
+                                result.items.forEach((item, idx) => {
+                                    console.log(`  Item ${idx + 1} - ${item.ItemCode}:`, {
+                                        UnitContent: item.UnitContent,
+                                        UnitPack: item.UnitPack,
+                                        UnitOut: item.UnitOut,
+                                        UomOut: item.UomOut
+                                    });
+                                });
+                            }
+                            
                             if (result.success && result.items.length > 0) {
                             let tableHtml = `
                                 <div class="overflow-x-auto">
@@ -1864,9 +1886,13 @@ function addItemToDetailTable(item) {
     const lineUid = item.LINE_UID || item.LineUID || generateUID();
     tr.dataset.lineUid = lineUid;
     
+    // ✅ Store UomContent (ID) from Stock RM as UomOut ID
+    // Stock RM returns: UomContent=ID, UnitContent=Name
+    tr.dataset.uomOutId = item.UomContent || item.UomOutId || item.UomOut || item.UnitId || 1;
+    
     tr.innerHTML = `
-        <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table" onclick="openStockRMLookup()" title="Add Item from Stock RM"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
-        <td class="px-3 py-2 text-center border-r border-gray-200"><button class="btn-icon-table delete-btn" onclick="deleteRow(this)" title="Delete Row"><svg class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></td>
+        <td class="px-3 py-2.5 text-center border-r border-gray-200"><button type="button" class="p-1.5 rounded-md hover:bg-blue-100 text-blue-600 transition-all duration-200" onclick="event.stopPropagation(); openStockRMLookup()" title="Add Item from Stock RM"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></button></td>
+        <td class="px-3 py-2.5 text-center border-r border-gray-200"><button type="button" class="delete-btn p-1.5 rounded-md hover:bg-red-100 text-red-600 transition-all duration-200" onclick="event.stopPropagation(); deleteRow(this)" title="Delete Row"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></td>
         <td class="px-3 py-2 border-r border-gray-200"><input type="text" class="table-input w-full" value="" placeholder="Job Order"></td>
         <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-blue-600 font-medium">${item.ItemCode || ''}</span></td>
         <td class="px-3 py-2 border-r border-gray-200"><span class="text-gray-700">${item.ItemName || ''}</span></td>

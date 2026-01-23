@@ -167,11 +167,25 @@ class IssuedController extends Controller
                 return response()->json(['success' => false, 'message' => 'Document not found'], 404);
             }
             
-            $items = collect(DB::select("EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?", [
-                0, 0, 'SKI', date('Y-01-01'), date('Y-12-31'), 0, $deptId
-            ]));
-            
-            $detailItems = $items->where('TRX_UID', $document->TRX_UID)->values();
+            // Get detail items with UomOut ID
+            // Note: SP_Gridutama_RMOUT returns UnitContent (name) but not UomOut (ID)
+            // We need to query INV_MR_IssuedDetail directly to get UomOut ID
+            $detailItems = DB::select("
+                SELECT 
+                    a.TRX_UID,
+                    a.ItemCode,
+                    c.ItemName,
+                    d.SpecDescription as Brand,
+                    a.QtyOut,
+                    a.UomOut,  -- ✅ Get UomOut ID
+                    f.Uom as UnitContent,
+                    a.LineRemark
+                FROM INV_MR_IssuedDetail as a
+                LEFT JOIN FA_ItemMasterData AS c ON a.ItemCode=c.ItemCode
+                LEFT JOIN FA_mSpec07 AS d ON c.Spec07=d.Id
+                LEFT JOIN INV_mUOM AS f ON a.UomOut=f.Id
+                WHERE a.TRX_UID = ?
+            ", [$document->TRX_UID]);
             
             return response()->json([
                 'success' => true,
@@ -550,6 +564,18 @@ class IssuedController extends Controller
             $filteredItems = array_filter($items, function($item) use ($trxUid) {
                 return $item->TRX_UID === $trxUid;
             });
+            
+            // Debug: Log unit fields from first item
+            if (count($filteredItems) > 0) {
+                $firstItem = reset($filteredItems);
+                Log::info('🔍 Detail item fields check', [
+                    'trxUid' => $trxUid,
+                    'firstItemCode' => $firstItem->ItemCode ?? 'N/A',
+                    'UnitContent' => $firstItem->UnitContent ?? 'NOT FOUND',
+                    'UnitPack' => $firstItem->UnitPack ?? 'NOT FOUND',
+                    'allFields' => array_keys(get_object_vars($firstItem))
+                ]);
+            }
             
             Log::info('SP_Gridutama_RMOUT called for detail items', [
                 'trxUid' => $trxUid,
