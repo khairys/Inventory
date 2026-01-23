@@ -4,30 +4,22 @@
         let priceHistoryData = [];
         let priceHistoryTotals = null;
         
-        // Muat data saat halaman dimuat
+        // Initialize page when DOM loaded
         document.addEventListener('DOMContentLoaded', function() {
-            console.log('Page loaded, initializing...');
-            
-            // Cek apakah elemen ada
             const deptSelect = document.getElementById('department');
             const dateFrom = document.getElementById('dateFrom');
             const dateTo = document.getElementById('dateTo');
             
-            console.log('Department select found:', deptSelect);
-            console.log('Department options count:', deptSelect ? deptSelect.options.length : 0);
-            
-            // Muat data awal
+            // Load initial data
             loadStockData();
             
-            // Auto-reload saat filter berubah
+            // Auto-reload on filter changes
             dateFrom.addEventListener('change', validateAndLoadData);
             dateTo.addEventListener('change', validateAndLoadData);
             deptSelect.addEventListener('change', loadStockData);
-            
-            console.log('Auto-reload event listeners registered');
         });
         
-        // Validasi rentang tanggal dan muat data
+        // Validate date range and load data
         function validateAndLoadData() {
             const dateFrom = document.getElementById('dateFrom').value;
             const dateTo = document.getElementById('dateTo').value;
@@ -37,8 +29,8 @@
                 const toDate = new Date(dateTo);
                 
                 if (fromDate > toDate) {
-                    alert('Error: "From Date" tidak boleh lebih besar dari "To Date"');
-                    // Reset dateTo ke dateFrom
+                    alert('Error: "From Date" cannot be greater than "To Date"');
+                    // Reset dateTo to dateFrom
                     document.getElementById('dateTo').value = dateFrom;
                     return;
                 }
@@ -47,13 +39,11 @@
             loadStockData();
         }
         
-        // Muat data stok
+        // Load stock data
         function loadStockData() {
             const dateFrom = document.getElementById('dateFrom').value;
             const dateTo = document.getElementById('dateTo').value;
             const department = document.getElementById('department').value;
-            
-            console.log('Loading data with filters:', { dateFrom, dateTo, department });
             
             // Show loading overlay
             document.getElementById('loadingOverlay').classList.remove('hidden');
@@ -62,14 +52,12 @@
             // Make AJAX request
             fetch(`${window.APP_ROUTES.materialStockData}?date_from=${dateFrom}&date_to=${dateTo}&department=${department}`)
                 .then(response => {
-                    console.log('Response status:', response.status);
                     if (!response.ok) {
                         throw new Error(`HTTP error! status: ${response.status}`);
                     }
                     return response.json();
                 })
                 .then(data => {
-                    console.log('Data received:', data);
                     if (data.success) {
                         currentData = data.data;
                         renderTable(data.data);
@@ -87,16 +75,14 @@
                             filterInfo.style.display = 'none';
                         }
                     } else {
-                        console.error('Server returned success:false', data.message);
                         showError(data.message || 'Failed to load data');
                     }
                 })
                 .catch(error => {
-                    console.error('Fetch error:', error);
                     showError('Failed to load data: ' + error.message);
                 })
                 .finally(() => {
-                    // Sembunyikan loading overlay
+                    // Hide loading overlay
                     document.getElementById('loadingOverlay').classList.add('hidden');
                 });
         }
@@ -406,12 +392,12 @@
 
         function confirmStockCard() {
             const checkedItems = document.querySelectorAll('.stock-card-checkbox:checked');
-            console.log(`Selected ${checkedItems.length} items from stock card`);
+
             closeStockCardModal();
         }
 
         function exportStockCard() {
-            console.log('Export stock card for item:', currentStockCardItem);
+
             // Implement Excel export logic here
             alert('Export functionality will be implemented');
         }

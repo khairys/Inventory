@@ -12,9 +12,7 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\{Border, Fill, Alignment};
 
-/**
- * Material Issued Controller
- */
+// Material Issued Management
 class IssuedController extends Controller
 {
     const MODULE_ID = 84;
@@ -167,9 +165,7 @@ class IssuedController extends Controller
                 return response()->json(['success' => false, 'message' => 'Document not found'], 404);
             }
             
-            // Get detail items with UomOut ID
-            // Note: SP_Gridutama_RMOUT returns UnitContent (name) but not UomOut (ID)
-            // We need to query INV_MR_IssuedDetail directly to get UomOut ID
+            // Get detailed items data
             $detailItems = DB::select("
                 SELECT 
                     a.TRX_UID,
@@ -177,7 +173,7 @@ class IssuedController extends Controller
                     c.ItemName,
                     d.SpecDescription as Brand,
                     a.QtyOut,
-                    a.UomOut,  -- ✅ Get UomOut ID
+                    a.UomOut,
                     f.Uom as UnitContent,
                     a.LineRemark
                 FROM INV_MR_IssuedDetail as a
@@ -266,12 +262,7 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Mengambil daftar driver
-     * 
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
-     */
+    // Get available drivers
     public function getDrivers(Request $request)
     {
         // Check VIEW permission
@@ -296,15 +287,9 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Mengambil daftar Stock RM menggunakan SP_Cari_StockRM
-     * 
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
-     */
+    // Get stock RM data
     public function getStockRM(Request $request)
     {
-        // Check VIEW permission
         if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
             return response()->json([
                 'success' => false,
@@ -317,31 +302,17 @@ class IssuedController extends Controller
             $search = $request->input('search', '');
             $location = $request->input('location', 'SKI');
             
-            // Log untuk debugging
-            \Log::info('Stock RM Search Request', [
-                'search' => $search,
-                'location' => $location,
-                'search_length' => strlen($search),
-                'search_empty' => empty($search)
-            ]);
-            
-            // Menggunakan SP_Cari_StockRM dengan Series 275 untuk mendapatkan stock RM
-            // DeptId 14 (fixed) untuk menampilkan semua stock yang tersedia
-            // CATATAN: SP_Cari_StockRM tidak menggunakan parameter search untuk filtering
-            // Filtering akan dilakukan di client-side (JavaScript)
             $deptId = 14;
             $series = 275;
             
-            // Panggil SP dengan search kosong karena SP tidak menggunakan parameter ini
             $stockItems = DB::select("EXEC SP_Cari_StockRM ?, ?, ?, ?", [
-                '',  // Kosongkan search, filtering akan di client-side
+                '',
                 $deptId,
                 $location,
                 $series
             ]);
             
-            // Client-side filtering akan dilakukan di JavaScript
-            // Jika search tidak kosong, lakukan filtering di backend sebagai backup
+            // Apply search filter if provided
             if (!empty($search)) {
                 $searchLower = strtolower($search);
                 $stockItems = array_filter($stockItems, function($item) use ($searchLower) {
@@ -351,28 +322,15 @@ class IssuedController extends Controller
                            stripos($item->ItemGroup ?? '', $searchLower) !== false ||
                            stripos($item->ItemType ?? '', $searchLower) !== false;
                 });
-                // Re-index array after filtering
                 $stockItems = array_values($stockItems);
             }
-            
-            \Log::info('Stock RM Search Result', [
-                'search' => $search,
-                'result_count' => count($stockItems),
-                'first_item' => count($stockItems) > 0 ? $stockItems[0] : null
-            ]);
             
             return response()->json([
                 'success' => true, 
                 'data' => $stockItems,
-                'count' => count($stockItems),
-                'search_keyword' => $search  // Tambahkan untuk debugging di frontend
+                'count' => count($stockItems)
             ]);
         } catch (\Exception $e) {
-            \Log::error('Error getting Stock RM', [
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
-            ]);
-            
             return response()->json([
                 'success' => false, 
                 'message' => 'Error loading stock data: ' . $e->getMessage()
@@ -380,12 +338,7 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Pencarian item stock
-     * 
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
-     */
+    // Search stock items
     public function searchStock(Request $request)
     {
         // Check VIEW permission
@@ -410,24 +363,10 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * ✅ Generate nomor dokumen baru menggunakan SP_ZDocNumbering
-     * 
-     * Mapping Document Type ke SeriesNum sesuai konfigurasi database:
-     * - MEI (235): Penyerahan Barang Ke Gudang Lain
-     * - SKI-SKC (242): Pengiriman Antar Plant (SKI ke SKC)
-     * - MEI-PROSES (243): Pengeluaran Barang Untuk Proses
-     * - MEI-ADJ (244): Adjustment RM Stock OUT (MEI)
-     * - NON-PO (247): Pengeluaran Barang Non Pembelian
-     * - WIP-FG (273): Penyerahan Hasil Produksi (WIP/FG)
-     * - RTR (275): Pengeluaran Barang (Retur/Dll)
-     * 
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
-     */
+    // Generate document number
     public function generateDocNo(Request $request)
     {
-        // Check ADD permission (untuk create new document)
+        // Check ADD permission (for creating new document)
         if (!can_perform_action(self::MODULE_ID, 'ADD')) {
             return response()->json([
                 'success' => false,
@@ -436,16 +375,16 @@ class IssuedController extends Controller
         }
         
         try {
-            // ✅ Map document type code to series number
+            // Map document type code to series number
             // Code ini dikirim dari JavaScript (documentTypes array)
             $docType = $request->input('type', 'MEI');
             $date = $request->input('date', date('Y-m-d'));
             
-            // ✅ CORRECT Mapping berdasarkan SP_ZDocNumbering configuration
+            // Correct mapping based on SP_ZDocNumbering configuration
             $seriesMap = [
                 'MEI' => 235,           // Penyerahan Barang Ke Gudang Lain (MEI)
                 'SKI-SKC' => 242,       // Pengiriman Antar Plant (SKI-SKC)
-                'MEI-PROSES' => 243,    // Pengeluaran Barang Untuk Proses (MEI)
+                'MEI-PROSES' => 243,    // Material Issue for Process (MEI)
                 'MEI-ADJ' => 244,       // Adjustment RM Stock OUT (MEI)
                 'NON-PO' => 247,        // Pengeluaran Barang Non Pembelian
                 'WIP-FG' => 273,        // Penyerahan Hasil Produksi (WIP/FG)
@@ -461,15 +400,8 @@ class IssuedController extends Controller
                 'userId' => session('user')['UserId'] ?? null
             ]);
             
-            // ⚠️ CRITICAL: Validate user punya akses ke document series ini
-            // Triple validation: Recorded=1, Active=1, ValidUntil >= TODAY
+            // Validate user access to document series
             if (!can_use_document_series(self::MODULE_ID, $series)) {
-                \Log::warning('❌ User tidak punya akses ke document series', [
-                    'userId' => session('user')['UserId'] ?? null,
-                    'moduleId' => self::MODULE_ID,
-                    'series' => $series,
-                    'docType' => $docType
-                ]);
                 
                 return response()->json([
                     'success' => false,
@@ -480,26 +412,14 @@ class IssuedController extends Controller
                 ], 403);
             }
             
-            // ✅ CALL SP_ZDocNumbering untuk generate nomor dokumen
-            // SP akan memanggil fungsi FDocString untuk format DocNo
-            // Format hasil: PREFIX.MIDFIX.YY-NNNN (contoh: MI.I.26-0001)
+            // Generate document number using stored procedure
             $docInfo = DB::selectOne("EXEC dbo.SP_ZDocNumbering ?, ?", [
                 $date,
                 $series
             ]);
             
-            \Log::info('✅ SP_ZDocNumbering result', [
-                'docInfo' => $docInfo,
-                'series' => $series,
-                'docType' => $docType
-            ]);
-            
             if (!$docInfo || !isset($docInfo->DocNo)) {
-                \Log::error('❌ SP_ZDocNumbering failed - No DocNo returned', [
-                    'series' => $series,
-                    'docType' => $docType,
-                    'date' => $date
-                ]);
+
                 
                 return response()->json([
                     'success' => false, 
@@ -511,12 +431,7 @@ class IssuedController extends Controller
             
             // Validate DocNo format
             if (strlen($docNo) < 5 || stripos($docNo, 'error') !== false) {
-                \Log::error('❌ Invalid DocNo format returned from SP', [
-                    'docNo' => $docNo,
-                    'series' => $series,
-                    'docType' => $docType,
-                    'date' => $date
-                ]);
+
                 
                 return response()->json([
                     'success' => false,
@@ -524,15 +439,7 @@ class IssuedController extends Controller
                 ], 500);
             }
             
-            \Log::info('✅ DocNo generated successfully', [
-                'docNo' => $docNo,
-                'docNum' => $docInfo->DocNum ?? null,
-                'series' => $series,
-                'docType' => $docType,
-                'date' => $date
-            ]);
-            
-            // ✅ Return DocNo yang sudah diformat oleh FDocString di database
+            // Return formatted document number
             return response()->json([
                 'success' => true,
                 'docNo' => $docNo,
@@ -544,13 +451,6 @@ class IssuedController extends Controller
             ]);
             
         } catch (\Exception $e) {
-            \Log::error('❌ Error in generateDocNo', [
-                'message' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-                'docType' => $request->input('type'),
-                'date' => $request->input('date')
-            ]);
-            
             return response()->json([
                 'success' => false, 
                 'message' => 'Error generating document number: ' . $e->getMessage()
@@ -558,16 +458,9 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * ✅ Mengambil detail items untuk Add/Edit form menggunakan SP_AddEdit_INV_RMOUT
-     * SP ini mengembalikan data lengkap termasuk OutStd (outstanding stock), JO_No, dll
-     * 
-     * @param string $trxUid
-     * @return \Illuminate\Http\JsonResponse
-     */
+    // Get detailed items for document editing
     public function getDetailItems($trxUid)
     {
-        // Check VIEW permission
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
@@ -580,43 +473,21 @@ class IssuedController extends Controller
         $deptId = $user['DeptId'] ?? 0;
         
         try {
-            // ✅ CALL SP_Gridutama_RMOUT dengan @nGrid=0 untuk load detail items
-            // Parameters: @nGrid=0 (detail), @nModuleId, @cLocation, @nDateFrom, @nDateTo, @nPeriode, @nDeptId
-            // Returns: Detail items dengan TRX_UID, TRX_Date, ItemCode, ItemName, Brand, QtyOut, UnitContent, LineRemark, LastDocStatus, Period, DeptIdFrom
+            // Get detail items using stored procedure
             $items = DB::select('EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?', [
-                0,              // @nGrid = 0 untuk detail items
-                0,              // @nModuleId (not used in WHERE for details)
-                $location,      // @cLocation
-                date('Y-01-01'),// @nDateFrom (menggunakan range tahun ini)
-                date('Y-12-31'),// @nDateTo
-                0,              // @nPeriode
-                $deptId         // @nDeptId
+                0,
+                0,
+                $location,
+                date('Y-01-01'),
+                date('Y-12-31'),
+                0,
+                $deptId
             ]);
             
-            // Filter hanya items yang sesuai dengan TRX_UID yang diminta
+            // Filter items by TRX_UID
             $filteredItems = array_filter($items, function($item) use ($trxUid) {
                 return $item->TRX_UID === $trxUid;
             });
-            
-            // Debug: Log unit fields from first item
-            if (count($filteredItems) > 0) {
-                $firstItem = reset($filteredItems);
-                Log::info('🔍 Detail item fields check', [
-                    'trxUid' => $trxUid,
-                    'firstItemCode' => $firstItem->ItemCode ?? 'N/A',
-                    'UnitContent' => $firstItem->UnitContent ?? 'NOT FOUND',
-                    'UnitPack' => $firstItem->UnitPack ?? 'NOT FOUND',
-                    'allFields' => array_keys(get_object_vars($firstItem))
-                ]);
-            }
-            
-            Log::info('SP_Gridutama_RMOUT called for detail items', [
-                'trxUid' => $trxUid,
-                'location' => $location,
-                'deptId' => $deptId,
-                'totalItems' => count($items),
-                'filteredItems' => count($filteredItems)
-            ]);
             
             return response()->json([
                 'success' => true, 
@@ -624,11 +495,6 @@ class IssuedController extends Controller
             ]);
             
         } catch (\Exception $e) {
-            Log::error('Error in getDetailItems (SP_Gridutama_RMOUT)', [
-                'trxUid' => $trxUid,
-                'error' => $e->getMessage()
-            ]);
-            
             return response()->json([
                 'success' => false, 
                 'message' => 'Failed to load detail items: ' . $e->getMessage()
@@ -636,12 +502,7 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Export data Material Issued ke Excel
-     * 
-     * @param Request $request
-     * @return \Symfony\Component\HttpFoundation\StreamedResponse
-     */
+    // Export to Excel
     public function export(Request $request)
     {
         // Check permission PRINT (Print = Export in desktop app)
@@ -724,7 +585,7 @@ class IssuedController extends Controller
 
     /**
      * Export detail items dari dokumen tertentu ke Excel
-     * Khusus untuk export dari halaman detail view
+     * Specifically for export from detail view page
      */
     /**
      * Export detail items dari dokumen tertentu ke Excel
@@ -851,18 +712,7 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Store new Material Issued document
-     * 
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
-     */
-    /**
-     * Simpan dokumen Material Issued baru
-     * 
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
-     */
+    // Store new Material Issued document
     public function store(Request $request)
     {
         // Check ADD permission
@@ -896,7 +746,7 @@ class IssuedController extends Controller
             $seriesNum = $request->input('series_num');
             $docNo = $request->input('doc_no');
 
-            // ⚠️ CRITICAL: Validate user punya akses ke document series
+            // Validate user access to document series
             if (!can_use_document_series(self::MODULE_ID, $seriesNum)) {
                 return response()->json([
                     'success' => false,
@@ -916,10 +766,7 @@ class IssuedController extends Controller
             
             $docNum = $docInfo->DocNum ?? 1;
 
-            // ✅ CALL SP_Save_INV_RMOUT untuk save header
-            // SP Parameters: @cTRX_UID, @dTRX_Date, @nModuleId, @nSeriesNum, @nDocNum, @cDocNo, @cBP_Code, 
-            //                @cReffNo, @cVehicleNo, @cDriverName, @cLocation, @nDeptIdFrom, @nDeptIdTo, 
-            //                @cRemarks, @nCreatedBy, @dCreatedDate, @bEditable, @nLastDocStatus
+            // Save document header using stored procedure
             $pdo = DB::connection()->getPdo();
             
             try {
@@ -949,9 +796,7 @@ class IssuedController extends Controller
                 throw new \Exception("SP_Save_INV_RMOUT failed: " . $e->getMessage());
             }
 
-            // ✅ CALL SP_Save_INV_RMOUT_Detail untuk setiap item
-            // SP Parameters: @TRX_UID, @LineUID, @LineUIDJO, @ItemCode, @QtyPack, @UnitPack, @QtyPerPack,
-            //                @QtyOut, @UomOut (SMALLINT!), @Cur (SMALLINT!), @Price, @LineRemark
+            // Save document items
             foreach ($request->input('items') as $index => $item) {
                 try {
                     $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
@@ -977,8 +822,7 @@ class IssuedController extends Controller
                 }
             }
 
-            // ✅ CRITICAL: Register document number using SP_ZDOC_SaveRegisterNumber
-            // Parameters: @nYear, @nSeriesNum, @nDocNum, @nUserId
+            // Register document number
             try {
                 $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?");
                 $stmt->execute([
@@ -1102,10 +946,10 @@ class IssuedController extends Controller
                 ], 403);
             }
 
-            // ✅ DELETE existing detail items first (SP akan insert ulang)
+            // Delete existing detail items first
             DB::delete("DELETE FROM INV_MR_IssuedDetail WHERE TRX_UID = ?", [$trxUid]);
 
-            // ✅ CALL SP_Save_INV_RMOUT untuk update header
+            // Call SP_Save_INV_RMOUT to update header
             $pdo = DB::connection()->getPdo();
             $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMOUT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
             $stmt->execute([
@@ -1130,7 +974,7 @@ class IssuedController extends Controller
             ]);
             $stmt->closeCursor();
 
-            // ✅ CALL SP_Save_INV_RMOUT_Detail untuk setiap item (insert fresh)
+            // Call SP_Save_INV_RMOUT_Detail for each item (insert fresh)
             foreach ($request->input('items') as $item) {
                 $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
 

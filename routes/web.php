@@ -14,7 +14,7 @@ Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::middleware(['user.session'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Halaman Material Issued - Module 84 - PROTECTED
+    // Material Issued - Module 84 - PROTECTED
     Route::prefix('material/issued')
         ->middleware(['module.access:84'])
         ->name('material.issued.')
@@ -34,13 +34,13 @@ Route::middleware(['user.session'])->group(function () {
             Route::get('/units', [IssuedController::class, 'getUnits'])->name('units');
             Route::get('/{docNo}', [IssuedController::class, 'show'])->name('show');
             
-            // ✅ CRUD Routes (NEW)
+            // CRUD Routes
             Route::post('/store', [IssuedController::class, 'store'])->name('store');
             Route::put('/update/{trxUid}', [IssuedController::class, 'update'])->name('update');
             Route::delete('/destroy/{trxUid}', [IssuedController::class, 'destroy'])->name('destroy');
         });
     
-    // Halaman Material Received - Module 83 - PROTECTED
+    // Material Received - Module 83 - PROTECTED
     Route::prefix('material/received')
         ->middleware(['module.access:83'])
         ->name('material.received.')
@@ -61,13 +61,13 @@ Route::middleware(['user.session'])->group(function () {
             Route::post('/save-period', [ReceivedController::class, 'savePeriod'])->name('save-period');
             Route::get('/transaction-log/{trxUid}', [ReceivedController::class, 'getTransactionLog'])->name('transaction-log');
             
-            // ✅ CRUD Routes (NEW)
+            // CRUD Routes
             Route::post('/store', [ReceivedController::class, 'store'])->name('store');
             Route::put('/update/{trxUid}', [ReceivedController::class, 'update'])->name('update');
             Route::delete('/destroy/{trxUid}', [ReceivedController::class, 'destroy'])->name('destroy');
         });
     
-    // Halaman Material Stock - Module 85 - PROTECTED
+    // Material Stock - Module 85 - PROTECTED
     Route::prefix('material/stock')
         ->middleware(['module.access:85'])
         ->name('material.stock.')

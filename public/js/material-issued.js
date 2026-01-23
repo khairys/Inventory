@@ -1,6 +1,4 @@
-/**
- * Material Issued JavaScript Handler
- */
+// Material Issued Management
 
 let alertCallback = null;
 
@@ -9,11 +7,7 @@ let selectedRowDocNo = null;
 let currentDocStatus = 1; // Default status: 1 = Draft/Open Data
 let currentTRX_UID = null; // TRX_UID untuk edit mode
 
-/**
- * Helper function to set field disabled state with consistent styling
- * @param {string} fieldId - The ID of the field element
- * @param {boolean} disabled - Whether to disable the field
- */
+// Set field disabled state with consistent styling
 function setFieldDisabled(fieldId, disabled) {
     const field = document.getElementById(fieldId);
     if (!field) return;
@@ -149,16 +143,14 @@ function closeDropdownOnClickOutside(event) {
     }
 }
 
-// Pilih tipe dokumen dan buka form
+// Select document type and open form
 async function selectDocumentType(docTypeId) {
-    // Close dropdown
     const dropdownMobile = document.getElementById('docTypeDropdown');
     const dropdownDesktop = document.getElementById('docTypeDropdownDesktop');
     dropdownMobile?.classList.add('hidden');
     dropdownDesktop?.classList.add('hidden');
     document.removeEventListener('click', closeDropdownOnClickOutside);
     
-    // Find selected document type
     const selectedDocType = documentTypes.find(dt => dt.id === docTypeId);
     
     if (!selectedDocType) {
@@ -166,30 +158,27 @@ async function selectDocumentType(docTypeId) {
         return;
     }
     
-    console.log('Selected document type:', selectedDocType);
-    
-    // Open detail form with selected document type
     await openDetailWithDocType(selectedDocType);
 }
 
-// Fungsi untuk select row di grid (single click)
+// Select row in grid
 function selectRow(trxUid, docNo, status) {
-    // Hapus selection dari semua row
+    // Remove selection from all rows
     document.querySelectorAll('.row-selectable').forEach(row => {
         row.classList.remove('bg-blue-100', 'selected-row');
     });
     
-    // Tambahkan selection ke row yang diklik
+    // Add selection to clicked row
     const selectedRow = document.getElementById('row-' + trxUid);
     if (selectedRow) {
         selectedRow.classList.add('bg-blue-100', 'selected-row');
     }
     
-    // Simpan data row yang dipilih
+    // Save selected row data
     selectedRowTrxUid = trxUid;
     selectedRowDocNo = docNo;
     
-    // Tombol Edit: disable jika status Dept Verified
+    // Disable Edit button if status is Verified
     const btnEdit = document.getElementById('btn-edit');
     if (btnEdit) {
         const isVerified = status && (status.includes('Verified') || status.includes('verified'));
@@ -338,16 +327,10 @@ async function generateDocNoForType(docType) {
         }
         
         // Log success info to console
-        console.log('✅ DocNo generated successfully:', {
-            docNo: result.docNo,
-            series: result.series,
-            type: result.type,
-            docType: docType.name,
-            date: result.date
-        });
+
         
     } catch (error) {
-        console.error('❌ Error generating DocNo:', error);
+        console.error('Error generating DocNo:', error);
         
         // Clear the field on error
         const docNoInput = document.getElementById('docNoInput');
@@ -569,13 +552,13 @@ function doSearch() {
             if (!confirmed) return;
             
             try {
-                // ✅ FIX: Gunakan currentDocType.series bukan currentDocSeries
+                // Use current document type series
                 const seriesNum = currentDocType?.series || 0;
                 
-                console.log('💾 handleSave - currentDocType:', currentDocType);
-                console.log('💾 handleSave - seriesNum:', seriesNum);
-                console.log('💾 handleSave - currentDocNo:', currentDocNo);
-                console.log('💾 handleSave - currentTRX_UID:', currentTRX_UID);
+
+
+
+
                 
                 // Collect form data
                 const formData = {
@@ -593,7 +576,7 @@ function doSearch() {
                     items: []
                 };
 
-                // ✅ Validate required fields
+                // Validate required fields
                 if (!currentDocType || seriesNum === 0) {
                     await customAlert('Please select a document type first', 'Validation Error');
                     return;
@@ -615,10 +598,10 @@ function doSearch() {
                     return;
                 }
 
-                // ✅ Collect items from table - sesuaikan dengan struktur HTML yang sebenarnya
+                // Collect items from table
                 const tbody = document.getElementById('itemTableBody');
                 
-                console.log('📦 Collecting items from table...');
+
                 console.log('📦 itemTableBody found:', !!tbody);
                 
                 if (tbody) {
@@ -678,7 +661,7 @@ function doSearch() {
                                 uom_pack: '',
                                 qty_per_pack: 1,
                                 qty_total: qtyTotal,  // For SP: @QtyOut
-                                uom_out_id: uomOutId,  // ✅ FIXED: Get from row dataset instead of hardcoding
+                                uom_out_id: uomOutId,  // Get from row dataset
                                 currency_id: 1,  // For SP: @Cur (SMALLINT - default 1=IDR)
                                 price: 0,
                                 line_remark: lineRemark
@@ -797,14 +780,14 @@ function doSearch() {
                 // Mode VIEW - load existing data
                 currentMode = 'view';
                 currentDocNo = docNo;
-                // ✅ Don't reset currentDocType here - akan di-set di loadDocumentData
+                // Don't reset currentDocType here
                 setViewMode();
                 updateExcelButton(docNo); // Update Excel button with docNo
                 
                 // Load data from server
                 await loadDocumentData(docNo);
                 
-                // ✅ Wait a bit to ensure currentDocType is set from loaded SeriesNum
+                // Wait for currentDocType to be set from loaded SeriesNum
                 await new Promise(resolve => setTimeout(resolve, 100));
                 
                 // Save initial form state
@@ -824,21 +807,21 @@ function doSearch() {
                     const doc = result.document;
                     const items = result.items || [];
                     
-                    // ✅ Set currentTRX_UID untuk update
+                    // Set current transaction UID for update
                     currentTRX_UID = doc.TRX_UID || null;
                     
-                    // ✅ Set currentDocStatus dari data yang diload
+                    // Set current document status
                     currentDocStatus = doc.LastDocStatus || 1; // Default 1 jika tidak ada
                     
-                    // ✅ CRITICAL: Set currentDocType berdasarkan SeriesNum dari dokumen
+                    // Set document type based on series number
                     // Cari document type yang cocok dengan SeriesNum dari data
                     const seriesNumRaw = doc.SeriesNum || doc.DocSeries || 0;
-                    const seriesNum = parseInt(seriesNumRaw); // ✅ Convert to number!
+                    const seriesNum = parseInt(seriesNumRaw); // Convert to number
                     
                     console.log('🔍 loadDocumentData - Looking for document type with SeriesNum:', seriesNum, '(type:', typeof seriesNum, ')');
                     console.log('🔍 Available documentTypes:', documentTypes);
                     
-                    // ✅ Use loose equality OR ensure both sides are numbers
+                    // Use loose equality check
                     currentDocType = documentTypes.find(dt => dt.series == seriesNum) || null;
                     
                     if (currentDocType) {
@@ -865,7 +848,7 @@ function doSearch() {
                     document.getElementById('docNoInput').value = doc.DocNo || '';
                     document.getElementById('docDateInput').value = doc.TRX_Date ? doc.TRX_Date.split('T')[0] : '';
                     
-                    // ✅ Set Dept Asal - gunakan DeptIdFrom (ID) bukan DeptFrom (nama)
+                    // Set source department
                     const fromDeptSelect = document.getElementById('fromDeptSelect');
                     const fromDeptId = doc.DeptIdFrom || doc.DeptFromId || '';
                     const fromDeptName = doc.DeptFrom || '';
@@ -905,7 +888,7 @@ function doSearch() {
                         console.log('➕ Added new From Dept option:', displayText, fromDeptId);
                     }
                     
-                    // ✅ Set Dept Tujuan - gunakan DeptIdTo (ID) bukan DeptTo (nama)
+                    // Set destination department
                     const toDeptSelect = document.getElementById('toDeptSelect');
                     const toDeptId = doc.DeptIdTo || doc.DeptToId || '';
                     const toDeptName = doc.DeptTo || '';
@@ -989,7 +972,7 @@ function doSearch() {
                             const newRow = tbody.insertRow();
                             newRow.className = 'hover:bg-gray-50 transition-colors';
                             
-                            // ✅ Store UomOut ID in dataset
+                            // Store UOM ID in dataset
                             newRow.dataset.uomOutId = item.UomOut || 1;
                             
                             newRow.innerHTML = `
@@ -1886,7 +1869,7 @@ function addItemToDetailTable(item) {
     const lineUid = item.LINE_UID || item.LineUID || generateUID();
     tr.dataset.lineUid = lineUid;
     
-    // ✅ Store UomContent (ID) from Stock RM as UomOut ID
+    // Store UOM content ID as UOM Out ID
     // Stock RM returns: UomContent=ID, UnitContent=Name
     tr.dataset.uomOutId = item.UomContent || item.UomOutId || item.UomOut || item.UnitId || 1;
     

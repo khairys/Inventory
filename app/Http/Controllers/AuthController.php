@@ -6,10 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 
-/**
- * Controller untuk autentikasi user
- * Menggunakan SP_ZLoginAuthUserWeb dan SP_ZUserAuth
- */
+// User authentication controller
 class AuthController extends Controller
 {
     public function showLogin()
@@ -20,9 +17,7 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
-    /**
-     * Proses login menggunakan SP_ZLoginAuthUserWeb
-     */
+    // Process user login
     public function login(Request $request)
     {
         $request->validate([
@@ -82,9 +77,7 @@ class AuthController extends Controller
         }
     }
 
-    /**
-     * Proses logout
-     */
+    // Process user logout
     public function logout(Request $request)
     {
         Session::forget('user');
@@ -95,9 +88,7 @@ class AuthController extends Controller
         return redirect()->route('login')->with('success', 'Anda telah berhasil logout.');
     }
 
-    /**
-     * Load user modules menggunakan SP_ZUserAuth
-     */
+    // Load user authorized modules
     private function loadUserModules($userId)
     {
         try {

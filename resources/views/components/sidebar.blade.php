@@ -1,4 +1,4 @@
-{{-- Komponen Sidebar/Navbar Responsif --}}
+{{-- Responsive Sidebar/Navbar Component --}}
 
 <nav id="desktopSidebar" class="hidden lg:flex w-64 flex-shrink-0 flex-col px-6 py-7 rounded-2xl shadow-xl h-full">
     <div class="mb-9 pb-5">

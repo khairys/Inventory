@@ -1,14 +1,9 @@
 <?php
 
-/**
- * Authorization Helpers
- * Menggunakan SP_ZUserAuth dan SP_ZOpenDocSeries
- */
+// Authorization helper functions
 
 if (!function_exists('can_access_module')) {
-    /**
-     * Check apakah user punya akses ke module
-     */
+    // Check if user has access to module
     function can_access_module($moduleId)
     {
         if (!config('app.auth_enabled', true)) {
@@ -30,46 +25,17 @@ if (!function_exists('can_access_module')) {
         $userModules = session('user_modules', []);
         
         if (empty($userModules)) {
-            \Log::warning("can_access_module: user_modules empty for userId={$userId} - DENYING access");
             return false;
         }
 
-        if (isset($userModules[$moduleId])) {
-            return true;
-        }
-
-        \Log::info("can_access_module: Module {$moduleId} not in user_modules for userId={$userId} - DENYING access");
-        return false;
+        return isset($userModules[$moduleId]);
     }
 }
 
 if (!function_exists('can_perform_action')) {
-    /**
-     * Check apakah user punya akses untuk melakukan action tertentu di module
-     * 
-     * SIMPLIFIED (Jan 19, 2026):
-     * ==========================
-     * MATCH DENGAN DESKTOP APP BEHAVIOR:
-     * - SuperUser (UserId=1): FULL ACCESS to all modules & actions
-     * - Regular User: Module access = ALL actions allowed
-     * 
-     * Tidak perlu check action-level di V_ZPRIV_MainActionUser.
-     * Desktop app juga tidak check action-level, hanya module access.
-     * 
-     * Common actions: Open, Print, ADD, EDIT, DELETE, APPROVE, Cancel, Export, etc
-     * 
-     * Logic:
-     * 1. IF UserId == 1 (SuperUser) → ALWAYS return true
-     * 2. ELSE check module access → IF can_access_module() → return true
-     * 3. ELSE → return false
-     * 
-     * @param int $moduleId
-     * @param string $actionInitial (contoh: 'Open', 'ADD', 'EDIT', 'DELETE', 'Print')
-     * @return bool
-     */
+    // Check if user can perform specific action in module
     function can_perform_action($moduleId, $actionInitial)
     {
-        // Check if auth is disabled
         if (!config('app.auth_enabled', true)) {
             return true;
         }
@@ -81,20 +47,13 @@ if (!function_exists('can_perform_action')) {
             return false;
         }
 
+        // SuperUser has full access
         if ($userId == 1) {
-            \Log::info("can_perform_action: SuperUser (UserId=1) granted FULL ACCESS to moduleId={$moduleId}, action={$actionInitial}");
             return true;
         }
 
-        $hasModuleAccess = can_access_module($moduleId);
-        
-        if ($hasModuleAccess) {
-            \Log::info("can_perform_action: Module access granted → ALL ACTIONS allowed for userId={$userId}, moduleId={$moduleId}, action={$actionInitial}");
-        } else {
-            \Log::info("can_perform_action: Module access denied for userId={$userId}, moduleId={$moduleId}");
-        }
-
-        return $hasModuleAccess;
+        // Module access grants all actions
+        return can_access_module($moduleId);
     }
 }
 

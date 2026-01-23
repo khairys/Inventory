@@ -6,14 +6,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Log;
 
-/**
- * Controller untuk Dashboard
- */
+// Dashboard controller
 class DashboardController extends Controller
 {
-    /**
-     * Tampilkan halaman dashboard
-     */
+    // Display dashboard page
     public function index()
     {
         $user = Session::get('user');

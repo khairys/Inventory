@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
     <link rel="stylesheet" href="{{ asset('css/material-issued.css') }}?v={{ time() }}">
     
-    <!-- Konfigurasi Routes untuk JavaScript -->
+    <!-- JavaScript configuration -->
     <script>
         window.APP_ROUTES = {
             materialIssuedIndex: '{{ route("material.issued.index") }}',
@@ -35,7 +35,7 @@
             materialIssuedGenerateDocNo: '/material/issued/generate-docno'
         };
         
-        // Data User Session
+        // User session data
         window.APP_USER = {
             deptId: '{{ $user["DeptId"] ?? "" }}',
             deptName: '{{ $user["Department"] ?? "" }}',
@@ -73,7 +73,7 @@
 
             <div class="flex flex-col gap-2 flex-1" style="min-height: 0;">
 
-            <!-- Bagian Filter & Pencarian -->
+            <!-- Filter & Search -->
             <section id="filter-search-section" class="bg-white rounded-xl border border-gray-200 shadow-md flex-shrink-0" style="overflow: visible;">
                 <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between">
                     <h4 class="text-sm font-semibold text-gray-800">Filter & Search</h4>

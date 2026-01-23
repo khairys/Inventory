@@ -15,7 +15,7 @@ class StockController extends Controller
 {
     const MODULE_ID = 85;
     
-    // Index page
+    // Display stock overview page
     public function index(Request $request)
     {
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
@@ -41,20 +41,13 @@ class StockController extends Controller
         ]);
     }
 
+    // Get stock data for display
     public function getData(Request $request)
     {
-        if (!can_perform_action(self::MODULE_ID, 'Open')) {
-            return response()->json([
-                'success' => false,
-                'message' => 'You do not have permission to view stock data'
-            ], 403);
-        }
-        
-        try {
-            $dateFrom = $request->get('date_from', date('Y-m-01'));
-            $dateTo = $request->get('date_to', date('Y-m-d'));
-            $department = $request->get('department', 'ALL');
-            $nDeptId = ($department === 'ALL') ? 0 : intval($department);
+        $dateFrom = $request->get('date_from', date('Y-m-01'));
+        $dateTo = $request->get('date_to', date('Y-m-d'));
+        $department = $request->get('department', 'ALL');
+        $nDeptId = ($department === 'ALL') ? 0 : intval($department);
             
             $stocks = DB::select("EXEC SP_Gridutama_INV_MR_sSUMxx ?, ?, ?, ?, ?, ?, ?", [
                 1,
@@ -135,6 +128,7 @@ class StockController extends Controller
                 'message' => $e->getMessage()
             ], 500);
         }
+    }
     }
 
     public function export(Request $request)
@@ -352,7 +346,7 @@ class StockController extends Controller
                 ], 400);
             }
             
-            // Menggunakan stored procedure untuk price history
+            // Using stored procedure for price history
             $priceHistory = DB::select(
                 "EXEC SP_Gridutama_INV_MR_PRICE ?, ?, ?, ?",
                 [$itemCode, $dateFrom, $dateTo, $deptId]

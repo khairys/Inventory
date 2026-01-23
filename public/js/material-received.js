@@ -1,7 +1,7 @@
 ﻿
         // Document types akan diload dari server
         let receivedDocumentTypes = [];
-        // ✅ Use selectedDocType consistently throughout the code (removed currentDocType to avoid confusion)
+        // Use selectedDocType consistently throughout the code
         let currentDocSeries = null; // Current document series number
         let currentPeriodeCode = window.APP_DATA.periode; // Current periode code from server
         let currentDocStatus = null; // Current document status
@@ -66,7 +66,7 @@
                 
                 if (data.success) {
                     receivedDocumentTypes = data.series;
-                    console.log('Loaded document series:', receivedDocumentTypes);
+
                 } else {
                     console.error('Failed to load document series:', data.message);
                     // Fallback ke empty array jika gagal
@@ -187,7 +187,7 @@
                 return;
             }
             
-            console.log('Selected received document type:', selectedDocType);
+
             
             // Store selected doc type for later use
             window.selectedReceivedDocType = selectedDocType;
@@ -196,7 +196,7 @@
             openDetail(null, selectedDocType);
         }
 
-        // ✅ NEW: Open item edit modal (double click handler)
+        // Open item edit modal (double click handler)
         function openItemEditModal(index) {
             const item = currentItems[index];
             if (!item) {
@@ -440,7 +440,7 @@
             const overlay = showLoadingOverlay('Saving changes...');
             
             try {
-                console.log('Saving detail changes:', changes);
+
                 
                 const response = await fetch(window.APP_ROUTES.materialReceivedUpdateDetails, {
                     method: 'POST',
@@ -460,7 +460,7 @@
                 }
                 
                 const data = await response.json();
-                console.log('Save response:', data);
+
                 
                 overlay.remove();
                 
@@ -635,13 +635,13 @@
                         currentDocument = data.document;
                         currentItems = data.items || [];
                         
-                        // ✅ Set global variables from loaded document
+                        // Set global variables from loaded document
                         currentTRX_UID = currentDocument.TRX_UID || null;
                         currentDocSeries = currentDocument.SeriesNum || 0;
                         currentPeriodeCode = currentDocument.Periode || window.APP_DATA.periode || 0;
                         currentDocStatus = currentDocument.LastDocStatus || 1;
                         
-                        // ✅ IMPORTANT: Set selectedDocType from document data to avoid "Please select document type" error
+                        // Set selectedDocType from document data
                         // This ensures edit mode has proper document type context
                         if (!selectedDocType && currentDocument.SeriesNum) {
                             // Build minimal docType object from existing document
@@ -668,7 +668,7 @@
                 currentDocument = null;
                 currentItems = [];
                 
-                // ✅ Check if document type is selected for new document
+                // Check if document type is selected for new document
                 if (!selectedDocType) {
                     await customAlert('Please select a document type first', 'Warning');
                     handleBack();
@@ -1086,12 +1086,12 @@
                             uom_pack: '',                         // Not used in current form
                             qty_per_pack: 1,                      // Default to 1
                             qty_total: qtyReceive,                // Use Qty Receive as Qty Total
-                            uom_content_id: 1,                    // ✅ FIX: Use ID instead of string (1 = PCS default)
-                            currency_id: 1,                       // ✅ FIX: Use ID instead of string (1 = IDR default)
+                            uom_content_id: 1,                    // Use ID instead of string (1 = PCS default)
+                            currency_id: 1,                       // Use ID instead of string (1 = IDR default)
                             price: parseFloat(currentItem.Price) || 0,
-                            doc_no_app: currentItem.DocPurchase || '',  // ✅ Get from currentItem instead of DOM
-                            item_receive: 0,                      // ✅ FIX: Use 0 instead of empty string
-                            use_start: 0,                         // ✅ FIX: Use 0 instead of empty string
+                            doc_no_app: currentItem.DocPurchase || '',  // Get from currentItem instead of DOM
+                            item_receive: 0,                      // Use 0 instead of empty string
+                            use_start: 0,                         // Use 0 instead of empty string
                             line_remark: lineRemark
                         });
                     }
@@ -1722,7 +1722,7 @@
                 });
             }
             
-            // ✅ Auto-generate RefNumber when department or date changes
+            // Auto-generate RefNumber when department or date changes
             const deptSelect = document.getElementById('toDeptSelect');
             const dateInput = document.getElementById('docDateInput');
             
@@ -1757,7 +1757,7 @@
                 return;
             }
             
-            // ✅ Check if document type is selected (use selectedDocType for consistency)
+            // Check if document type is selected
             if (!selectedDocType || !selectedDocType.series) {
                 await customAlert('Please select a document type first', 'Warning');
                 return;
@@ -2053,7 +2053,7 @@
             }
         }
         
-        // ✅ Auto-generate RefNumber dengan format database: NNNN/DEPT/MONTH/YEAR
+        // Auto-generate RefNumber with format: NNNN/DEPT/MONTH/YEAR
         async function generateRefNumber() {
             const deptId = document.getElementById('toDeptSelect')?.value;
             const trxDate = document.getElementById('docDateInput')?.value;

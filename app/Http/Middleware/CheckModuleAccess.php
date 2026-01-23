@@ -7,34 +7,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Session;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Middleware untuk check module access authorization
- * 
- * MIGRASI KE DB STORED PROCEDURES (Jan 19, 2026):
- * ===============================================
- * Menggunakan data dari SP_ZUserAuth yang loaded saat login
- * 
- * Logic:
- * - Check if module exists in user_modules session
- * - SP_ZUserAuth already filtered authorized modules
- * - Module exists = Access granted
- */
+// Check user access to specific modules
 class CheckModuleAccess
 {
-    /**
-     * Handle an incoming request.
-     *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
-     * @param  string|null  $moduleId  Module ID yang required untuk akses route ini
-     */
+    // Handle incoming request and check module access
     public function handle(Request $request, Closure $next, $moduleId = null): Response
     {
-        // Check jika user sudah login
+        // Check if user is logged in
         if (!Session::has('user')) {
-            return redirect()->route('login')->withErrors(['error' => 'Silakan login terlebih dahulu.']);
+            return redirect()->route('login')->withErrors(['error' => 'Please login first.']);
         }
 
-        // Jika tidak ada moduleId di-specify, allow access (route tidak butuh permission)
+        // Allow access if no module ID specified
         if ($moduleId === null || $moduleId === '') {
             return $next($request);
         }
@@ -42,35 +26,31 @@ class CheckModuleAccess
         $user = Session::get('user');
         $userId = $user['UserId'] ?? null;
 
-        // ✅ CRITICAL FIX: AUTH_ENABLED check FIRST (for global testing)
+        // Check if authentication is globally disabled
         $authEnabled = config('app.auth_enabled', true);
         if (!$authEnabled) {
             return $next($request);
         }
 
-        // ✅ SuperAdmin bypass
+        // Allow superadmin bypass if enabled
         $superadminBypass = config('app.superadmin_bypass', false);
         if ($userId == 1 && $superadminBypass) {
             return $next($request);
         }
 
-        // ✅ SIMPLIFIED: Check if module exists in user_modules
-        // SP_ZUserAuth already filtered authorized modules
+        // Check if user has access to module
         $userModules = Session::get('user_modules', []);
         
         if (empty($userModules)) {
-            \Log::warning("CheckModuleAccess: user_modules empty for userId={$userId} - DENYING access to module {$moduleId}");
             abort(403, 'You do not have permission to access this module.');
         }
 
-        // Check if module exists (SP_ZUserAuth already filtered)
+        // Check if module exists in user's authorized modules
         if (isset($userModules[$moduleId])) {
-            \Log::info("CheckModuleAccess: Access GRANTED for userId={$userId} to module {$moduleId}");
             return $next($request);
         }
 
-        // Module not found - DENY with 403
-        \Log::info("CheckModuleAccess: Module {$moduleId} not found for userId={$userId} - DENYING access");
+        // Access denied
         abort(403, 'You do not have permission to access this module.');
     }
 }
