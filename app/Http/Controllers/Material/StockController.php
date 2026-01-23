@@ -44,10 +44,11 @@ class StockController extends Controller
     // Get stock data for display
     public function getData(Request $request)
     {
-        $dateFrom = $request->get('date_from', date('Y-m-01'));
-        $dateTo = $request->get('date_to', date('Y-m-d'));
-        $department = $request->get('department', 'ALL');
-        $nDeptId = ($department === 'ALL') ? 0 : intval($department);
+        try {
+            $dateFrom = $request->get('date_from', date('Y-m-01'));
+            $dateTo = $request->get('date_to', date('Y-m-d'));
+            $department = $request->get('department', 'ALL');
+            $nDeptId = ($department === 'ALL') ? 0 : intval($department);
             
             $stocks = DB::select("EXEC SP_Gridutama_INV_MR_sSUMxx ?, ?, ?, ?, ?, ?, ?", [
                 1,
@@ -128,7 +129,6 @@ class StockController extends Controller
                 'message' => $e->getMessage()
             ], 500);
         }
-    }
     }
 
     public function export(Request $request)
