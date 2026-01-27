@@ -1571,5 +1571,180 @@ class ReceivedController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Print Document - Update LastDocStatus to 2 and Editable to 0
+     */
+    public function printDocument($trxUid)
+    {
+        try {
+            $user = Session::get('user');
+            $userId = $user['UserId'] ?? null;
+
+            if (!$userId) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not authenticated'
+                ], 401);
+            }
+
+            // Get document details first
+            $document = DB::selectOne("
+                SELECT TRX_UID, DocNo, LastDocStatus, Editable 
+                FROM dbo.INV_MR_Receive 
+                WHERE TRX_UID = ?
+            ", [$trxUid]);
+
+            if (!$document) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Document not found'
+                ], 404);
+            }
+
+            // Update LastDocStatus to 2 (Printed) and Editable to 0
+            DB::update("
+                UPDATE dbo.INV_MR_Receive 
+                SET LastDocStatus = 2, 
+                    Editable = 0
+                WHERE TRX_UID = ?
+            ", [$trxUid]);
+
+            // Log the action (try-catch untuk handle jika tabel tidak ada)
+            try {
+                DB::insert("
+                    INSERT INTO dbo.INV_TRX_LOG (TRX_UID, ActionWhat, ActionDate, ActionBy, ModuleId)
+                    VALUES (?, ?, GETDATE(), ?, ?)
+                ", [$trxUid, 'Print Document', $userId, self::MODULE_ID]);
+            } catch (\Exception $logError) {
+                Log::warning('Failed to log action', [
+                    'error' => $logError->getMessage(),
+                    'trx_uid' => $trxUid
+                ]);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Document printed successfully.',
+                'data' => [
+                    'trx_uid' => $trxUid,
+                    'doc_no' => $document->DocNo,
+                    'last_doc_status' => 2,
+                    'editable' => 0
+                ]
+            ]);
+
+        } catch (\Exception $e) {
+            Log::error('Error printing document', [
+                'error' => $e->getMessage(),
+                'trx_uid' => $trxUid,
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Error printing document: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Approve Department - Update LastDocStatus to 3 and update related Issued document
+     */
+    public function approveDept($trxUid)
+    {
+        try {
+            $user = Session::get('user');
+            $userId = $user['UserId'] ?? null;
+
+            if (!$userId) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not authenticated'
+                ], 401);
+            }
+
+            // Get document details first
+            $document = DB::selectOne("
+                SELECT TRX_UID, DocNo, RefNumber, LastDocStatus, Editable 
+                FROM dbo.INV_MR_Receive 
+                WHERE TRX_UID = ?
+            ", [$trxUid]);
+
+            if (!$document) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Document not found'
+                ], 404);
+            }
+
+            // Update LastDocStatus to 3 (Dept Verified) and Editable to 0
+            DB::update("
+                UPDATE dbo.INV_MR_Receive 
+                SET LastDocStatus = 3, 
+                    Editable = 0
+                WHERE TRX_UID = ?
+            ", [$trxUid]);
+
+            // Update related Issued document if RefNumber exists
+            if (!empty($document->RefNumber)) {
+                try {
+                    DB::update("
+                        UPDATE dbo.INV_MR_Issued 
+                        SET LastDocStatus = 3
+                        WHERE DocNo = ?
+                    ", [$document->RefNumber]);
+
+                    Log::info('Updated related Issued document', [
+                        'received_doc' => $document->DocNo,
+                        'issued_doc' => $document->RefNumber
+                    ]);
+                } catch (\Exception $updateError) {
+                    Log::warning('Failed to update related Issued document', [
+                        'error' => $updateError->getMessage(),
+                        'ref_number' => $document->RefNumber
+                    ]);
+                }
+            }
+
+            // Log the action (try-catch untuk handle jika tabel tidak ada)
+            try {
+                DB::insert("
+                    INSERT INTO dbo.INV_TRX_LOG (TRX_UID, ActionWhat, ActionDate, ActionBy, ModuleId)
+                    VALUES (?, ?, GETDATE(), ?, ?)
+                ", [$trxUid, 'Department Approval', $userId, self::MODULE_ID]);
+            } catch (\Exception $logError) {
+                Log::warning('Failed to log action', [
+                    'error' => $logError->getMessage(),
+                    'trx_uid' => $trxUid
+                ]);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Document approved by department successfully.',
+                'data' => [
+                    'trx_uid' => $trxUid,
+                    'doc_no' => $document->DocNo,
+                    'ref_number' => $document->RefNumber,
+                    'last_doc_status' => 3,
+                    'editable' => 0
+                ]
+            ]);
+
+        } catch (\Exception $e) {
+            Log::error('Error approving document', [
+                'error' => $e->getMessage(),
+                'trx_uid' => $trxUid,
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Error approving document: ' . $e->getMessage()
+            ], 500);
+        }
+    }
 }
+
 
