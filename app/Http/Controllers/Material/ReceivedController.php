@@ -383,25 +383,60 @@ class ReceivedController extends Controller
         }
         
         try {
-            // Get document header from INV_MR_Receive
-            $document = DB::selectOne(
-                "SELECT * FROM INV_MR_Receive WHERE DocNo = ?",
-                [$docNo]
-            );
+            Log::info('🔍 Material Received - Loading document', [
+                'docNo' => $docNo,
+                'docNo_length' => strlen($docNo),
+                'docNo_format' => preg_replace('/[^A-Za-z0-9]/', '', $docNo)
+            ]);
+            
+            // ✅ FIX: Query dari SP_Gridutama_RMIN untuk mendapatkan dokumen dengan SEMUA status
+            // Ini memastikan dokumen Printed/Verified/Closed tetap bisa dibuka untuk view
+            $user = Session::get('user');
+            $deptId = $user['DeptId'] ?? 0;
+            
+            // Query all documents dalam range 1 tahun
+            $allDocuments = collect(DB::select(
+                'EXEC SP_Gridutama_RMIN @nGrid=?, @nModuleId=?, @cLocation=?, @nPeriode=?, @nDeptId=?, @nDateFrom=?, @nDateTo=?',
+                [1, self::MODULE_ID, 'SKI', 0, $deptId, date('Y-01-01'), date('Y-12-31')]
+            ));
+            
+            Log::info('📊 Total documents from SP:', ['count' => $allDocuments->count()]);
+            
+            // Find document by DocNo
+            $document = $allDocuments->firstWhere('DocNo', $docNo);
             
             if (!$document) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Document not found'
-                ], 404);
+                // Try fallback: query directly from table
+                Log::warning('⚠️ Document not found in SP result, trying direct query');
+                $document = DB::selectOne(
+                    "SELECT * FROM INV_MR_Receive WHERE DocNo = ?",
+                    [$docNo]
+                );
+                
+                if (!$document) {
+                    Log::error('❌ Document not found in both SP and table', [
+                        'docNo' => $docNo,
+                        'availableDocNos' => $allDocuments->pluck('DocNo')->take(10)->toArray()
+                    ]);
+                    
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Document not found. Please check the document number or contact administrator.',
+                        'debug' => [
+                            'searchedDocNo' => $docNo,
+                            'totalDocuments' => $allDocuments->count()
+                        ]
+                    ], 404);
+                }
             }
             
             // Get detail items using SP_AddEdit_INV_RMIN
             $items = DB::select('EXEC SP_AddEdit_INV_RMIN ?', [$document->TRX_UID]);
             
-            Log::info('📄 Material Received - Document loaded', [
+            Log::info('✅ Material Received - Document loaded successfully', [
                 'docNo' => $docNo,
                 'trxUid' => $document->TRX_UID,
+                'status' => $document->DataStatus ?? $document->LastDocStatus ?? 'Unknown',
                 'itemCount' => count($items)
             ]);
             
@@ -411,14 +446,15 @@ class ReceivedController extends Controller
                 'items' => $items
             ]);
         } catch (\Exception $e) {
-            Log::error('Error loading document', [
+            Log::error('❌ Error loading document', [
                 'docNo' => $docNo,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
             ]);
             
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => 'Error loading document: ' . $e->getMessage()
             ], 500);
         }
     }
@@ -1077,10 +1113,9 @@ class ReceivedController extends Controller
             $userId = $user['UserId'] ?? null;
             $location = $user['Location'] ?? 'SKI';
 
-            // Validate required fields
+            // Validate required fields (doc_no not required, will be auto-generated)
             $request->validate([
                 'series_num' => 'required|integer',
-                'doc_no' => 'required|string',
                 'trx_date' => 'required|date',
                 'dept_id' => 'required|integer',
                 'items' => 'required|array|min:1',
@@ -1099,7 +1134,10 @@ class ReceivedController extends Controller
             ]);
 
             $seriesNum = $request->input('series_num');
-            $docNo = $request->input('doc_no');
+            
+            // ✅ CHANGED: Doc Ref akan kosong dahulu, nanti akan di-handle oleh fungsi tambahan
+            // Biarkan kosong atau null saat create
+            $docNo = $request->input('doc_no', ''); // Default empty string if not provided
 
             // Validate user punya akses ke document series
             if (!can_use_document_series(self::MODULE_ID, $seriesNum)) {

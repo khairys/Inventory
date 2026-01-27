@@ -53,19 +53,9 @@
                         <div class="text-7xl font-bold text-gray-300 mb-6">XX</div>
                         <h2 class="text-2xl font-bold text-gray-800 mb-3">Module Under Construction</h2>
                         <p class="text-gray-600 mb-4">
-                            This module is currently under development. 
-                            Our team is working on implementing this feature.
+                            Page masih dalam tahap pengembangan. Silakan kembali nanti atau hubungi administrator untuk informasi lebih lanjut.
                         </p>
-                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-                            <p class="text-sm text-blue-800">
-                                <strong>Good news!</strong> You already have access to this module. 
-                                It will be available soon.
-                            </p>
-                        </div>
-                        <a href="{{ route('dashboard') }}" 
-                           class="inline-block px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg font-medium hover:from-blue-600 hover:to-blue-700 transition-all duration-200 shadow-md hover:shadow-lg">
-                            ← Back to Dashboard
-                        </a>
+
                     </div>
                 </div>
             </div>

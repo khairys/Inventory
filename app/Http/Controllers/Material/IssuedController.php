@@ -155,14 +155,43 @@ class IssuedController extends Controller
         $deptId = $user['DeptId'] ?? 0;
         
         try {
+            Log::info('🔍 Material Issued - Loading document', [
+                'docNo' => $docNo,
+                'deptId' => $deptId
+            ]);
+            
+            // ✅ FIX: Query all documents dengan range luas untuk mendapatkan dokumen SEMUA status
             $documents = collect(DB::select("EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?", [
                 1, 0, 'SKI', date('Y-01-01'), date('Y-12-31'), 0, $deptId
             ]));
             
+            Log::info('📊 Total documents from SP:', ['count' => $documents->count()]);
+            
             $document = $documents->firstWhere('DocNo', $docNo);
             
             if (!$document) {
-                return response()->json(['success' => false, 'message' => 'Document not found'], 404);
+                // Try fallback: query directly from table
+                Log::warning('⚠️ Document not found in SP result, trying direct query');
+                $document = DB::selectOne(
+                    "SELECT * FROM INV_MR_Issued WHERE DocNo = ?",
+                    [$docNo]
+                );
+                
+                if (!$document) {
+                    Log::error('❌ Document not found in both SP and table', [
+                        'docNo' => $docNo,
+                        'availableDocNos' => $documents->pluck('DocNo')->take(10)->toArray()
+                    ]);
+                    
+                    return response()->json([
+                        'success' => false, 
+                        'message' => 'Document not found. Please check the document number or contact administrator.',
+                        'debug' => [
+                            'searchedDocNo' => $docNo,
+                            'totalDocuments' => $documents->count()
+                        ]
+                    ], 404);
+                }
             }
             
             // Get detailed items data
@@ -183,13 +212,29 @@ class IssuedController extends Controller
                 WHERE a.TRX_UID = ?
             ", [$document->TRX_UID]);
             
+            Log::info('✅ Material Issued - Document loaded successfully', [
+                'docNo' => $docNo,
+                'trxUid' => $document->TRX_UID,
+                'status' => $document->DataStatus ?? $document->LastDocStatus ?? 'Unknown',
+                'itemCount' => count($detailItems)
+            ]);
+            
             return response()->json([
                 'success' => true,
                 'document' => $document,
                 'items' => $detailItems
             ]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+            Log::error('❌ Error loading document', [
+                'docNo' => $docNo,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return response()->json([
+                'success' => false, 
+                'message' => 'Error loading document: ' . $e->getMessage()
+            ], 500);
         }
     }
 

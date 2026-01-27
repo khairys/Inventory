@@ -685,12 +685,17 @@
                 }
                 currentDocStatus = 1; // Default: Draft/Open
                 
-                // Generate DocNo based on selected document type
-                if (selectedDocType) {
-                    console.log('Generating DocNo for type:', selectedDocType);
-                    await generateNewDocNo(selectedDocType.code);
-                } else {
-                    await generateNewDocNo();
+                // ✅ CHANGED: Doc Ref (DocNo) akan kosong saat create
+                // Nanti akan ada fungsi tambahan yang handle Doc Ref generation
+                const docNoInput = document.getElementById('docNoInput');
+                if (docNoInput) {
+                    docNoInput.value = ''; // Kosongkan Doc Ref
+                    docNoInput.disabled = false; // Enable manual input
+                    docNoInput.placeholder = 'Doc Ref will be generated automatically on save';
+                    docNoInput.classList.remove('bg-gray-100', 'cursor-not-allowed');
+                    docNoInput.classList.add('bg-white');
+                    docNoInput.readOnly = true; // Read-only but not disabled (styling purposes)
+                    console.log('✅ Doc Ref set to empty for new document - will be generated on save');
                 }
                 
                 populateForm();
