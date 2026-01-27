@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\Material\{IssuedController, ReceivedController, StockController};
 
 Route::get('/', fn() => redirect()->route('dashboard'));
@@ -86,4 +87,9 @@ Route::middleware(['user.session'])->group(function () {
             Route::get('/price-history', [StockController::class, 'getPriceHistory'])->name('price-history');
             Route::get('/export', [StockController::class, 'export'])->name('export');
         });
+    
+    // Generic Module Route (for modules under construction)
+    Route::get('/module/{moduleId}', [ModuleController::class, 'show'])
+        ->name('module.show')
+        ->where('moduleId', '[0-9]+');
 });

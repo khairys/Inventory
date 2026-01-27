@@ -1,42 +1,80 @@
 {{-- Responsive Sidebar/Navbar Component --}}
 
+@php
+    $userModules = get_user_modules();
+    
+    // Filter: Only show top-level modules (ParentId is NULL or 0) OR specific implemented modules
+    $implementedModuleIds = [83, 84, 85];
+    $filteredModules = array_filter($userModules, function($module) use ($implementedModuleIds) {
+        // Always show implemented modules
+        if (in_array($module['Id'], $implementedModuleIds)) {
+            return true;
+        }
+        // Show only top-level modules (ParentId is NULL or empty)
+        return empty($module['ParentId']) || $module['ParentId'] === null;
+    });
+    
+    // Sort: Prioritize material modules (83,84,85) first, then by ModSequence
+    usort($filteredModules, function($a, $b) use ($implementedModuleIds) {
+        $aIsMaterial = in_array($a['Id'], $implementedModuleIds);
+        $bIsMaterial = in_array($b['Id'], $implementedModuleIds);
+        
+        // If one is material and the other isn't, material comes first
+        if ($aIsMaterial && !$bIsMaterial) return -1;
+        if (!$aIsMaterial && $bIsMaterial) return 1;
+        
+        // If both are material or both are not, sort by ModSequence
+        return ($a['ModSequence'] ?? 0) <=> ($b['ModSequence'] ?? 0);
+    });
+    
+    // Custom route mapping for implemented modules
+    $implementedModules = [
+        83 => ['route' => 'material.received.index', 'pattern' => 'material.received.*'],
+        84 => ['route' => 'material.issued.index', 'pattern' => 'material.issued.*'],
+        85 => ['route' => 'material.stock.index', 'pattern' => 'material.stock.*'],
+    ];
+@endphp
+
 <nav id="desktopSidebar" class="hidden lg:flex w-64 flex-shrink-0 flex-col px-6 py-7 rounded-2xl shadow-xl h-full">
     <div class="mb-9 pb-5">
         <h2 class="text-[1.75rem] font-bold text-white m-0">
             IM<span class="text-blue-400 font-bold">MEI</span>
         </h2>
     </div>
-    <ul class="flex-1 flex flex-col gap-1.5 p-0 m-0 list-none overflow-y-auto">
+    <ul class="flex-1 flex flex-col gap-1.5 p-0 m-0 list-none overflow-y-auto sidebar-menu-scroll">
         <li>
             <a href="{{ route('dashboard') }}" 
                class="block px-4 py-3.5 rounded-lg text-[0.95rem] font-medium transition-all duration-300 no-underline {{ Request::routeIs('dashboard') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-blue-500/15 hover:text-white' }}">
                 Dashboard
             </a>
         </li>
-        @if(can_access_module(83))
-        <li>
-            <a href="{{ route('material.received.index') }}" 
-               class="block px-4 py-3.5 rounded-lg text-[0.95rem] font-medium transition-all duration-300 no-underline {{ Request::routeIs('material.received.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-blue-500/15 hover:text-white' }}">
-                Material Received
-            </a>
-        </li>
-        @endif
-        @if(can_access_module(84))
-        <li>
-            <a href="{{ route('material.issued.index') }}" 
-               class="block px-4 py-3.5 rounded-lg text-[0.95rem] font-medium transition-all duration-300 no-underline {{ Request::routeIs('material.issued.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-blue-500/15 hover:text-white' }}">
-                Material Issued
-            </a>
-        </li>
-        @endif
-        @if(can_access_module(85))
-        <li>
-            <a href="{{ route('material.stock.index') }}" 
-               class="block px-4 py-3.5 rounded-lg text-[0.95rem] font-medium transition-all duration-300 no-underline {{ Request::routeIs('material.stock.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-blue-500/15 hover:text-white' }}">
-                Material Stock
-            </a>
-        </li>
-        @endif
+        
+        @foreach($filteredModules as $module)
+            @php
+                $moduleId = $module['Id'];
+                $moduleTitle = $module['ModTitle'];
+                $isImplemented = isset($implementedModules[$moduleId]);
+                
+                if ($isImplemented) {
+                    $routeName = $implementedModules[$moduleId]['route'];
+                    $routePattern = $implementedModules[$moduleId]['pattern'];
+                    $isActive = Request::routeIs($routePattern);
+                } else {
+                    $routeName = 'module.show';
+                    $routePattern = 'module.show';
+                    $isActive = Request::routeIs($routePattern) && request()->route('moduleId') == $moduleId;
+                }
+            @endphp
+            <li>
+                <a href="{{ $isImplemented ? route($routeName) : route('module.show', ['moduleId' => $moduleId]) }}" 
+                   class="block px-4 py-3.5 rounded-lg text-[0.95rem] font-medium transition-all duration-300 no-underline {{ $isActive ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-blue-500/15 hover:text-white' }}">
+                    {{ $moduleTitle }}
+                    @if(!$isImplemented)
+                        <span class="text-xs opacity-70 ml-1">XX</span>
+                    @endif
+                </a>
+            </li>
+        @endforeach
     </ul>
     <div class="mt-auto pt-4">
         <button onclick="showLogoutModal()" 
@@ -62,30 +100,33 @@
                     Dashboard
                 </a>
             </li>
-            @if(can_access_module(83))
-            <li>
-                <a href="{{ route('material.received.index') }}" 
-                   class="mobile-menu-item-text block px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg text-xs lg:text-sm font-medium transition-all duration-200 no-underline text-center leading-tight {{ Request::routeIs('material.received.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
-                    Material<br class="md:inline lg:hidden">Received
-                </a>
-            </li>
-            @endif
-            @if(can_access_module(84))
-            <li>
-                <a href="{{ route('material.issued.index') }}" 
-                   class="mobile-menu-item-text block px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg text-xs lg:text-sm font-medium transition-all duration-200 no-underline text-center leading-tight {{ Request::routeIs('material.issued.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
-                    Material<br class="md:inline lg:hidden">Issued
-                </a>
-            </li>
-            @endif
-            @if(can_access_module(85))
-            <li>
-                <a href="{{ route('material.stock.index') }}" 
-                   class="mobile-menu-item-text block px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg text-xs lg:text-sm font-medium transition-all duration-200 no-underline text-center leading-tight {{ Request::routeIs('material.stock.*') ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
-                    Material<br class="md:inline lg:hidden">Stock
-                </a>
-            </li>
-            @endif
+            @foreach($filteredModules as $module)
+                @php
+                    $moduleId = $module['Id'];
+                    $moduleTitle = $module['ModTitle'];
+                    $isImplemented = isset($implementedModules[$moduleId]);
+                    
+                    if ($isImplemented) {
+                        $routeName = $implementedModules[$moduleId]['route'];
+                        $routePattern = $implementedModules[$moduleId]['pattern'];
+                        $isActive = Request::routeIs($routePattern);
+                    } else {
+                        $routeName = 'module.show';
+                        $routePattern = 'module.show';
+                        $isActive = Request::routeIs($routePattern) && request()->route('moduleId') == $moduleId;
+                    }
+                    
+                    // Truncate long titles for mobile
+                    $shortTitle = strlen($moduleTitle) > 20 ? substr($moduleTitle, 0, 20) . '...' : $moduleTitle;
+                @endphp
+                <li>
+                    <a href="{{ $isImplemented ? route($routeName) : route('module.show', ['moduleId' => $moduleId]) }}" 
+                       class="mobile-menu-item-text block px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg text-xs lg:text-sm font-medium transition-all duration-200 no-underline text-center leading-tight {{ $isActive ? 'bg-blue-500 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
+                        {{ $shortTitle }}
+                        @if(!$isImplemented)<span class="text-[10px] opacity-70">XX</span>@endif
+                    </a>
+                </li>
+            @endforeach
         </ul>
         
         <!-- Tombol Logout -->
@@ -106,38 +147,40 @@
     </div>
     
     <!-- Mobile Menu -->
-    <div id="mobileMenuDropdown" class="md:hidden hidden border-t border-white/10">
-        <ul class="flex flex-col p-0 m-0 list-none">
+    <div id="mobileMenuDropdown" class="md:hidden hidden border-t border-white/10 mobile-menu-dropdown" style="max-height: 50vh; overflow-y: auto; overflow-x: hidden;">
+        <ul class="flex flex-col p-0 m-0 list-none mobile-menu-list">
             <li>
                 <a href="{{ route('dashboard') }}" 
                    class="block px-4 py-3 text-sm font-medium transition-all duration-200 no-underline border-b border-white/5 {{ Request::routeIs('dashboard') ? 'bg-blue-500/20 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
                     Dashboard
                 </a>
             </li>
-            @if(can_access_module(83))
-            <li>
-                <a href="{{ route('material.received.index') }}" 
-                   class="block px-4 py-3 text-sm font-medium transition-all duration-200 no-underline border-b border-white/5 {{ Request::routeIs('material.received.*') ? 'bg-blue-500/20 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
-                    Material Received
-                </a>
-            </li>
-            @endif
-            @if(can_access_module(84))
-            <li>
-                <a href="{{ route('material.issued.index') }}" 
-                   class="block px-4 py-3 text-sm font-medium transition-all duration-200 no-underline border-b border-white/5 {{ Request::routeIs('material.issued.*') ? 'bg-blue-500/20 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
-                    Material Issued
-                </a>
-            </li>
-            @endif
-            @if(can_access_module(85))
-            <li>
-                <a href="{{ route('material.stock.index') }}" 
-                   class="block px-4 py-3 text-sm font-medium transition-all duration-200 no-underline border-b border-white/5 {{ Request::routeIs('material.stock.*') ? 'bg-blue-500/20 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
-                    Material Stock
-                </a>
-            </li>
-            @endif
+            @foreach($filteredModules as $module)
+                @php
+                    $moduleId = $module['Id'];
+                    $moduleTitle = $module['ModTitle'];
+                    $isImplemented = isset($implementedModules[$moduleId]);
+                    
+                    if ($isImplemented) {
+                        $routeName = $implementedModules[$moduleId]['route'];
+                        $routePattern = $implementedModules[$moduleId]['pattern'];
+                        $isActive = Request::routeIs($routePattern);
+                    } else {
+                        $routeName = 'module.show';
+                        $routePattern = 'module.show';
+                        $isActive = Request::routeIs($routePattern) && request()->route('moduleId') == $moduleId;
+                    }
+                @endphp
+                <li>
+                    <a href="{{ $isImplemented ? route($routeName) : route('module.show', ['moduleId' => $moduleId]) }}" 
+                       class="block px-4 py-3 text-sm font-medium transition-all duration-200 no-underline border-b border-white/5 {{ $isActive ? 'bg-blue-500/20 text-white font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
+                        {{ $moduleTitle }}
+                        @if(!$isImplemented)
+                            <span class="text-xs opacity-70 ml-1">XX</span>
+                        @endif
+                    </a>
+                </li>
+            @endforeach
             
             <li>
                 <button onclick="showLogoutModal()" 
