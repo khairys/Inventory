@@ -34,6 +34,10 @@ Route::middleware(['user.session'])->group(function () {
             Route::get('/units', [IssuedController::class, 'getUnits'])->name('units');
             Route::get('/{docNo}', [IssuedController::class, 'show'])->name('show');
             
+            // Action Routes
+            Route::post('/action/print/{trxUid}', [IssuedController::class, 'printDocument'])->name('action.print');
+            Route::post('/action/app-dept/{trxUid}', [IssuedController::class, 'approveDept'])->name('action.app-dept');
+            
             // CRUD Routes
             Route::post('/store', [IssuedController::class, 'store'])->name('store');
             Route::put('/update/{trxUid}', [IssuedController::class, 'update'])->name('update');
@@ -60,6 +64,10 @@ Route::middleware(['user.session'])->group(function () {
             Route::get('/periods', [ReceivedController::class, 'getPeriods'])->name('periods');
             Route::post('/save-period', [ReceivedController::class, 'savePeriod'])->name('save-period');
             Route::get('/transaction-log/{trxUid}', [ReceivedController::class, 'getTransactionLog'])->name('transaction-log');
+            
+            // Action Routes
+            Route::post('/action/print/{trxUid}', [ReceivedController::class, 'printDocument'])->name('action.print');
+            Route::post('/action/app-dept/{trxUid}', [ReceivedController::class, 'approveDept'])->name('action.app-dept');
             
             // CRUD Routes
             Route::post('/store', [ReceivedController::class, 'store'])->name('store');

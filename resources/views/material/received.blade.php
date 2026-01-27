@@ -41,7 +41,9 @@
             materialReceivedStore: '{{ route("material.received.store") }}',
             materialReceivedUpdate: '{{ route("material.received.update", ["trxUid" => "__ID__"]) }}'.replace('/__ID__', ''),
             materialReceivedDestroy: '{{ route("material.received.destroy", ["trxUid" => "__ID__"]) }}'.replace('/__ID__', ''),
-            materialReceivedTransactionLog: '{{ route("material.received.transaction-log", ["trxUid" => "__ID__"]) }}'
+            materialReceivedTransactionLog: '{{ route("material.received.transaction-log", ["trxUid" => "__ID__"]) }}',
+            materialReceivedActionPrint: '{{ route("material.received.action.print", ["trxUid" => "__TRXUID__"]) }}',
+            materialReceivedActionAppDept: '{{ route("material.received.action.app-dept", ["trxUid" => "__TRXUID__"]) }}'
         };
         
         // Data dari server
@@ -1059,8 +1061,58 @@
     </style>
     
     <script>
+        // Custom Alert & Confirm Functions - Using window to avoid redeclaration
+        window.alertCallback = window.alertCallback || null;
+        
+        window.customAlert = function(message, title = 'Alert') {
+            return new Promise((resolve) => {
+                document.getElementById('alertTitle').innerHTML = `
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                    ${title}
+                `;
+                document.getElementById('alertMessage').innerHTML = message;
+                document.getElementById('alertBtnCancel').style.display = 'none';
+                document.getElementById('alertBtnOk').textContent = 'OK';
+                document.getElementById('customAlert').style.display = 'flex';
+                document.body.classList.add('modal-open');
+                window.alertCallback = () => {
+                    resolve(true);
+                };
+            });
+        };
+
+        window.customConfirm = function(message, title = 'Confirmation') {
+            return new Promise((resolve) => {
+                document.getElementById('alertTitle').innerHTML = `
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    ${title}
+                `;
+                document.getElementById('alertMessage').innerHTML = message;
+                document.getElementById('alertBtnCancel').style.display = 'inline-block';
+                document.getElementById('alertBtnOk').textContent = 'Yes';
+                document.getElementById('customAlert').style.display = 'flex';
+                document.body.classList.add('modal-open');
+                window.alertCallback = (result) => {
+                    resolve(result);
+                };
+            });
+        };
+
+        window.closeCustomAlert = function(result) {
+            document.getElementById('customAlert').style.display = 'none';
+            document.body.classList.remove('modal-open');
+            if (window.alertCallback) {
+                window.alertCallback(result);
+                window.alertCallback = null;
+            }
+        };
+        
         // Toggle Action Dropdown
-        function toggleActionDropdown(button, trxUid) {
+        window.toggleActionDropdown = function(button, trxUid) {
             const dropdown = button.nextElementSibling;
             const allDropdowns = document.querySelectorAll('.action-dropdown');
             
@@ -1073,7 +1125,7 @@
             
             // Toggle current dropdown
             dropdown.classList.toggle('hidden');
-        }
+        };
         
         // Close dropdown when clicking outside
         document.addEventListener('click', function(event) {
@@ -1084,7 +1136,7 @@
         });
         
         // Handle action clicks
-        function handleAction(action, trxUid, docNo) {
+        window.handleAction = function(action, trxUid, docNo) {
             // Close dropdown
             const allDropdowns = document.querySelectorAll('.action-dropdown');
             allDropdowns.forEach(dd => dd.classList.add('hidden'));
@@ -1093,38 +1145,131 @@
             
             switch(action) {
                 case 'appCEO':
-                    alert('App CEO action for: ' + docNo);
-                    // Tambahkan logika untuk AppCEO
+                    handleAppCEO(trxUid, docNo);
                     break;
                 case 'openDoc':
-                    // Open document
+                    // Open document (not implemented yet)
+                    customAlert('Open Doc feature will be implemented soon.', 'Feature Not Available');
+                    break;
+                case 'cancel':
+                    // Just close dropdown - no action needed
+                    break;
+                case 'appDept':
+                    handleAppDept(trxUid, docNo);
+                    break;
+                case 'print':
+                    handlePrint(trxUid, docNo);
+                    break;
+                case 'open':
+                    // Open document detail
                     if (typeof openDetailWithStatusCheck === 'function') {
                         openDetailWithStatusCheck(docNo, 'Open Data');
                     } else {
                         window.location.href = window.APP_ROUTES.materialReceivedShow.replace('__ID__', docNo);
                     }
                     break;
-                case 'cancel':
-                    if(confirm('Are you sure you want to cancel this document: ' + docNo + '?')) {
-                        alert('Cancel action for: ' + docNo);
-                        // Tambahkan logika untuk cancel document
-                    }
-                    break;
-                case 'appDept':
-                    alert('App Dept action for: ' + docNo);
-                    // Tambahkan logika untuk AppDept
-                    break;
-                case 'print':
-                    alert('Print action for: ' + docNo);
-                    // Tambahkan logika untuk print document
-                    break;
-                case 'open':
-                    alert('Open action for: ' + docNo);
-                    // Tambahkan logika untuk open
-                    break;
                 default:
                     console.log('Unknown action:', action);
             }
+        };
+
+        // Handle Print Action
+        async function handlePrint(trxUid, docNo) {
+            const confirmed = await customConfirm(`Print document ${docNo}?`, 'Print Document');
+            if (!confirmed) return;
+
+            const url = window.APP_ROUTES.materialReceivedActionPrint.replace('__TRXUID__', trxUid);
+            console.log('Print URL:', url);
+            
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                console.log('Response status:', response.status);
+                console.log('Response headers:', response.headers);
+
+                // Check if response is JSON
+                const contentType = response.headers.get('content-type');
+                console.log('Content-Type:', contentType);
+                
+                if (!contentType || !contentType.includes('application/json')) {
+                    const text = await response.text();
+                    console.error('Non-JSON response:', text);
+                    await customAlert(`Server returned an invalid response.<br><br>Status: ${response.status}<br>Content-Type: ${contentType}<br><br>Please check browser console for details.`, 'Error');
+                    return;
+                }
+
+                const data = await response.json();
+                console.log('Response data:', data);
+                
+                if (data.success) {
+                    // Trigger browser print dialog
+                    setTimeout(() => {
+                        window.print();
+                    }, 100);
+                    
+                    // Reload page to show updated status after printing
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1500);
+                } else {
+                    await customAlert('Error: ' + data.message, 'Error');
+                }
+            } catch (error) {
+                console.error('Fetch error:', error);
+                await customAlert('An error occurred while printing the document:<br>' + error.message, 'Error');
+            }
+        }
+
+        // Handle App Dept Action
+        async function handleAppDept(trxUid, docNo) {
+            const confirmed = await customConfirm(`Approve document ${docNo} by department?`, 'Department Approval');
+            if (!confirmed) return;
+
+            const url = window.APP_ROUTES.materialReceivedActionAppDept.replace('__TRXUID__', trxUid);
+            
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                // Check if response is JSON
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    const text = await response.text();
+                    console.error('Non-JSON response:', text);
+                    await customAlert('Server returned an invalid response. Please check console for details.', 'Error');
+                    return;
+                }
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    await customAlert(data.message, 'Success');
+                    window.location.reload();
+                } else {
+                    await customAlert('Error: ' + data.message, 'Error');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                await customAlert('An error occurred while approving the document: ' + error.message, 'Error');
+            }
+        }
+
+        // Handle App CEO Action (placeholder for future implementation)
+        async function handleAppCEO(trxUid, docNo) {
+            await customAlert('App CEO feature will be implemented soon for document: ' + docNo, 'Feature Not Available');
         }
     </script>
     
