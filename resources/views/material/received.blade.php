@@ -41,7 +41,9 @@
             materialReceivedStore: '{{ route("material.received.store") }}',
             materialReceivedUpdate: '{{ route("material.received.update", ["trxUid" => "__ID__"]) }}'.replace('/__ID__', ''),
             materialReceivedDestroy: '{{ route("material.received.destroy", ["trxUid" => "__ID__"]) }}'.replace('/__ID__', ''),
-            materialReceivedTransactionLog: '{{ route("material.received.transaction-log", ["trxUid" => "__ID__"]) }}'
+            materialReceivedTransactionLog: '{{ route("material.received.transaction-log", ["trxUid" => "__ID__"]) }}',
+            materialReceivedActionPrint: '{{ route("material.received.action.print", ["trxUid" => "__TRXUID__"]) }}',
+            materialReceivedActionAppDept: '{{ route("material.received.action.app-dept", ["trxUid" => "__TRXUID__"]) }}'
         };
         
         // Data dari server
@@ -259,7 +261,7 @@
                         <table class="w-full text-xs">
                             <thead class="bg-gray-100 sticky top-0 z-10">
                                 <tr>
-                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 35px;">*</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 50px;">Actions</th>
                                     <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 40px;"></th>
                                     <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Date</th>
                                     <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Doc Series</th>
@@ -285,8 +287,48 @@
                                     data-status="{{ $item->DataStatus }}"
                                     onclick="selectRow('{{ $item->TRX_UID }}', '{{ $item->DocNo }}', '{{ $item->DataStatus }}')"
                                     ondblclick="openDetailWithStatusCheck('{{ $item->DocNo }}', '{{ $item->DataStatus }}')">
-                                    <td class="px-2 py-1.5 text-center">
-                                        <input type="checkbox" onclick="event.stopPropagation()" class="rounded border-gray-300">
+                                    <td class="px-2 py-1.5 text-center relative">
+                                        <div class="action-dropdown-container inline-block">
+                                            <button class="action-btn w-6 h-6 flex items-center justify-center text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors mx-auto" onclick="event.stopPropagation(); toggleActionDropdown(this, '{{ $item->TRX_UID }}')" title="Actions">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                                    <path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM16 12a2 2 0 100-4 2 2 0 000 4z" />
+                                                </svg>
+                                            </button>
+                                            <div class="action-dropdown hidden absolute left-0 mt-1 w-40 bg-white border border-gray-200 rounded-lg shadow-lg z-50" onclick="event.stopPropagation()">
+                                                <div class="py-1">
+                                                    <a href="#" class="block px-4 py-2 text-xs text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors" onclick="event.preventDefault(); event.stopPropagation(); handleAction('appCEO', '{{ $item->TRX_UID }}', '{{ $item->DocNo }}')">
+                                                        <span class="flex items-center gap-2">
+                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                                            AppCEO
+                                                        </span>
+                                                    </a>
+                                                    <a href="#" class="block px-4 py-2 text-xs text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors" onclick="event.preventDefault(); event.stopPropagation(); handleAction('openDoc', '{{ $item->TRX_UID }}', '{{ $item->DocNo }}')">
+                                                        <span class="flex items-center gap-2">
+                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                                            Open Doc
+                                                        </span>
+                                                    </a>
+                                                    <a href="#" class="block px-4 py-2 text-xs text-red-600 hover:bg-red-50 transition-colors" onclick="event.preventDefault(); event.stopPropagation(); handleAction('cancel', '{{ $item->TRX_UID }}', '{{ $item->DocNo }}')">
+                                                        <span class="flex items-center gap-2">
+                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                                            Cancel
+                                                        </span>
+                                                    </a>
+                                                    <a href="#" class="block px-4 py-2 text-xs text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors" onclick="event.preventDefault(); event.stopPropagation(); handleAction('appDept', '{{ $item->TRX_UID }}', '{{ $item->DocNo }}')">
+                                                        <span class="flex items-center gap-2">
+                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                                            AppDept
+                                                        </span>
+                                                    </a>
+                                                    <a href="#" class="block px-4 py-2 text-xs text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors" onclick="event.preventDefault(); event.stopPropagation(); handleAction('print', '{{ $item->TRX_UID }}', '{{ $item->DocNo }}')">
+                                                        <span class="flex items-center gap-2">
+                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                                                            Print
+                                                        </span>
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </td>
                                     <td class="px-2 py-1.5 text-center">
                                         <button class="w-5 h-5 flex items-center justify-center text-gray-600 hover:text-blue-600 transition-colors mx-auto" onclick="event.stopPropagation(); toggleDetails('{{ $item->TRX_UID }}')">
@@ -984,6 +1026,252 @@
 
     <!-- Material Received JavaScript -->
     <script src="{{ asset('js/material-received.js') }}?v={{ time() }}"></script>
+    
+    <!-- Action Dropdown Styles & Script -->
+    <style>
+        .action-dropdown-container {
+            position: relative;
+        }
+        
+        .action-dropdown {
+            min-width: 160px;
+            animation: dropdownFadeIn 0.15s ease-out;
+        }
+        
+        @keyframes dropdownFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .action-dropdown a:first-child {
+            border-top-left-radius: 0.5rem;
+            border-top-right-radius: 0.5rem;
+        }
+        
+        .action-dropdown a:last-child {
+            border-bottom-left-radius: 0.5rem;
+            border-bottom-right-radius: 0.5rem;
+        }
+    </style>
+    
+    <script>
+        // Custom Alert & Confirm Functions - Using window to avoid redeclaration
+        window.alertCallback = window.alertCallback || null;
+        
+        window.customAlert = function(message, title = 'Alert') {
+            return new Promise((resolve) => {
+                document.getElementById('alertTitle').innerHTML = `
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                    ${title}
+                `;
+                document.getElementById('alertMessage').innerHTML = message;
+                document.getElementById('alertBtnCancel').style.display = 'none';
+                document.getElementById('alertBtnOk').textContent = 'OK';
+                document.getElementById('customAlert').style.display = 'flex';
+                document.body.classList.add('modal-open');
+                window.alertCallback = () => {
+                    resolve(true);
+                };
+            });
+        };
+
+        window.customConfirm = function(message, title = 'Confirmation') {
+            return new Promise((resolve) => {
+                document.getElementById('alertTitle').innerHTML = `
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    ${title}
+                `;
+                document.getElementById('alertMessage').innerHTML = message;
+                document.getElementById('alertBtnCancel').style.display = 'inline-block';
+                document.getElementById('alertBtnOk').textContent = 'Yes';
+                document.getElementById('customAlert').style.display = 'flex';
+                document.body.classList.add('modal-open');
+                window.alertCallback = (result) => {
+                    resolve(result);
+                };
+            });
+        };
+
+        window.closeCustomAlert = function(result) {
+            document.getElementById('customAlert').style.display = 'none';
+            document.body.classList.remove('modal-open');
+            if (window.alertCallback) {
+                window.alertCallback(result);
+                window.alertCallback = null;
+            }
+        };
+        
+        // Toggle Action Dropdown
+        window.toggleActionDropdown = function(button, trxUid) {
+            const dropdown = button.nextElementSibling;
+            const allDropdowns = document.querySelectorAll('.action-dropdown');
+            
+            // Close all other dropdowns
+            allDropdowns.forEach(dd => {
+                if (dd !== dropdown) {
+                    dd.classList.add('hidden');
+                }
+            });
+            
+            // Toggle current dropdown
+            dropdown.classList.toggle('hidden');
+        };
+        
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(event) {
+            if (!event.target.closest('.action-dropdown-container')) {
+                const allDropdowns = document.querySelectorAll('.action-dropdown');
+                allDropdowns.forEach(dd => dd.classList.add('hidden'));
+            }
+        });
+        
+        // Handle action clicks
+        window.handleAction = function(action, trxUid, docNo) {
+            // Close dropdown
+            const allDropdowns = document.querySelectorAll('.action-dropdown');
+            allDropdowns.forEach(dd => dd.classList.add('hidden'));
+            
+            console.log('Action:', action, 'TRX_UID:', trxUid, 'DocNo:', docNo);
+            
+            switch(action) {
+                case 'appCEO':
+                    handleAppCEO(trxUid, docNo);
+                    break;
+                case 'openDoc':
+                    // Open document (not implemented yet)
+                    customAlert('Open Doc feature will be implemented soon.', 'Feature Not Available');
+                    break;
+                case 'cancel':
+                    // Just close dropdown - no action needed
+                    break;
+                case 'appDept':
+                    handleAppDept(trxUid, docNo);
+                    break;
+                case 'print':
+                    handlePrint(trxUid, docNo);
+                    break;
+                case 'open':
+                    // Open document detail
+                    if (typeof openDetailWithStatusCheck === 'function') {
+                        openDetailWithStatusCheck(docNo, 'Open Data');
+                    } else {
+                        window.location.href = window.APP_ROUTES.materialReceivedShow.replace('__ID__', docNo);
+                    }
+                    break;
+                default:
+                    console.log('Unknown action:', action);
+            }
+        };
+
+        // Handle Print Action
+        async function handlePrint(trxUid, docNo) {
+            const confirmed = await customConfirm(`Print document ${docNo}?`, 'Print Document');
+            if (!confirmed) return;
+
+            const url = window.APP_ROUTES.materialReceivedActionPrint.replace('__TRXUID__', trxUid);
+            console.log('Print URL:', url);
+            
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                console.log('Response status:', response.status);
+                console.log('Response headers:', response.headers);
+
+                // Check if response is JSON
+                const contentType = response.headers.get('content-type');
+                console.log('Content-Type:', contentType);
+                
+                if (!contentType || !contentType.includes('application/json')) {
+                    const text = await response.text();
+                    console.error('Non-JSON response:', text);
+                    await customAlert(`Server returned an invalid response.<br><br>Status: ${response.status}<br>Content-Type: ${contentType}<br><br>Please check browser console for details.`, 'Error');
+                    return;
+                }
+
+                const data = await response.json();
+                console.log('Response data:', data);
+                
+                if (data.success) {
+                    // Trigger browser print dialog
+                    setTimeout(() => {
+                        window.print();
+                    }, 100);
+                    
+                    // Reload page to show updated status after printing
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1500);
+                } else {
+                    await customAlert('Error: ' + data.message, 'Error');
+                }
+            } catch (error) {
+                console.error('Fetch error:', error);
+                await customAlert('An error occurred while printing the document:<br>' + error.message, 'Error');
+            }
+        }
+
+        // Handle App Dept Action
+        async function handleAppDept(trxUid, docNo) {
+            const confirmed = await customConfirm(`Approve document ${docNo} by department?`, 'Department Approval');
+            if (!confirmed) return;
+
+            const url = window.APP_ROUTES.materialReceivedActionAppDept.replace('__TRXUID__', trxUid);
+            
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                // Check if response is JSON
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    const text = await response.text();
+                    console.error('Non-JSON response:', text);
+                    await customAlert('Server returned an invalid response. Please check console for details.', 'Error');
+                    return;
+                }
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    await customAlert(data.message, 'Success');
+                    window.location.reload();
+                } else {
+                    await customAlert('Error: ' + data.message, 'Error');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                await customAlert('An error occurred while approving the document: ' + error.message, 'Error');
+            }
+        }
+
+        // Handle App CEO Action (placeholder for future implementation)
+        async function handleAppCEO(trxUid, docNo) {
+            await customAlert('App CEO feature will be implemented soon for document: ' + docNo, 'Feature Not Available');
+        }
+    </script>
     
     <!-- Modal Not Permitted -->
     @include('components.modal-not-permitted')

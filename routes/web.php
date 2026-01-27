@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\Material\{IssuedController, ReceivedController, StockController};
 
 Route::get('/', fn() => redirect()->route('dashboard'));
@@ -34,6 +35,10 @@ Route::middleware(['user.session'])->group(function () {
             Route::get('/units', [IssuedController::class, 'getUnits'])->name('units');
             Route::get('/{docNo}', [IssuedController::class, 'show'])->name('show');
             
+            // Action Routes
+            Route::post('/action/print/{trxUid}', [IssuedController::class, 'printDocument'])->name('action.print');
+            Route::post('/action/app-dept/{trxUid}', [IssuedController::class, 'approveDept'])->name('action.app-dept');
+            
             // CRUD Routes
             Route::post('/store', [IssuedController::class, 'store'])->name('store');
             Route::put('/update/{trxUid}', [IssuedController::class, 'update'])->name('update');
@@ -61,6 +66,10 @@ Route::middleware(['user.session'])->group(function () {
             Route::post('/save-period', [ReceivedController::class, 'savePeriod'])->name('save-period');
             Route::get('/transaction-log/{trxUid}', [ReceivedController::class, 'getTransactionLog'])->name('transaction-log');
             
+            // Action Routes
+            Route::post('/action/print/{trxUid}', [ReceivedController::class, 'printDocument'])->name('action.print');
+            Route::post('/action/app-dept/{trxUid}', [ReceivedController::class, 'approveDept'])->name('action.app-dept');
+            
             // CRUD Routes
             Route::post('/store', [ReceivedController::class, 'store'])->name('store');
             Route::put('/update/{trxUid}', [ReceivedController::class, 'update'])->name('update');
@@ -78,4 +87,9 @@ Route::middleware(['user.session'])->group(function () {
             Route::get('/price-history', [StockController::class, 'getPriceHistory'])->name('price-history');
             Route::get('/export', [StockController::class, 'export'])->name('export');
         });
+    
+    // Generic Module Route (for modules under construction)
+    Route::get('/module/{moduleId}', [ModuleController::class, 'show'])
+        ->name('module.show')
+        ->where('moduleId', '[0-9]+');
 });

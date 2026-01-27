@@ -156,14 +156,43 @@ class IssuedController extends Controller
         $deptId = $user['DeptId'] ?? 0;
         
         try {
+            Log::info('🔍 Material Issued - Loading document', [
+                'docNo' => $docNo,
+                'deptId' => $deptId
+            ]);
+            
+            // ✅ FIX: Query all documents dengan range luas untuk mendapatkan dokumen SEMUA status
             $documents = collect(DB::select("EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?", [
                 1, 0, 'SKI', date('Y-01-01'), date('Y-12-31'), 0, $deptId
             ]));
             
+            Log::info('📊 Total documents from SP:', ['count' => $documents->count()]);
+            
             $document = $documents->firstWhere('DocNo', $docNo);
             
             if (!$document) {
-                return response()->json(['success' => false, 'message' => 'Document not found'], 404);
+                // Try fallback: query directly from table
+                Log::warning('⚠️ Document not found in SP result, trying direct query');
+                $document = DB::selectOne(
+                    "SELECT * FROM INV_MR_Issued WHERE DocNo = ?",
+                    [$docNo]
+                );
+                
+                if (!$document) {
+                    Log::error('❌ Document not found in both SP and table', [
+                        'docNo' => $docNo,
+                        'availableDocNos' => $documents->pluck('DocNo')->take(10)->toArray()
+                    ]);
+                    
+                    return response()->json([
+                        'success' => false, 
+                        'message' => 'Document not found. Please check the document number or contact administrator.',
+                        'debug' => [
+                            'searchedDocNo' => $docNo,
+                            'totalDocuments' => $documents->count()
+                        ]
+                    ], 404);
+                }
             }
             
             // Get detailed items data
@@ -184,13 +213,29 @@ class IssuedController extends Controller
                 WHERE a.TRX_UID = ?
             ", [$document->TRX_UID]);
             
+            Log::info('✅ Material Issued - Document loaded successfully', [
+                'docNo' => $docNo,
+                'trxUid' => $document->TRX_UID,
+                'status' => $document->DataStatus ?? $document->LastDocStatus ?? 'Unknown',
+                'itemCount' => count($detailItems)
+            ]);
+            
             return response()->json([
                 'success' => true,
                 'document' => $document,
                 'items' => $detailItems
             ]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+            Log::error('❌ Error loading document', [
+                'docNo' => $docNo,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return response()->json([
+                'success' => false, 
+                'message' => 'Error loading document: ' . $e->getMessage()
+            ], 500);
         }
     }
 
@@ -1178,4 +1223,257 @@ class IssuedController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Print Document - Update LastDocStatus to 2 and Editable to 0
+     */
+    public function printDocument($trxUid)
+    {
+        try {
+            $user = Session::get('user');
+            $userId = $user['UserId'] ?? null;
+
+            if (!$userId) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not authenticated'
+                ], 401);
+            }
+
+            // Get document details first
+            $document = DB::selectOne("
+                SELECT TRX_UID, DocNo, LastDocStatus, Editable 
+                FROM dbo.INV_MR_Issued 
+                WHERE TRX_UID = ?
+            ", [$trxUid]);
+
+            if (!$document) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Document not found'
+                ], 404);
+            }
+
+            // Update LastDocStatus to 2 (Printed) and Editable to 0
+            DB::update("
+                UPDATE dbo.INV_MR_Issued 
+                SET LastDocStatus = 2, 
+                    Editable = 0
+                WHERE TRX_UID = ?
+            ", [$trxUid]);
+
+            // Auto-create Material Received from printed Material Issued
+            $receivedTrxUid = null;
+            $receivedDocNo = null;
+            try {
+                // Get full document details for Material Received
+                $issuedDoc = DB::selectOne("
+                    SELECT * FROM dbo.INV_MR_Issued WHERE TRX_UID = ?
+                ", [$trxUid]);
+
+                if ($issuedDoc) {
+                    // Generate new TRX_UID for Material Received
+                    $receivedTrxUid = DB::selectOne("SELECT NEWID() as uid")->uid;
+                    
+                    // Generate new DocNo for Material Received (Module 83)
+                    $location = $issuedDoc->Location ?? 'SKI';
+                    $docNoData = DocumentNumberHelper::generateDocumentNumber(83, $location);
+                    $receivedDocNo = $docNoData['docNo'];
+                    $seriesNum = $docNoData['seriesNum'];
+                    $docNum = $docNoData['docNum'];
+                    
+                    // Use stored procedure to create Material Received
+                    $pdo = DB::connection()->getPdo();
+                    $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMIN ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+                    $stmt->execute([
+                        $receivedTrxUid,                    // @cTRX_UID
+                        $issuedDoc->TRX_Date,               // @dTRX_Date
+                        83,                                 // @nModuleId (Module 83 = Material Received)
+                        $seriesNum,                         // @nSeriesNum (NEW for received)
+                        $docNum,                            // @nDocNum (NEW for received)
+                        $receivedDocNo,                     // @cDocNo (NEW DocNo for received)
+                        $issuedDoc->DocNo,                  // @cRefNumber (reference to issued DocNo)
+                        $issuedDoc->Location,               // @cLocation
+                        $issuedDoc->DeptIdTo,               // @nDeptIdFrom (swap: issued TO becomes received FROM)
+                        $issuedDoc->DeptIdFrom,             // @nDeptIdTo (swap: issued FROM becomes received TO)
+                        'Auto-generated from Material Issued: ' . $issuedDoc->DocNo, // @cRemarks
+                        $userId,                            // @nCreatedBy
+                        now(),                              // @dCreatedDate
+                        0,                                  // @bEditable (0 = no, auto-generated)
+                        2                                   // @nLastDocStatus (2 = Printed/Received)
+                    ]);
+                    $stmt->closeCursor();
+
+                    // Register the new document number
+                    $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?");
+                    $stmt->execute([
+                        date('Y', strtotime($issuedDoc->TRX_Date)),
+                        $seriesNum,
+                        $docNum,
+                        $receivedDocNo
+                    ]);
+                    $stmt->closeCursor();
+
+                    // Copy detail items
+                    $issuedDetails = DB::select("
+                        SELECT * FROM INV_MR_IssuedDetail WHERE TRX_UID = ?
+                    ", [$trxUid]);
+
+                    foreach ($issuedDetails as $detail) {
+                        $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
+                        $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+                        $stmt->execute([
+                            $receivedTrxUid,                // @TRX_UID
+                            $lineUid,                       // @LineUID
+                            $detail->LineUID ?? '',         // @LineUIDJO
+                            $detail->ItemCode,              // @ItemCode
+                            $detail->ItemName ?? '',        // @ItemName
+                            $detail->QtyPack ?? 0,          // @QtyPack
+                            $detail->UnitPack ?? '',        // @UnitPack
+                            $detail->QtyPerPack ?? 1,       // @QtyPerPack
+                            $detail->QtyOut ?? 0,           // @QtyIn (received qty = issued qty)
+                            $detail->UomOut ?? 1,           // @UomIn
+                            $detail->Cur ?? 1,              // @Cur
+                            $detail->Price ?? 0,            // @Price
+                            0,                              // @QtyReject
+                            1,                              // @UomReject
+                            $detail->LineRemark ?? '',      // @LineRemark
+                            ''                              // @Batch
+                        ]);
+                        $stmt->closeCursor();
+                    }
+
+                    Log::info('Auto-created Material Received from Material Issued', [
+                        'issued_trx_uid' => $trxUid,
+                        'issued_doc_no' => $document->DocNo,
+                        'received_trx_uid' => $receivedTrxUid,
+                        'received_doc_no' => $receivedDocNo
+                    ]);
+                }
+            } catch (\Exception $autoCreateError) {
+                Log::warning('Failed to auto-create Material Received', [
+                    'error' => $autoCreateError->getMessage(),
+                    'trx_uid' => $trxUid,
+                    'trace' => $autoCreateError->getTraceAsString()
+                ]);
+            }
+
+            // Log the action
+            try {
+                DB::insert("
+                    INSERT INTO dbo.INV_TRX_LOG (TRX_UID, ActionWhat, ActionDate, ActionBy, ModuleId)
+                    VALUES (?, ?, GETDATE(), ?, ?)
+                ", [$trxUid, 'Print Document', $userId, self::MODULE_ID]);
+            } catch (\Exception $logError) {
+                Log::warning('Failed to log action', [
+                    'error' => $logError->getMessage(),
+                    'trx_uid' => $trxUid
+                ]);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => $receivedDocNo 
+                    ? "Document printed successfully. Material Received ($receivedDocNo) auto-created." 
+                    : 'Document printed successfully.',
+                'data' => [
+                    'trx_uid' => $trxUid,
+                    'doc_no' => $document->DocNo,
+                    'last_doc_status' => 2,
+                    'editable' => 0,
+                    'received_trx_uid' => $receivedTrxUid,
+                    'received_doc_no' => $receivedDocNo
+                ]
+            ]);
+
+        } catch (\Exception $e) {
+            Log::error('Error printing document', [
+                'error' => $e->getMessage(),
+                'trx_uid' => $trxUid,
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Error printing document: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Approve Department - Update LastDocStatus to 3 and Editable to 0
+     */
+    public function approveDept($trxUid)
+    {
+        try {
+            $user = Session::get('user');
+            $userId = $user['UserId'] ?? null;
+
+            if (!$userId) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not authenticated'
+                ], 401);
+            }
+
+            // Get document details first
+            $document = DB::selectOne("
+                SELECT TRX_UID, DocNo, LastDocStatus, Editable 
+                FROM dbo.INV_MR_Issued 
+                WHERE TRX_UID = ?
+            ", [$trxUid]);
+
+            if (!$document) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Document not found'
+                ], 404);
+            }
+
+            // Update LastDocStatus to 3 (Dept Verified) and Editable to 0
+            DB::update("
+                UPDATE dbo.INV_MR_Issued 
+                SET LastDocStatus = 3, 
+                    Editable = 0
+                WHERE TRX_UID = ?
+            ", [$trxUid]);
+
+            // Log the action (try-catch untuk handle jika tabel tidak ada)
+            try {
+                DB::insert("
+                    INSERT INTO dbo.INV_TRX_LOG (TRX_UID, ActionWhat, ActionDate, ActionBy, ModuleId)
+                    VALUES (?, ?, GETDATE(), ?, ?)
+                ", [$trxUid, 'Department Approval', $userId, self::MODULE_ID]);
+            } catch (\Exception $logError) {
+                Log::warning('Failed to log action', [
+                    'error' => $logError->getMessage(),
+                    'trx_uid' => $trxUid
+                ]);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Document approved by department successfully.',
+                'data' => [
+                    'trx_uid' => $trxUid,
+                    'doc_no' => $document->DocNo,
+                    'last_doc_status' => 3,
+                    'editable' => 0
+                ]
+            ]);
+
+        } catch (\Exception $e) {
+            Log::error('Error approving document', [
+                'error' => $e->getMessage(),
+                'trx_uid' => $trxUid,
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Error approving document: ' . $e->getMessage()
+            ], 500);
+        }
+    }
 }
+
