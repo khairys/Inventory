@@ -221,6 +221,33 @@ class ReceivedDocumentService implements ReceivedDocumentServiceInterface
     }
 
     /**
+     * Get document header by TRX_UID
+     *
+     * @param string $trxUid
+     * @return object|null
+     */
+    public function getHeaderByTrxUid(string $trxUid): ?object
+    {
+        // Try INV_MR_Receive first - use SELECT * to get all available columns
+        $header = DB::selectOne(
+            "SELECT *, 'INV_MR_Receive' as SourceTable 
+             FROM INV_MR_Receive WHERE TRX_UID = ?", 
+            [$trxUid]
+        );
+        
+        if (!$header) {
+            // Try INV_MR_Issued
+            $header = DB::selectOne(
+                "SELECT *, 'INV_MR_Issued' as SourceTable 
+                 FROM INV_MR_Issued WHERE TRX_UID = ?", 
+                [$trxUid]
+            );
+        }
+        
+        return $header;
+    }
+
+    /**
      * Create new document
      *
      * @param array $data

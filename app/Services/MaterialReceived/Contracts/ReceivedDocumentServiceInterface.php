@@ -35,6 +35,14 @@ interface ReceivedDocumentServiceInterface
     public function getDetails(string $trxUid): array;
 
     /**
+     * Get document header by TRX_UID
+     *
+     * @param string $trxUid
+     * @return object|null
+     */
+    public function getHeaderByTrxUid(string $trxUid): ?object;
+
+    /**
      * Create new document
      *
      * @param array $data

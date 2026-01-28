@@ -138,7 +138,7 @@ class ReceivedController extends Controller
     // =========================================================================
 
     /**
-     * Get document details by TRX_UID (for expandable row)
+     * Get document details by TRX_UID (for expandable row and form editing)
      * 
      * @param string $trxUid
      * @return \Illuminate\Http\JsonResponse
@@ -152,8 +152,13 @@ class ReceivedController extends Controller
         try {
             $result = $this->documentService->getDetails($trxUid);
             
+            // Also get header info for form editing
+            $header = $this->documentService->getHeaderByTrxUid($trxUid);
+            
             return response()->json([
                 'success' => true,
+                'header' => $header,
+                'items' => $result['details'], // Alias details as items for JS compatibility
                 'details' => $result['details'],
                 'sourceTable' => $result['sourceTable']
             ]);

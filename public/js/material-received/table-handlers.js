@@ -18,9 +18,16 @@ function selectRow(element, trxUid) {
     // Add selection to clicked row
     element.classList.add('selected-row');
     
-    // Store selected TRX_UID
+    // Store selected row data
     window.selectedTrxUid = trxUid;
-    console.log('Selected row:', trxUid);
+    window.selectedRowElement = element;
+    window.selectedRowData = {
+        trxUid: trxUid,
+        docNo: element.dataset.docno || '',
+        dataStatus: element.dataset.status || 'Open Data'
+    };
+    
+    console.log('Row selected:', window.selectedRowData);
 }
 
 /**
@@ -75,10 +82,22 @@ function toggleDetails(event, button, trxUid) {
  */
 async function loadItemDetails(trxUid, container) {
     try {
-        const response = await fetch(`${window.APP_ROUTES.materialReceivedDetails.replace('__ID__', trxUid)}`);
-        const data = await response.json();
+        const url = window.APP_ROUTES.materialReceivedDetails.replace('__ID__', trxUid);
+        console.log('📦 Loading details from:', url);
         
-        if (data.success && data.items && data.items.length > 0) {
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        
+        const data = await response.json();
+        console.log('📦 Details response:', data);
+        
+        // API returns 'details' not 'items'
+        const items = data.details || data.items || [];
+        
+        if (data.success && items.length > 0) {
             let html = `
                 <div class="overflow-x-auto">
                     <table class="min-w-full text-xs">
@@ -95,15 +114,15 @@ async function loadItemDetails(trxUid, container) {
                         <tbody class="divide-y divide-gray-200">
             `;
             
-            data.items.forEach(item => {
+            items.forEach(item => {
                 html += `
                     <tr class="hover:bg-white">
                         <td class="px-3 py-2 text-blue-600 font-medium">${item.ItemCode || ''}</td>
                         <td class="px-3 py-2 text-gray-700">${item.ItemName || ''}</td>
                         <td class="px-3 py-2 text-gray-600">${item.Brand || ''}</td>
-                        <td class="px-3 py-2 text-right text-gray-700">${parseFloat(item.QtyTotal || 0).toFixed(2)}</td>
-                        <td class="px-3 py-2 text-gray-600">${item.UnitContent || ''}</td>
-                        <td class="px-3 py-2 text-gray-500">${item.LineRemark || '-'}</td>
+                        <td class="px-3 py-2 text-right text-gray-700">${parseFloat(item.QtyTotal || item.Qty || 0).toFixed(2)}</td>
+                        <td class="px-3 py-2 text-gray-600">${item.UnitContent || item.Unit || ''}</td>
+                        <td class="px-3 py-2 text-gray-500">${item.LineRemark || item.Remark || '-'}</td>
                     </tr>
                 `;
             });
@@ -157,11 +176,19 @@ async function openDetailWithStatusCheck(trxUid, status) {
  * Edit Selected Row
  */
 function editSelectedRow() {
-    if (!window.selectedTrxUid) {
+    // Check if a row is selected
+    if (!window.selectedTrxUid || !window.selectedRowData) {
         customAlert('Please select a row to edit', 'Warning');
         return;
     }
-    openDetail(window.selectedTrxUid);
+    
+    const trxUid = window.selectedTrxUid;
+    const status = window.selectedRowData.dataStatus || 'Open Data';
+    
+    console.log('📝 Edit selected row:', trxUid, 'Status:', status);
+    
+    // Use openDetailWithStatusCheck to handle status validation
+    openDetailWithStatusCheck(trxUid, status);
 }
 
 /**

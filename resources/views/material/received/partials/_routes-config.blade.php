@@ -2,8 +2,8 @@
 <script>
     window.APP_ROUTES = {
         materialReceivedIndex: '{{ route("material.received.index") }}',
-        materialReceivedShow: '{{ route("material.received.show", ["docNo" => "__ID__"]) }}'.replace('/__ID__', ''),
-        materialReceivedDetails: '{{ route("material.received.details", ["trxUid" => "__ID__"]) }}'.replace('/__ID__', ''),
+        materialReceivedShow: '{{ route("material.received.show", ["docNo" => "__ID__"]) }}',
+        materialReceivedDetails: '{{ route("material.received.details", ["trxUid" => "__ID__"]) }}',
         materialReceivedUpdateDetails: '{{ route("material.received.update-details") }}',
         materialReceivedExport: '{{ route("material.received.export") }}',
         materialReceivedDepartments: '{{ route("material.received.departments") }}',
@@ -16,15 +16,15 @@
         materialReceivedPeriods: '{{ route("material.received.periods") }}',
         materialReceivedSavePeriod: '{{ route("material.received.save-period") }}',
         materialReceivedStore: '{{ route("material.received.store") }}',
-        materialReceivedUpdate: '{{ route("material.received.update", ["trxUid" => "__ID__"]) }}'.replace('/__ID__', ''),
-        materialReceivedDestroy: '{{ route("material.received.destroy", ["trxUid" => "__ID__"]) }}'.replace('/__ID__', ''),
+        materialReceivedUpdate: '{{ route("material.received.update", ["trxUid" => "__ID__"]) }}',
+        materialReceivedDestroy: '{{ route("material.received.destroy", ["trxUid" => "__ID__"]) }}',
         materialReceivedTransactionLog: '{{ route("material.received.transaction-log", ["trxUid" => "__ID__"]) }}',
-        materialReceivedActionPrint: '{{ route("material.received.action.print", ["trxUid" => "__TRXUID__"]) }}',
-        materialReceivedActionAppDept: '{{ route("material.received.action.app-dept", ["trxUid" => "__TRXUID__"]) }}',
+        materialReceivedActionPrint: '{{ route("material.received.action.print", ["trxUid" => "__ID__"]) }}',
+        materialReceivedActionAppDept: '{{ route("material.received.action.app-dept", ["trxUid" => "__ID__"]) }}',
         // Dynamic Actions & Approval Routes
         materialReceivedAvailableActions: '{{ route("material.received.available-actions") }}',
-        materialReceivedApprove: '{{ route("material.received.approve", ["trxUid" => "__TRXUID__"]) }}',
-        materialReceivedApprovalHistory: '{{ route("material.received.approval-history", ["trxUid" => "__TRXUID__"]) }}'
+        materialReceivedApprove: '{{ route("material.received.approve", ["trxUid" => "__ID__"]) }}',
+        materialReceivedApprovalHistory: '{{ route("material.received.approval-history", ["trxUid" => "__ID__"]) }}'
     };
     
     // Data dari server
