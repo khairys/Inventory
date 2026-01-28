@@ -1,0 +1,13 @@
+/**
+ * Material Received - Main CSS Entry Point
+ * Imports all modular stylesheets
+ * 
+ * Module Structure:
+ * - base.css: Row selection, table base styles
+ * - dropdown.css: Document type dropdown styles
+ * - modal.css: Modal animations and styles
+ */
+
+@import url('base.css');
+@import url('dropdown.css');
+@import url('modal.css');

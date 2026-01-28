@@ -1,0 +1,84 @@
+/**
+ * Material Received - Modal Styles
+ * Period Modal, Transaction Log Modal, and other modal animations
+ */
+
+/* Period Modal Animations */
+@keyframes fade-in {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.animate-fade-in {
+    animation: fade-in 0.2s ease-out;
+}
+
+#periodTableBody tr {
+    transition: all 0.15s ease;
+}
+
+#periodTableBody tr:hover {
+    background-color: #f0f9ff;
+    transform: scale(1.001);
+}
+
+#periodTableBody tr.selected-period {
+    background-color: #dbeafe;
+    border-left: 3px solid #2563eb;
+}
+
+/* Transaction Log Modal */
+#transactionLogBody tr {
+    transition: background-color 0.15s ease;
+}
+
+#transactionLogBody tr:hover {
+    background-color: #f0f9ff;
+}
+
+#transactionLogBody tr.highlight {
+    background-color: #fef3c7;
+    animation: highlight-fade 2s ease-out;
+}
+
+@keyframes highlight-fade {
+    0% {
+        background-color: #fef3c7;
+    }
+    100% {
+        background-color: transparent;
+    }
+}
+
+/* Modal Backdrop */
+.modal-backdrop {
+    background-color: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(2px);
+}
+
+/* Modal Content Animation */
+.modal-content {
+    animation: modalSlideIn 0.25s ease-out;
+}
+
+@keyframes modalSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Body scroll lock when modal is open */
+body.modal-open {
+    overflow: hidden;
+}
