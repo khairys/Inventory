@@ -27,9 +27,229 @@
             materialStockData: '{{ route("material.stock.data") }}',
             materialStockStockCard: '{{ route("material.stock.stock-card") }}',
             materialStockPriceHistory: '{{ route("material.stock.price-history") }}',
-            materialStockExport: '{{ route("material.stock.export") }}'
+            materialStockExport: '{{ route("material.stock.export") }}',
+            materialStockAvailableActions: '{{ route("material.stock.available-actions") }}',
+            materialStockViewDetail: '{{ route("material.stock.view-detail") }}',
+            materialStockViewHistory: '{{ route("material.stock.view-history") }}',
+            materialStockExportAdvanced: '{{ route("material.stock.export-advanced") }}'
         };
     </script>
+    
+    <style>
+        /* Action Dropdown Styles */
+        .action-dropdown {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            min-width: 280px;
+            max-width: 350px;
+            animation: fadeInDown 0.2s ease-out;
+        }
+        
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .action-dropdown-header {
+            padding: 12px 16px;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 8px 8px 0 0;
+        }
+        
+        .action-dropdown-header .close-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+        
+        .action-dropdown-header .close-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .action-dropdown-info {
+            padding: 10px 16px;
+            background: #f9fafb;
+            border-bottom: 1px solid #e5e7eb;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            font-size: 12px;
+        }
+        
+        .action-dropdown-info .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 8px;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .action-dropdown-body {
+            padding: 8px;
+            max-height: 350px;
+            overflow-y: auto;
+        }
+        
+        .action-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border: 1px solid #e5e7eb;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 13px;
+            margin-bottom: 6px;
+            text-align: left;
+        }
+        
+        .action-btn:hover:not(:disabled) {
+            background: #f3f4f6;
+            border-color: #d1d5db;
+            transform: translateX(4px);
+        }
+        
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: #f9fafb;
+        }
+        
+        .action-btn.btn-primary {
+            border-color: #3b82f6;
+            color: #1e40af;
+        }
+        
+        .action-btn.btn-primary:hover:not(:disabled) {
+            background: #eff6ff;
+            border-color: #2563eb;
+        }
+        
+        .action-btn.btn-success {
+            border-color: #10b981;
+            color: #065f46;
+        }
+        
+        .action-btn.btn-success:hover:not(:disabled) {
+            background: #d1fae5;
+            border-color: #059669;
+        }
+        
+        .action-btn.btn-info {
+            border-color: #06b6d4;
+            color: #0e7490;
+        }
+        
+        .action-btn.btn-info:hover:not(:disabled) {
+            background: #cffafe;
+            border-color: #0891b2;
+        }
+        
+        .action-btn svg {
+            flex-shrink: 0;
+        }
+        
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            max-height: 90vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+        }
+        
+        .modal-header {
+            padding: 16px 20px;
+            border-bottom: 2px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .modal-body {
+            padding: 20px;
+            overflow-y: auto;
+            flex: 1;
+        }
+        
+        .modal-footer {
+            padding: 12px 20px;
+            border-top: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            background: #f9fafb;
+        }
+        
+        .detail-section {
+            padding: 16px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            background: #f9fafb;
+        }
+        
+        .action-icon-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            border: 1px solid #e5e7eb;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .action-icon-btn:hover {
+            background: #f3f4f6;
+            border-color: #3b82f6;
+            color: #3b82f6;
+            transform: scale(1.05);
+        }
+    </style>
 </head>
 <body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
 
@@ -224,7 +444,6 @@
                     <table class="w-full text-xs">
                         <thead class="bg-gray-100 sticky top-0 z-10">
                             <tr>
-                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 40px;">List</th>
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="min-width: 120px;">Item Code</th>
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="min-width: 250px;">Item Name</th>
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 60px;">Unit</th>
@@ -240,14 +459,14 @@
                         </thead>
                         <tbody id="tableBody" class="divide-y divide-gray-100">
                             <tr>
-                                <td colspan="12" class="px-2 py-12 text-center text-gray-400">
+                                <td colspan="11" class="px-2 py-12 text-center text-gray-400">
                                     <div class="text-sm">Loading data...</div>
                                 </td>
                             </tr>
                         </tbody>
                         <tfoot class="bg-gradient-to-r from-blue-900 to-blue-700 sticky bottom-0 z-10">
                             <tr>
-                                <td colspan="9" class="px-2 py-2 text-center text-white font-bold text-xs">Grand Total:</td>
+                                <td colspan="8" class="px-2 py-2 text-center text-white font-bold text-xs">Grand Total:</td>
                                 <td class="px-2 py-2 text-center text-yellow-300 font-bold text-xs" id="footerSubtotal">0.00</td>
                                 <td class="px-2 py-2 text-center text-yellow-300 font-bold text-xs" id="footerPPN">0.00</td>
                                 <td class="px-2 py-2 text-center text-green-300 font-bold text-sm" id="footerTotal">0.00</td>

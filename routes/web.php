@@ -91,6 +91,12 @@ Route::middleware(['user.session'])->group(function () {
             Route::get('/stock-card', [StockController::class, 'getStockCard'])->name('stock-card');
             Route::get('/price-history', [StockController::class, 'getPriceHistory'])->name('price-history');
             Route::get('/export', [StockController::class, 'export'])->name('export');
+            
+            // New action routes with privilege checking
+            Route::get('/available-actions', [StockController::class, 'getAvailableActions'])->name('available-actions');
+            Route::get('/view-detail', [StockController::class, 'viewDetail'])->name('view-detail');
+            Route::get('/view-history', [StockController::class, 'viewHistory'])->name('view-history');
+            Route::get('/export-advanced', [StockController::class, 'exportStockAdvanced'])->name('export-advanced');
         });
     
     // Generic Module Route (for modules under construction)

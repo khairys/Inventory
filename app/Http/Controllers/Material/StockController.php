@@ -393,4 +393,443 @@ class StockController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Get available actions for Material Stock based on user privileges
+     * Calls SP_ZMODULE_ListActionGET to retrieve allowed actions
+     */
+    public function getAvailableActions(Request $request)
+    {
+        try {
+            $user = Session::get('user');
+            $userId = $user['UserId'] ?? 0;
+            $itemCode = $request->get('item_code');
+            
+            // Call SP to get actions based on user privileges
+            $actions = DB::select("EXEC SP_ZMODULE_ListActionGET ?, ?", [
+                self::MODULE_ID,  // ModuleId 85 for Material Stock
+                $userId
+            ]);
+            
+            // Get item stock info if itemCode provided
+            $stockInfo = null;
+            if ($itemCode) {
+                $stockData = DB::selectOne("
+                    SELECT ItemCode, OnhandStock, Ordered, OnPacking, Delivered
+                    FROM INV_sSUM
+                    WHERE ItemCode = ?
+                ", [$itemCode]);
+                $stockInfo = $stockData;
+            }
+            
+            // Filter actions based on context (stock availability, etc.)
+            $filteredActions = collect($actions)->map(function($action) use ($stockInfo, $userId) {
+                $actionId = $action->IdAction ?? 0;
+                $actionName = $this->getActionName($actionId);
+                $enabled = true;
+                $reason = '';
+                
+                // Apply business rules based on stock context
+                switch ($actionId) {
+                    case 1: // Open (View Detail) - Always enabled
+                        break;
+                    case 2: // Print (Export) - Check privilege
+                        $enabled = can_perform_action(self::MODULE_ID, 'Print');
+                        $reason = $enabled ? '' : 'No export permission';
+                        break;
+                    case 11: // Open Doc (View History) - Always enabled if can view
+                        $enabled = can_perform_action(self::MODULE_ID, 'Open');
+                        break;
+                    case 7: // AppCEO - Not applicable for stock
+                        $enabled = false;
+                        $reason = 'Not applicable for inventory';
+                        break;
+                }
+                
+                // Check stock availability for transaction actions
+                if ($stockInfo && in_array($actionId, [1, 2, 11])) {
+                    $onhandStock = $stockInfo->OnhandStock ?? 0;
+                    if ($onhandStock <= 0 && $actionId == 1) {
+                        $reason = 'No stock available';
+                    }
+                }
+                
+                return [
+                    'IdAction' => $actionId,
+                    'ActionName' => $actionName,
+                    'ActionIndex' => $action->ActionIndex ?? 0,
+                    'Enabled' => $enabled,
+                    'Reason' => $reason,
+                    'Icon' => $this->getActionIcon($actionId),
+                    'Class' => $this->getActionClass($actionId)
+                ];
+            })->filter(function($action) {
+                // Only return relevant actions for stock module
+                return in_array($action['IdAction'], [1, 2, 11]);
+            })->values();
+            
+            return response()->json([
+                'success' => true,
+                'actions' => $filteredActions,
+                'stockInfo' => $stockInfo
+            ]);
+            
+        } catch (\Exception $e) {
+            Log::error('Get available actions error: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to retrieve available actions: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Check if user has specific action privilege
+     * Reusable helper function for privilege validation
+     */
+    private function checkActionPrivilege($actionName)
+    {
+        return can_perform_action(self::MODULE_ID, $actionName);
+    }
+
+    /**
+     * View detailed stock information for specific item
+     * Requires: Open action privilege
+     */
+    public function viewDetail(Request $request)
+    {
+        // Check privilege
+        if (!$this->checkActionPrivilege('Open')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to view stock details'
+            ], 403);
+        }
+        
+        try {
+            $itemCode = $request->get('item_code');
+            
+            if (empty($itemCode)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Item code is required'
+                ], 400);
+            }
+            
+            // Get item master data
+            $itemData = DB::selectOne("
+                SELECT 
+                    ItemCode,
+                    ItemName,
+                    CAST(Spec07 as VARCHAR) as Brand,
+                    ISNULL(BasePrice, 0) as BasePrice,
+                    ItemGroup,
+                    ItemType,
+                    Description
+                FROM FA_ItemMasterData
+                WHERE ItemCode = ?
+            ", [$itemCode]);
+            
+            // Get stock summary data
+            $stockSummary = DB::selectOne("
+                SELECT 
+                    ItemCode,
+                    Location,
+                    OnhandStock,
+                    Ordered,
+                    OnPacking,
+                    Delivered,
+                    AvailableStock,
+                    ReservedStock
+                FROM INV_sSUM
+                WHERE ItemCode = ?
+            ", [$itemCode]);
+            
+            // Get lot details
+            $lotDetails = DB::select("
+                SELECT 
+                    LineUID,
+                    DocNo,
+                    ItemCode,
+                    LotNumberComplete,
+                    QtyOnHand,
+                    Location,
+                    LineRemark,
+                    ExpiredDate
+                FROM INV_sDET
+                WHERE ItemCode = ? AND QtyOnHand > 0
+                ORDER BY ExpiredDate, LotNumberComplete
+            ", [$itemCode]);
+            
+            return response()->json([
+                'success' => true,
+                'itemData' => $itemData,
+                'stockSummary' => $stockSummary,
+                'lotDetails' => $lotDetails
+            ]);
+            
+        } catch (\Exception $e) {
+            Log::error('View stock detail error: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to retrieve stock details: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * View stock transaction history for specific item
+     * Requires: Open action privilege
+     */
+    public function viewHistory(Request $request)
+    {
+        // Check privilege
+        if (!$this->checkActionPrivilege('Open')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to view stock history'
+            ], 403);
+        }
+        
+        try {
+            $itemCode = $request->get('item_code');
+            $dateFrom = $request->get('date_from', date('Y-m-01'));
+            $dateTo = $request->get('date_to', date('Y-m-d'));
+            $user = Session::get('user');
+            $deptId = $user['DeptId'] ?? 0;
+            
+            if (empty($itemCode)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Item code is required'
+                ], 400);
+            }
+            
+            // Get transaction history from INV_sDET
+            $history = DB::select("
+                SELECT 
+                    d.LineUID,
+                    d.DocNo,
+                    d.ItemCode,
+                    i.ItemName,
+                    d.LotNumberComplete,
+                    d.QtyOnHand,
+                    d.Location,
+                    d.LineRemark,
+                    d.CreatedDate,
+                    d.CreatedBy,
+                    u.NamaUser as CreatedByName
+                FROM INV_sDET d
+                LEFT JOIN FA_ItemMasterData i ON d.ItemCode = i.ItemCode
+                LEFT JOIN V_HR_mUser u ON d.CreatedBy = u.UserId
+                WHERE d.ItemCode = ?
+                AND d.CreatedDate BETWEEN ? AND ?
+                ORDER BY d.CreatedDate DESC
+            ", [$itemCode, $dateFrom, $dateTo]);
+            
+            return response()->json([
+                'success' => true,
+                'data' => $history,
+                'itemCode' => $itemCode,
+                'dateFrom' => $dateFrom,
+                'dateTo' => $dateTo
+            ]);
+            
+        } catch (\Exception $e) {
+            Log::error('View history error: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to retrieve transaction history: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Export stock data with advanced filtering
+     * Requires: Print action privilege
+     */
+    public function exportStockAdvanced(Request $request)
+    {
+        // Check privilege
+        if (!$this->checkActionPrivilege('Print')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to export stock data'
+            ], 403);
+        }
+        
+        try {
+            $itemCode = $request->get('item_code');
+            $category = $request->get('category', 'ALL');
+            $dateFrom = $request->get('date_from', date('Y-m-01'));
+            $dateTo = $request->get('date_to', date('Y-m-d'));
+            $includeZeroStock = $request->get('include_zero_stock', false);
+            
+            // Build query based on filters
+            $query = "
+                SELECT 
+                    s.ItemCode,
+                    i.ItemName,
+                    CAST(i.Spec07 as VARCHAR) as Brand,
+                    s.Location,
+                    s.OnhandStock,
+                    s.Ordered,
+                    s.OnPacking,
+                    s.Delivered,
+                    s.AvailableStock,
+                    i.BasePrice,
+                    (s.OnhandStock * i.BasePrice) as TotalValue
+                FROM INV_sSUM s
+                LEFT JOIN FA_ItemMasterData i ON s.ItemCode = i.ItemCode
+                WHERE 1=1
+            ";
+            
+            $params = [];
+            
+            if ($itemCode) {
+                $query .= " AND s.ItemCode = ?";
+                $params[] = $itemCode;
+            }
+            
+            if (!$includeZeroStock) {
+                $query .= " AND s.OnhandStock > 0";
+            }
+            
+            $query .= " ORDER BY s.ItemCode";
+            
+            $stockData = DB::select($query, $params);
+            
+            // Create Excel file
+            $spreadsheet = new Spreadsheet();
+            $sheet = $spreadsheet->getActiveSheet();
+            
+            // Headers
+            $sheet->setCellValue('A1', 'Material Stock Export');
+            $sheet->mergeCells('A1:K1');
+            $sheet->getStyle('A1')->applyFromArray([
+                'font' => ['bold' => true, 'size' => 16],
+                'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER]
+            ]);
+            
+            $sheet->setCellValue('A2', "Export Date: " . date('Y-m-d H:i:s'));
+            $sheet->mergeCells('A2:K2');
+            
+            $headers = ['Item Code', 'Item Name', 'Brand', 'Location', 'On Hand', 
+                       'Ordered', 'On Packing', 'Delivered', 'Available', 'Price', 'Total Value'];
+            foreach ($headers as $col => $header) {
+                $sheet->setCellValue(chr(65 + $col) . '4', $header);
+            }
+            
+            $sheet->getStyle('A4:K4')->applyFromArray([
+                'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+                'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '4472C4']],
+                'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
+                'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN]]
+            ]);
+            
+            $row = 5;
+            foreach ($stockData as $stock) {
+                $sheet->setCellValue('A' . $row, $stock->ItemCode ?? '');
+                $sheet->setCellValue('B' . $row, $stock->ItemName ?? '');
+                $sheet->setCellValue('C' . $row, $stock->Brand ?? '');
+                $sheet->setCellValue('D' . $row, $stock->Location ?? '');
+                $sheet->setCellValue('E' . $row, $stock->OnhandStock ?? 0);
+                $sheet->setCellValue('F' . $row, $stock->Ordered ?? 0);
+                $sheet->setCellValue('G' . $row, $stock->OnPacking ?? 0);
+                $sheet->setCellValue('H' . $row, $stock->Delivered ?? 0);
+                $sheet->setCellValue('I' . $row, $stock->AvailableStock ?? 0);
+                $sheet->setCellValue('J' . $row, $stock->BasePrice ?? 0);
+                $sheet->setCellValue('K' . $row, $stock->TotalValue ?? 0);
+                $row++;
+            }
+            
+            // Auto-size columns
+            foreach (range('A', 'K') as $col) {
+                $sheet->getColumnDimension($col)->setAutoSize(true);
+            }
+            
+            // Log export action
+            Log::info('Stock data exported', [
+                'user_id' => Session::get('user')['UserId'] ?? 0,
+                'module_id' => self::MODULE_ID,
+                'action' => 'Export',
+                'filters' => $request->all()
+            ]);
+            
+            $writer = new Xlsx($spreadsheet);
+            $filename = 'Stock_Export_' . date('Ymd_His') . '.xlsx';
+            
+            header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            header("Content-Disposition: attachment;filename=\"$filename\"");
+            header('Cache-Control: max-age=0');
+            
+            $writer->save('php://output');
+            exit;
+            
+        } catch (\Exception $e) {
+            Log::error('Export stock error: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to export stock data: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Get action name based on IdAction
+     */
+    private function getActionName($idAction)
+    {
+        $actionNames = [
+            0 => 'No Action',
+            1 => 'Open',
+            2 => 'Print',
+            3 => 'AppDept',
+            4 => 'AppGM',
+            5 => 'AppFin',
+            6 => 'Posting',
+            7 => 'AppCEO',
+            8 => 'Activation',
+            9 => 'Revision',
+            10 => 'Cancel',
+            11 => 'Open Doc',
+            12 => 'Re-Print',
+            13 => 'Re-Process',
+            14 => 'App/Sign',
+            15 => 'UnApprove',
+            16 => 'Invoiced'
+        ];
+        
+        return $actionNames[$idAction] ?? 'Unknown';
+    }
+
+    /**
+     * Get icon class for action
+     */
+    private function getActionIcon($idAction)
+    {
+        $icons = [
+            1 => 'eye',           // Open/View
+            2 => 'download',      // Print/Export
+            11 => 'clock',        // History
+            7 => 'check-circle'   // Approve
+        ];
+        
+        return $icons[$idAction] ?? 'circle';
+    }
+
+    /**
+     * Get CSS class for action button
+     */
+    private function getActionClass($idAction)
+    {
+        $classes = [
+            1 => 'btn-primary',    // Open - Blue
+            2 => 'btn-success',    // Export - Green
+            11 => 'btn-info',      // History - Cyan
+            7 => 'btn-warning'     // Approve - Yellow
+        ];
+        
+        return $classes[$idAction] ?? 'btn-secondary';
+    }
 }
