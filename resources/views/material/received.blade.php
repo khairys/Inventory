@@ -10,6 +10,13 @@
     <link rel="preconnect" href="https://cdn.tailwindcss.com">
     <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
     
+    <!-- jQuery (Required for DataTables) -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+    
+    <!-- DataTables CSS & JS -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
+    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+    
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     
@@ -1024,8 +1031,11 @@
         </div>
     </div>
 
-    <!-- Material Received JavaScript -->
-    <script src="{{ asset('js/material-received.js') }}?v={{ time() }}"></script>
+    <!-- Material Received JavaScript Modules -->
+    <script type="module" src="{{ asset('js/material-received/main.js') }}?v={{ time() }}"></script>
+    
+    <!-- Fallback untuk browser yang tidak support ES6 modules -->
+    <script nomodule src="{{ asset('js/material-received.js') }}?v={{ time() }}"></script>
     
     <!-- Action Dropdown Styles & Script -->
     <style>
@@ -1060,218 +1070,8 @@
         }
     </style>
     
-    <script>
-        // Custom Alert & Confirm Functions - Using window to avoid redeclaration
-        window.alertCallback = window.alertCallback || null;
-        
-        window.customAlert = function(message, title = 'Alert') {
-            return new Promise((resolve) => {
-                document.getElementById('alertTitle').innerHTML = `
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                    </svg>
-                    ${title}
-                `;
-                document.getElementById('alertMessage').innerHTML = message;
-                document.getElementById('alertBtnCancel').style.display = 'none';
-                document.getElementById('alertBtnOk').textContent = 'OK';
-                document.getElementById('customAlert').style.display = 'flex';
-                document.body.classList.add('modal-open');
-                window.alertCallback = () => {
-                    resolve(true);
-                };
-            });
-        };
-
-        window.customConfirm = function(message, title = 'Confirmation') {
-            return new Promise((resolve) => {
-                document.getElementById('alertTitle').innerHTML = `
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                    ${title}
-                `;
-                document.getElementById('alertMessage').innerHTML = message;
-                document.getElementById('alertBtnCancel').style.display = 'inline-block';
-                document.getElementById('alertBtnOk').textContent = 'Yes';
-                document.getElementById('customAlert').style.display = 'flex';
-                document.body.classList.add('modal-open');
-                window.alertCallback = (result) => {
-                    resolve(result);
-                };
-            });
-        };
-
-        window.closeCustomAlert = function(result) {
-            document.getElementById('customAlert').style.display = 'none';
-            document.body.classList.remove('modal-open');
-            if (window.alertCallback) {
-                window.alertCallback(result);
-                window.alertCallback = null;
-            }
-        };
-        
-        // Toggle Action Dropdown
-        window.toggleActionDropdown = function(button, trxUid) {
-            const dropdown = button.nextElementSibling;
-            const allDropdowns = document.querySelectorAll('.action-dropdown');
-            
-            // Close all other dropdowns
-            allDropdowns.forEach(dd => {
-                if (dd !== dropdown) {
-                    dd.classList.add('hidden');
-                }
-            });
-            
-            // Toggle current dropdown
-            dropdown.classList.toggle('hidden');
-        };
-        
-        // Close dropdown when clicking outside
-        document.addEventListener('click', function(event) {
-            if (!event.target.closest('.action-dropdown-container')) {
-                const allDropdowns = document.querySelectorAll('.action-dropdown');
-                allDropdowns.forEach(dd => dd.classList.add('hidden'));
-            }
-        });
-        
-        // Handle action clicks
-        window.handleAction = function(action, trxUid, docNo) {
-            // Close dropdown
-            const allDropdowns = document.querySelectorAll('.action-dropdown');
-            allDropdowns.forEach(dd => dd.classList.add('hidden'));
-            
-            console.log('Action:', action, 'TRX_UID:', trxUid, 'DocNo:', docNo);
-            
-            switch(action) {
-                case 'appCEO':
-                    handleAppCEO(trxUid, docNo);
-                    break;
-                case 'openDoc':
-                    // Open document (not implemented yet)
-                    customAlert('Open Doc feature will be implemented soon.', 'Feature Not Available');
-                    break;
-                case 'cancel':
-                    // Just close dropdown - no action needed
-                    break;
-                case 'appDept':
-                    handleAppDept(trxUid, docNo);
-                    break;
-                case 'print':
-                    handlePrint(trxUid, docNo);
-                    break;
-                case 'open':
-                    // Open document detail
-                    if (typeof openDetailWithStatusCheck === 'function') {
-                        openDetailWithStatusCheck(docNo, 'Open Data');
-                    } else {
-                        window.location.href = window.APP_ROUTES.materialReceivedShow.replace('__ID__', docNo);
-                    }
-                    break;
-                default:
-                    console.log('Unknown action:', action);
-            }
-        };
-
-        // Handle Print Action
-        async function handlePrint(trxUid, docNo) {
-            const confirmed = await customConfirm(`Print document ${docNo}?`, 'Print Document');
-            if (!confirmed) return;
-
-            const url = window.APP_ROUTES.materialReceivedActionPrint.replace('__TRXUID__', trxUid);
-            console.log('Print URL:', url);
-            
-            try {
-                const response = await fetch(url, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                        'Accept': 'application/json'
-                    }
-                });
-
-                console.log('Response status:', response.status);
-                console.log('Response headers:', response.headers);
-
-                // Check if response is JSON
-                const contentType = response.headers.get('content-type');
-                console.log('Content-Type:', contentType);
-                
-                if (!contentType || !contentType.includes('application/json')) {
-                    const text = await response.text();
-                    console.error('Non-JSON response:', text);
-                    await customAlert(`Server returned an invalid response.<br><br>Status: ${response.status}<br>Content-Type: ${contentType}<br><br>Please check browser console for details.`, 'Error');
-                    return;
-                }
-
-                const data = await response.json();
-                console.log('Response data:', data);
-                
-                if (data.success) {
-                    // Trigger browser print dialog
-                    setTimeout(() => {
-                        window.print();
-                    }, 100);
-                    
-                    // Reload page to show updated status after printing
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 1500);
-                } else {
-                    await customAlert('Error: ' + data.message, 'Error');
-                }
-            } catch (error) {
-                console.error('Fetch error:', error);
-                await customAlert('An error occurred while printing the document:<br>' + error.message, 'Error');
-            }
-        }
-
-        // Handle App Dept Action
-        async function handleAppDept(trxUid, docNo) {
-            const confirmed = await customConfirm(`Approve document ${docNo} by department?`, 'Department Approval');
-            if (!confirmed) return;
-
-            const url = window.APP_ROUTES.materialReceivedActionAppDept.replace('__TRXUID__', trxUid);
-            
-            try {
-                const response = await fetch(url, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                        'Accept': 'application/json'
-                    }
-                });
-
-                // Check if response is JSON
-                const contentType = response.headers.get('content-type');
-                if (!contentType || !contentType.includes('application/json')) {
-                    const text = await response.text();
-                    console.error('Non-JSON response:', text);
-                    await customAlert('Server returned an invalid response. Please check console for details.', 'Error');
-                    return;
-                }
-
-                const data = await response.json();
-                
-                if (data.success) {
-                    await customAlert(data.message, 'Success');
-                    window.location.reload();
-                } else {
-                    await customAlert('Error: ' + data.message, 'Error');
-                }
-            } catch (error) {
-                console.error('Error:', error);
-                await customAlert('An error occurred while approving the document: ' + error.message, 'Error');
-            }
-        }
-
-        // Handle App CEO Action (placeholder for future implementation)
-        async function handleAppCEO(trxUid, docNo) {
-            await customAlert('App CEO feature will be implemented soon for document: ' + docNo, 'Feature Not Available');
-        }
-    </script>
+    <!-- JavaScript inline scripts removed - all functions now handled by ES6 modules -->
+    <!-- See: public/js/material-received/main.js for global exports -->
     
     <!-- Modal Not Permitted -->
     @include('components.modal-not-permitted')

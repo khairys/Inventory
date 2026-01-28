@@ -4,7 +4,15 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ModuleController;
-use App\Http\Controllers\Material\{IssuedController, ReceivedController, StockController};
+use App\Http\Controllers\Material\{
+    IssuedController,
+    IssuedApiController,
+    IssuedExportController,
+    ReceivedController, 
+    ReceivedApiController,
+    ReceivedExportController,
+    StockController
+};
 
 Route::get('/', fn() => redirect()->route('dashboard'));
 
@@ -21,19 +29,22 @@ Route::middleware(['user.session'])->group(function () {
         ->name('material.issued.')
         ->group(function () {
             Route::get('/', [IssuedController::class, 'index'])->name('index');
-            Route::get('/export', [IssuedController::class, 'export'])->name('export');
-            Route::get('/export-detail/{docNo}', [IssuedController::class, 'exportDetail'])->name('export-detail');
-            Route::get('/departments', [IssuedController::class, 'getDepartments'])->name('departments');
-            Route::get('/document-series', [IssuedController::class, 'getDocumentSeries'])->name('document-series');
-            Route::get('/shipto', [IssuedController::class, 'getShipTo'])->name('shipto');
-            Route::get('/vehicles', [IssuedController::class, 'getVehicles'])->name('vehicles');
-            Route::get('/drivers', [IssuedController::class, 'getDrivers'])->name('drivers');
-            Route::get('/search-stock', [IssuedController::class, 'searchStock'])->name('search-stock');
-            Route::get('/stock-rm', [IssuedController::class, 'getStockRM'])->name('stock-rm');
-            Route::post('/generate-docno', [IssuedController::class, 'generateDocNo'])->name('generate-docno');
-            Route::get('/detail-items/{trxUid}', [IssuedController::class, 'getDetailItems'])->name('detail-items');
-            Route::get('/units', [IssuedController::class, 'getUnits'])->name('units');
             Route::get('/{docNo}', [IssuedController::class, 'show'])->name('show');
+            
+            // Export routes - Now handled by IssuedExportController
+            Route::get('/export', [IssuedExportController::class, 'export'])->name('export');
+            Route::get('/export-detail/{docNo}', [IssuedExportController::class, 'exportDetail'])->name('export-detail');
+            
+            // API/Lookup routes - Now handled by IssuedApiController
+            Route::get('/departments', [IssuedApiController::class, 'getDepartments'])->name('departments');
+            Route::get('/document-series', [IssuedApiController::class, 'getDocumentSeries'])->name('document-series');
+            Route::get('/shipto', [IssuedApiController::class, 'getShipTo'])->name('shipto');
+            Route::get('/vehicles', [IssuedApiController::class, 'getVehicles'])->name('vehicles');
+            Route::get('/drivers', [IssuedApiController::class, 'getDrivers'])->name('drivers');
+            Route::get('/search-stock', [IssuedApiController::class, 'searchStock'])->name('search-stock');
+            Route::get('/stock-rm', [IssuedApiController::class, 'getStockRM'])->name('stock-rm');
+            Route::post('/generate-docno', [IssuedApiController::class, 'generateDocNo'])->name('generate-docno');
+            Route::get('/detail-items/{trxUid}', [IssuedApiController::class, 'getDetailItems'])->name('detail-items');
             
             // Action Routes
             Route::post('/action/print/{trxUid}', [IssuedController::class, 'printDocument'])->name('action.print');
@@ -54,16 +65,22 @@ Route::middleware(['user.session'])->group(function () {
             Route::get('/show/{docNo}', [ReceivedController::class, 'show'])->name('show');
             Route::get('/details/{trxUid}', [ReceivedController::class, 'getDetails'])->name('details');
             Route::post('/update-details', [ReceivedController::class, 'updateDetails'])->name('update-details');
-            Route::get('/export', [ReceivedController::class, 'export'])->name('export');
-            Route::get('/departments', [ReceivedController::class, 'getDepartments'])->name('departments');
+            
+            // Export route - Now handled by ReceivedExportController
+            Route::get('/export', [ReceivedExportController::class, 'export'])->name('export');
+            
+            // API/Lookup routes - Now handled by ReceivedApiController
+            Route::get('/departments', [ReceivedApiController::class, 'getDepartments'])->name('departments');
+            Route::get('/suppliers', [ReceivedApiController::class, 'getSuppliers'])->name('suppliers');
+            Route::get('/search-items', [ReceivedApiController::class, 'searchItems'])->name('search-items');
+            Route::get('/get-item-popr', [ReceivedApiController::class, 'getItemPOPR'])->name('get-item-popr');
+            Route::get('/periods', [ReceivedApiController::class, 'getPeriods'])->name('periods');
+            Route::post('/save-period', [ReceivedApiController::class, 'savePeriod'])->name('save-period');
+            
+            // Document operations - Remain in ReceivedController
             Route::get('/document-series', [ReceivedController::class, 'getDocumentSeries'])->name('document-series');
-            Route::get('/search-items', [ReceivedController::class, 'searchItems'])->name('search-items');
             Route::get('/generate-docno', [ReceivedController::class, 'generateDocNo'])->name('generate-docno');
             Route::post('/get-next-refnumber', [ReceivedController::class, 'getNextRefNumber'])->name('get-next-refnumber');
-            Route::get('/suppliers', [ReceivedController::class, 'getSuppliers'])->name('suppliers');
-            Route::get('/get-item-popr', [ReceivedController::class, 'getItemPOPR'])->name('get-item-popr');
-            Route::get('/periods', [ReceivedController::class, 'getPeriods'])->name('periods');
-            Route::post('/save-period', [ReceivedController::class, 'savePeriod'])->name('save-period');
             Route::get('/transaction-log/{trxUid}', [ReceivedController::class, 'getTransactionLog'])->name('transaction-log');
             
             // Action Routes

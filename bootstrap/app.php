@@ -14,7 +14,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'user.session' => \App\Http\Middleware\CheckUserSession::class,
             'module.access' => \App\Http\Middleware\CheckModuleAccess::class,
-            'checkDocSeries' => \App\Http\Middleware\CheckDocSeriesAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

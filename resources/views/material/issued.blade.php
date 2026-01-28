@@ -297,7 +297,7 @@
                                 </td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ date('d/m/Y', strtotime($doc->TRX_Date)) }}</td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden lg:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DocSeriesName }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center font-medium text-blue-600 cursor-pointer hover:text-blue-800 hover:underline" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DocNo }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center font-medium text-blue-600 cursor-pointer hover:text-blue-800" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DocNo }}</td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden md:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->ReffNo ?? '' }}</td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-700 hidden lg:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DeptFrom ?? '' }}</td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-700 hidden lg:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DeptTo ?? '' }}</td>
@@ -809,8 +809,10 @@
         </div>
     </div>
 
-    <!-- Material Issued JavaScript -->
-    <script src="{{ asset('js/material-issued.js') }}?v={{ time() }}"></script>
+    <!-- Material Issued JavaScript - ES6 Modules -->
+    <script type="module" src="{{ asset('js/material-issued/main.js') }}?v={{ time() }}"></script>
+    <!-- Fallback for browsers without module support -->
+    <script nomodule src="{{ asset('js/material-issued.js') }}?v={{ time() }}"></script>
     
     <!-- Action Dropdown Styles & Script -->
     <style>
