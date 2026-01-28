@@ -311,6 +311,9 @@
                 expandBtn.classList.remove('expanded');
             }
         }
+        
+        // Expose to window for onclick handlers
+        window.toggleDetails = toggleDetails;
 
         async function loadItemDetails(trxUid) {
             const container = document.querySelector(`#detail-${trxUid} .detail-container`);
@@ -2497,23 +2500,29 @@
         }
         
         // Export all required functions to global scope
-        window.selectRow = selectRow;
-        window.editSelectedRow = editSelectedRow;
-        window.toggleDetails = toggleDetails;
-        window.handleBack = handleBack;
-        window.handleSave = handleSave;
-        window.handleCancel = handleCancel;
-        window.openItemPOPRLookup = openItemPOPRLookup;
-        window.closeItemPOPRModal = closeItemPOPRModal;
-        window.searchItemPOPR = searchItemPOPR;
-        window.exportItemPOPRToExcel = exportItemPOPRToExcel;
-        window.openPeriodModal = openPeriodModal;
-        window.closePeriodModal = closePeriodModal;
-        window.savePeriod = savePeriod;
-        window.openDetail = openDetail;
-        window.openDetailWithStatusCheck = openDetailWithStatusCheck;
-        window.loadItemDetails = loadItemDetails;
-        window.showTransactionLog = showTransactionLog;
-        window.searchTransactionLog = searchTransactionLog;
-        window.clearLogSearch = clearLogSearch;
-        window.closeTransactionLogModal = closeTransactionLogModal;
+        // NOTE: All functions are already defined directly on window object (e.g., window.functionName = function() {})
+        // The following lines were causing "ReferenceError: functionName is not defined" because they tried to reference
+        // variables that don't exist in local scope. All functions are already globally accessible via window object.
+        // 
+        // Commented out to prevent errors:
+        // window.selectRow = selectRow; // Now defined in received.blade.php
+        // window.editSelectedRow = editSelectedRow;
+        // window.toggleDetails = toggleDetails;
+        // window.handleBack = handleBack;
+        // window.handleSave = handleSave;
+        // window.handleCancel = handleCancel;
+        // window.openItemPOPRLookup = openItemPOPRLookup;
+        // window.closeItemPOPRModal = closeItemPOPRModal;
+        // window.searchItemPOPR = searchItemPOPR;
+        // window.exportItemPOPRToExcel = exportItemPOPRToExcel;
+        // window.openPeriodModal = openPeriodModal;
+        // window.closePeriodModal = closePeriodModal;
+        // window.savePeriod = savePeriod;
+        // window.openDetail = openDetail;
+        // window.openDetailWithStatusCheck = openDetailWithStatusCheck;
+        // window.loadItemDetails = loadItemDetails;
+        // window.showTransactionLog = showTransactionLog;
+        // window.searchTransactionLog = searchTransactionLog;
+        // window.clearLogSearch = clearLogSearch;
+        // window.closeTransactionLogModal = closeTransactionLogModal;
+

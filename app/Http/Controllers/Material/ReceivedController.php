@@ -188,8 +188,11 @@ class ReceivedController extends Controller
     }
 
     /**
-     * Get detail items for Add/Edit form using SP_AddEdit_INV_RMIN
+     * Get detail items for Add/Edit form using SP_AddEdit_INV_RMIN or SP_AddEdit_INV_RMOUT
      * SP ini mengembalikan data lengkap termasuk OutReceive (outstanding qty from PO)
+     * 
+     * NOTE: SP_Gridutama_RMIN returns UNION of INV_MR_Receive and INV_MR_Issued,
+     * so we need to check both tables to find the document.
      */
     public function getDetails($trxUid)
     {
@@ -201,40 +204,139 @@ class ReceivedController extends Controller
         }
         
         try {
-            // Get header info for TRX_Date and RefNo
+            $sourceTable = 'INV_MR_Receive';
+            $spName = 'SP_AddEdit_INV_RMIN';
+            $detailTable = 'INV_MR_ReceiveDetail';
+            
+            // First, try to get header from INV_MR_Receive
             $header = DB::selectOne(
-                "SELECT TRX_Date, RefNumber as RefNo FROM INV_MR_Receive WHERE TRX_UID = ?", 
+                "SELECT TRX_UID, TRX_Date, RefNumber as RefNo, DocNo, 'INV_MR_Receive' as SourceTable 
+                 FROM INV_MR_Receive WHERE TRX_UID = ?", 
                 [$trxUid]
             );
             
-            // Call SP_AddEdit_INV_RMIN to load detail items
-            // Parameter: @cTRX_UID
-            // Returns: TRX_UID, ItemCode, ItemName, Brand, QtyTotal, UnitContent, LineRemark
-            $details = DB::select('EXEC SP_AddEdit_INV_RMIN ?', [$trxUid]);
-            
-            // Add TRX_Date and RefNo to each detail item
-            if ($header) {
-                foreach ($details as $detail) {
-                    $detail->TRX_Date = $header->TRX_Date;
-                    $detail->RefNo = $header->RefNo;
+            // If not found, check in INV_MR_Issued (inter-warehouse transfer)
+            if (!$header) {
+                $header = DB::selectOne(
+                    "SELECT TRX_UID, TRX_Date, ReffNo as RefNo, DocNo, 'INV_MR_Issued' as SourceTable 
+                     FROM INV_MR_Issued WHERE TRX_UID = ?", 
+                    [$trxUid]
+                );
+                
+                if ($header) {
+                    $sourceTable = 'INV_MR_Issued';
+                    $spName = 'SP_AddEdit_INV_RMOUT';
+                    $detailTable = 'INV_MR_IssuedDetail';
+                    
+                    Log::info('📄 getDetails - Document found in INV_MR_Issued (inter-warehouse)', [
+                        'trxUid' => $trxUid,
+                        'docNo' => $header->DocNo
+                    ]);
                 }
             }
             
-            Log::info('SP_AddEdit_INV_RMIN called', [
+            if (!$header) {
+                Log::warning('📄 getDetails - Document not found in both tables', [
+                    'trxUid' => $trxUid
+                ]);
+                
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Document not found'
+                ], 404);
+            }
+            
+            // Call appropriate SP to load detail items
+            try {
+                $details = DB::select("EXEC $spName ?", [$trxUid]);
+            } catch (\Exception $spError) {
+                Log::warning("SP $spName failed, falling back to direct query with JOIN", [
+                    'error' => $spError->getMessage()
+                ]);
+                
+                // Fallback: query detail table directly with JOIN to FA_ItemMasterData
+                if ($sourceTable === 'INV_MR_Issued') {
+                    // For Issued documents
+                    $details = DB::select("
+                        SELECT 
+                            d.TRX_UID,
+                            d.LineUID as LINE_UID,
+                            d.ItemCode,
+                            ISNULL(i.ItemName, 'Unknown Item') as ItemName,
+                            ISNULL(CAST(i.Spec07 as VARCHAR), '') as Brand,
+                            d.QtyOut as QtyTotal,
+                            d.QtyPack,
+                            d.QtyPerPack,
+                            CASE 
+                                WHEN d.UomOut = 11 THEN 'PCS'
+                                WHEN d.UomOut = 12 THEN 'LOT'
+                                WHEN d.UomOut = 1 THEN 'KG'
+                                WHEN d.UomOut = 2 THEN 'M'
+                                WHEN d.UomOut = 13 THEN 'SET'
+                                ELSE 'UNIT'
+                            END as UnitContent,
+                            ISNULL(d.Price, 0) as Price,
+                            ISNULL(d.Cur, 0) as Cur,
+                            ISNULL(d.LineRemark, '') as LineRemark
+                        FROM INV_MR_IssuedDetail d
+                        LEFT JOIN FA_ItemMasterData i ON d.ItemCode = i.ItemCode
+                        WHERE d.TRX_UID = ?
+                    ", [$trxUid]);
+                } else {
+                    // For Receive documents
+                    $details = DB::select("
+                        SELECT 
+                            d.TRX_UID,
+                            d.LineUID as LINE_UID,
+                            d.ItemCode,
+                            ISNULL(i.ItemName, 'Unknown Item') as ItemName,
+                            ISNULL(CAST(i.Spec07 as VARCHAR), '') as Brand,
+                            d.QtyTotal,
+                            d.QtyPack,
+                            d.QtyPerPack,
+                            CASE 
+                                WHEN d.UomContent = 11 THEN 'PCS'
+                                WHEN d.UomContent = 12 THEN 'LOT'
+                                WHEN d.UomContent = 1 THEN 'KG'
+                                WHEN d.UomContent = 2 THEN 'M'
+                                WHEN d.UomContent = 13 THEN 'SET'
+                                ELSE 'UNIT'
+                            END as UnitContent,
+                            ISNULL(d.Price, 0) as Price,
+                            ISNULL(d.Cur, 0) as Cur,
+                            ISNULL(d.DocNoApp, '') as DocNoApp,
+                            ISNULL(d.LineRemark, '') as LineRemark
+                        FROM INV_MR_ReceiveDetail d
+                        LEFT JOIN FA_ItemMasterData i ON d.ItemCode = i.ItemCode
+                        WHERE d.TRX_UID = ?
+                    ", [$trxUid]);
+                }
+            }
+            
+            // Add TRX_Date, RefNo, and SourceTable to each detail item
+            foreach ($details as $detail) {
+                $detail->TRX_Date = $header->TRX_Date ?? null;
+                $detail->RefNo = $header->RefNo ?? '';
+                $detail->SourceTable = $sourceTable;
+            }
+            
+            Log::info('getDetails completed', [
                 'trxUid' => $trxUid,
-                'itemCount' => count($details),
-                'hasHeader' => $header !== null
+                'sourceTable' => $sourceTable,
+                'itemCount' => count($details)
             ]);
 
             return response()->json([
                 'success' => true, 
-                'details' => $details
+                'details' => $details,
+                'sourceTable' => $sourceTable
             ]);
             
         } catch (\Exception $e) {
-            Log::error('Error in getDetails (SP_AddEdit_INV_RMIN)', [
+            Log::error('Error in getDetails', [
                 'trxUid' => $trxUid,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
             ]);
             
             return response()->json([
@@ -383,70 +485,84 @@ class ReceivedController extends Controller
         }
         
         try {
-            Log::info('🔍 Material Received - Loading document', [
-                'docNo' => $docNo,
-                'docNo_length' => strlen($docNo),
-                'docNo_format' => preg_replace('/[^A-Za-z0-9]/', '', $docNo)
-            ]);
+            $sourceTable = 'INV_MR_Receive';
+            $spName = 'SP_AddEdit_INV_RMIN';
             
-            // ✅ FIX: Query dari SP_Gridutama_RMIN untuk mendapatkan dokumen dengan SEMUA status
-            // Ini memastikan dokumen Printed/Verified/Closed tetap bisa dibuka untuk view
-            $user = Session::get('user');
-            $deptId = $user['DeptId'] ?? 0;
+            // First, try to get document from INV_MR_Receive (normal receiving)
+            $document = DB::selectOne(
+                "SELECT *, 'INV_MR_Receive' as SourceTable FROM INV_MR_Receive WHERE DocNo = ?",
+                [$docNo]
+            );
             
-            // Query all documents dalam range 1 tahun
-            $allDocuments = collect(DB::select(
-                'EXEC SP_Gridutama_RMIN @nGrid=?, @nModuleId=?, @cLocation=?, @nPeriode=?, @nDeptId=?, @nDateFrom=?, @nDateTo=?',
-                [1, self::MODULE_ID, 'SKI', 0, $deptId, date('Y-01-01'), date('Y-12-31')]
-            ));
-            
-            Log::info('📊 Total documents from SP:', ['count' => $allDocuments->count()]);
-            
-            // Find document by DocNo
-            $document = $allDocuments->firstWhere('DocNo', $docNo);
-            
+            // If not found, check in INV_MR_Issued (inter-warehouse transfer)
+            // SP_Gridutama_RMIN returns UNION of both tables, so we need to check both
             if (!$document) {
-                // Try fallback: query directly from table
-                Log::warning('⚠️ Document not found in SP result, trying direct query');
                 $document = DB::selectOne(
-                    "SELECT * FROM INV_MR_Receive WHERE DocNo = ?",
+                    "SELECT *, 'INV_MR_Issued' as SourceTable FROM INV_MR_Issued WHERE DocNo = ?",
                     [$docNo]
                 );
                 
-                if (!$document) {
-                    Log::error('❌ Document not found in both SP and table', [
-                        'docNo' => $docNo,
-                        'availableDocNos' => $allDocuments->pluck('DocNo')->take(10)->toArray()
-                    ]);
+                if ($document) {
+                    $sourceTable = 'INV_MR_Issued';
+                    $spName = 'SP_AddEdit_INV_RMOUT'; // Different SP for Issued table
                     
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Document not found. Please check the document number or contact administrator.',
-                        'debug' => [
-                            'searchedDocNo' => $docNo,
-                            'totalDocuments' => $allDocuments->count()
-                        ]
-                    ], 404);
+                    Log::info('📄 Material Received - Document found in INV_MR_Issued (inter-warehouse)', [
+                        'docNo' => $docNo,
+                        'trxUid' => $document->TRX_UID,
+                        'deptFrom' => $document->DeptIdFrom ?? 'N/A',
+                        'deptTo' => $document->DeptIdTo ?? 'N/A'
+                    ]);
                 }
             }
             
-            // Get detail items using SP_AddEdit_INV_RMIN
-            $items = DB::select('EXEC SP_AddEdit_INV_RMIN ?', [$document->TRX_UID]);
+            if (!$document) {
+                Log::warning('📄 Material Received - Document not found in both tables', [
+                    'docNo' => $docNo
+                ]);
+                
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Document not found in both INV_MR_Receive and INV_MR_Issued tables'
+                ], 404);
+            }
             
-            Log::info('✅ Material Received - Document loaded successfully', [
+            // Get detail items using appropriate SP
+            try {
+                $items = DB::select("EXEC $spName ?", [$document->TRX_UID]);
+            } catch (\Exception $spError) {
+                Log::warning("SP $spName failed, trying alternative", [
+                    'error' => $spError->getMessage()
+                ]);
+                
+                // Fallback: query detail table directly
+                if ($sourceTable === 'INV_MR_Issued') {
+                    $items = DB::select(
+                        "SELECT * FROM INV_MR_IssuedDetail WHERE TRX_UID = ?",
+                        [$document->TRX_UID]
+                    );
+                } else {
+                    $items = DB::select(
+                        "SELECT * FROM INV_MR_ReceiveDetail WHERE TRX_UID = ?",
+                        [$document->TRX_UID]
+                    );
+                }
+            }
+            
+            Log::info('📄 Material Received - Document loaded', [
                 'docNo' => $docNo,
                 'trxUid' => $document->TRX_UID,
-                'status' => $document->DataStatus ?? $document->LastDocStatus ?? 'Unknown',
+                'sourceTable' => $sourceTable,
                 'itemCount' => count($items)
             ]);
             
             return response()->json([
                 'success' => true,
                 'document' => $document,
-                'items' => $items
+                'items' => $items,
+                'sourceTable' => $sourceTable // Include source info for frontend
             ]);
         } catch (\Exception $e) {
-            Log::error('❌ Error loading document', [
+            Log::error('Error loading document', [
                 'docNo' => $docNo,
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString()
@@ -454,7 +570,7 @@ class ReceivedController extends Controller
             
             return response()->json([
                 'success' => false,
-                'message' => 'Error loading document: ' . $e->getMessage()
+                'message' => $e->getMessage()
             ], 500);
         }
     }
@@ -1113,9 +1229,10 @@ class ReceivedController extends Controller
             $userId = $user['UserId'] ?? null;
             $location = $user['Location'] ?? 'SKI';
 
-            // Validate required fields (doc_no not required, will be auto-generated)
+            // Validate required fields
             $request->validate([
                 'series_num' => 'required|integer',
+                'doc_no' => 'required|string',
                 'trx_date' => 'required|date',
                 'dept_id' => 'required|integer',
                 'items' => 'required|array|min:1',
@@ -1134,10 +1251,7 @@ class ReceivedController extends Controller
             ]);
 
             $seriesNum = $request->input('series_num');
-            
-            // ✅ CHANGED: Doc Ref akan kosong dahulu, nanti akan di-handle oleh fungsi tambahan
-            // Biarkan kosong atau null saat create
-            $docNo = $request->input('doc_no', ''); // Default empty string if not provided
+            $docNo = $request->input('doc_no');
 
             // Validate user punya akses ke document series
             if (!can_use_document_series(self::MODULE_ID, $seriesNum)) {
@@ -1573,7 +1687,10 @@ class ReceivedController extends Controller
     }
 
     /**
-     * Print Document - Update LastDocStatus to 2 and Editable to 0
+     * Print Document - Update LastDocStatus to 2 (Printed) and Editable to 0
+     * 
+     * IMPORTANT: SP_Gridutama_RMIN returns data from BOTH INV_MR_Receive and INV_MR_Issued,
+     * so we need to check both tables when updating document status.
      */
     public function printDocument($trxUid)
     {
@@ -1588,12 +1705,33 @@ class ReceivedController extends Controller
                 ], 401);
             }
 
-            // Get document details first
-            $document = DB::selectOne("
-                SELECT TRX_UID, DocNo, LastDocStatus, Editable 
-                FROM dbo.INV_MR_Receive 
-                WHERE TRX_UID = ?
-            ", [$trxUid]);
+            // Check permission
+            if (!can_perform_action(self::MODULE_ID, 'Print')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'You do not have permission to print documents'
+                ], 403);
+            }
+
+            $sourceTable = 'INV_MR_Receive';
+            
+            // First, try to find document in INV_MR_Receive
+            $document = DB::selectOne(
+                "SELECT TRX_UID, DocNo, LastDocStatus, Editable FROM dbo.INV_MR_Receive WHERE TRX_UID = ?",
+                [$trxUid]
+            );
+
+            // If not found, check in INV_MR_Issued (inter-warehouse transfer)
+            if (!$document) {
+                $document = DB::selectOne(
+                    "SELECT TRX_UID, DocNo, LastDocStatus, Editable FROM dbo.INV_MR_Issued WHERE TRX_UID = ?",
+                    [$trxUid]
+                );
+                
+                if ($document) {
+                    $sourceTable = 'INV_MR_Issued';
+                }
+            }
 
             if (!$document) {
                 return response()->json([
@@ -1603,25 +1741,30 @@ class ReceivedController extends Controller
             }
 
             // Update LastDocStatus to 2 (Printed) and Editable to 0
-            DB::update("
-                UPDATE dbo.INV_MR_Receive 
-                SET LastDocStatus = 2, 
-                    Editable = 0
-                WHERE TRX_UID = ?
-            ", [$trxUid]);
+            DB::update(
+                "UPDATE dbo.$sourceTable SET LastDocStatus = 2, Editable = 0 WHERE TRX_UID = ?",
+                [$trxUid]
+            );
 
-            // Log the action (try-catch untuk handle jika tabel tidak ada)
+            // Log the action
             try {
-                DB::insert("
-                    INSERT INTO dbo.INV_TRX_LOG (TRX_UID, ActionWhat, ActionDate, ActionBy, ModuleId)
-                    VALUES (?, ?, GETDATE(), ?, ?)
-                ", [$trxUid, 'Print Document', $userId, self::MODULE_ID]);
+                DB::insert(
+                    "INSERT INTO dbo.ZLOG_Tran (TRX_UID, LogStatus, UserId, LogDate, Remarks) VALUES (?, ?, ?, GETDATE(), ?)",
+                    [$trxUid, 2, $userId, 'Print Document']
+                );
             } catch (\Exception $logError) {
-                Log::warning('Failed to log action', [
+                Log::warning('Failed to log print action', [
                     'error' => $logError->getMessage(),
                     'trx_uid' => $trxUid
                 ]);
             }
+
+            Log::info('📄 Document printed', [
+                'trxUid' => $trxUid,
+                'docNo' => $document->DocNo,
+                'sourceTable' => $sourceTable,
+                'userId' => $userId
+            ]);
 
             return response()->json([
                 'success' => true,
@@ -1630,7 +1773,8 @@ class ReceivedController extends Controller
                     'trx_uid' => $trxUid,
                     'doc_no' => $document->DocNo,
                     'last_doc_status' => 2,
-                    'editable' => 0
+                    'editable' => 0,
+                    'source_table' => $sourceTable
                 ]
             ]);
 
@@ -1649,7 +1793,10 @@ class ReceivedController extends Controller
     }
 
     /**
-     * Approve Department - Update LastDocStatus to 3 and update related Issued document
+     * Approve Document by Department - Update LastDocStatus to 3 and Editable to 0
+     * 
+     * IMPORTANT: SP_Gridutama_RMIN returns data from BOTH INV_MR_Receive and INV_MR_Issued,
+     * so we need to check both tables when updating document status.
      */
     public function approveDept($trxUid)
     {
@@ -1664,12 +1811,33 @@ class ReceivedController extends Controller
                 ], 401);
             }
 
-            // Get document details first
-            $document = DB::selectOne("
-                SELECT TRX_UID, DocNo, RefNumber, LastDocStatus, Editable 
-                FROM dbo.INV_MR_Receive 
-                WHERE TRX_UID = ?
-            ", [$trxUid]);
+            // Check permission
+            if (!can_perform_action(self::MODULE_ID, 'AppDept')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'You do not have permission to approve documents'
+                ], 403);
+            }
+
+            $sourceTable = 'INV_MR_Receive';
+            
+            // First, try to find document in INV_MR_Receive
+            $document = DB::selectOne(
+                "SELECT TRX_UID, DocNo, LastDocStatus, Editable FROM dbo.INV_MR_Receive WHERE TRX_UID = ?",
+                [$trxUid]
+            );
+
+            // If not found, check in INV_MR_Issued (inter-warehouse transfer)
+            if (!$document) {
+                $document = DB::selectOne(
+                    "SELECT TRX_UID, DocNo, LastDocStatus, Editable FROM dbo.INV_MR_Issued WHERE TRX_UID = ?",
+                    [$trxUid]
+                );
+                
+                if ($document) {
+                    $sourceTable = 'INV_MR_Issued';
+                }
+            }
 
             if (!$document) {
                 return response()->json([
@@ -1678,57 +1846,56 @@ class ReceivedController extends Controller
                 ], 404);
             }
 
-            // Update LastDocStatus to 3 (Dept Verified) and Editable to 0
-            DB::update("
-                UPDATE dbo.INV_MR_Receive 
-                SET LastDocStatus = 3, 
-                    Editable = 0
-                WHERE TRX_UID = ?
-            ", [$trxUid]);
-
-            // Update related Issued document if RefNumber exists
-            if (!empty($document->RefNumber)) {
-                try {
-                    DB::update("
-                        UPDATE dbo.INV_MR_Issued 
-                        SET LastDocStatus = 3
-                        WHERE DocNo = ?
-                    ", [$document->RefNumber]);
-
-                    Log::info('Updated related Issued document', [
-                        'received_doc' => $document->DocNo,
-                        'issued_doc' => $document->RefNumber
-                    ]);
-                } catch (\Exception $updateError) {
-                    Log::warning('Failed to update related Issued document', [
-                        'error' => $updateError->getMessage(),
-                        'ref_number' => $document->RefNumber
-                    ]);
-                }
+            // Validate document can be approved (must be Printed status = 2)
+            if ($document->LastDocStatus < 2) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Document must be printed before approval. Current status: ' . $document->LastDocStatus
+                ], 400);
             }
 
-            // Log the action (try-catch untuk handle jika tabel tidak ada)
+            if ($document->LastDocStatus >= 3) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Document has already been approved.'
+                ], 400);
+            }
+
+            // Update LastDocStatus to 3 (Approved) and Editable to 0
+            DB::update(
+                "UPDATE dbo.$sourceTable SET LastDocStatus = 3, Editable = 0 WHERE TRX_UID = ?",
+                [$trxUid]
+            );
+
+            // Log the action
             try {
-                DB::insert("
-                    INSERT INTO dbo.INV_TRX_LOG (TRX_UID, ActionWhat, ActionDate, ActionBy, ModuleId)
-                    VALUES (?, ?, GETDATE(), ?, ?)
-                ", [$trxUid, 'Department Approval', $userId, self::MODULE_ID]);
+                DB::insert(
+                    "INSERT INTO dbo.ZLOG_Tran (TRX_UID, LogStatus, UserId, LogDate, Remarks) VALUES (?, ?, ?, GETDATE(), ?)",
+                    [$trxUid, 3, $userId, 'Dept Approval']
+                );
             } catch (\Exception $logError) {
-                Log::warning('Failed to log action', [
+                Log::warning('Failed to log approval action', [
                     'error' => $logError->getMessage(),
                     'trx_uid' => $trxUid
                 ]);
             }
 
+            Log::info('📄 Document approved by department', [
+                'trxUid' => $trxUid,
+                'docNo' => $document->DocNo,
+                'sourceTable' => $sourceTable,
+                'userId' => $userId
+            ]);
+
             return response()->json([
                 'success' => true,
-                'message' => 'Document approved by department successfully.',
+                'message' => 'Document approved successfully.',
                 'data' => [
                     'trx_uid' => $trxUid,
                     'doc_no' => $document->DocNo,
-                    'ref_number' => $document->RefNumber,
                     'last_doc_status' => 3,
-                    'editable' => 0
+                    'editable' => 0,
+                    'source_table' => $sourceTable
                 ]
             ]);
 
@@ -1745,6 +1912,198 @@ class ReceivedController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Get available actions for document based on SP_ZMODULE_ListActionGET
+     */
+    public function getAvailableActions(Request $request)
+    {
+        try {
+            $user = Session::get('user');
+            $userId = $user['UserId'] ?? 0;
+            $docStatus = $request->input('doc_status', 1);
+            
+            // Try to call SP for dynamic actions
+            try {
+                $actions = DB::select('EXEC SP_ZMODULE_ListActionGET ?, ?, ?', [
+                    self::MODULE_ID,
+                    $userId,
+                    $docStatus
+                ]);
+                
+                return response()->json([
+                    'success' => true,
+                    'actions' => $actions
+                ]);
+            } catch (\Exception $spError) {
+                // Fallback to default actions if SP not available
+                Log::warning('SP_ZMODULE_ListActionGET not available, using defaults', [
+                    'error' => $spError->getMessage()
+                ]);
+                
+                return response()->json([
+                    'success' => true,
+                    'actions' => $this->getDefaultActions($userId, $docStatus)
+                ]);
+            }
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], 500);
+        }
+    }
+    
+    /**
+     * Get default actions when SP is not available
+     */
+    private function getDefaultActions($userId, $docStatus)
+    {
+        return [
+            ['name' => 'Open', 'enabled' => true, 'visible' => true],
+            ['name' => 'Print', 'enabled' => $docStatus == 1, 'visible' => true],
+            ['name' => 'AppDept', 'enabled' => $docStatus == 2, 'visible' => true],
+            ['name' => 'Cancel', 'enabled' => $docStatus == 1, 'visible' => true],
+        ];
+    }
+    
+    /**
+     * Get approval history for document
+     */
+    public function getApprovalHistory($trxUid)
+    {
+        try {
+            $logs = DB::select(
+                "SELECT * FROM ZLOG_Tran WHERE TRX_UID = ? ORDER BY LogDate DESC",
+                [$trxUid]
+            );
+            
+            return response()->json([
+                'success' => true,
+                'history' => $logs
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], 500);
+        }
+    }
+    
+    /**
+     * Approve inter-warehouse transfer using SP_Save_ApproveRMIN
+     */
+    public function approve(Request $request, $trxUid)
+    {
+        try {
+            $user = Session::get('user');
+            $userId = $user['UserId'] ?? null;
+            
+            if (!$userId) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not authenticated'
+                ], 401);
+            }
+            
+            // Check if document is inter-warehouse transfer (from INV_MR_Issued)
+            $document = DB::selectOne(
+                "SELECT TRX_UID, DocNo, DeptIdFrom, DeptIdTo, LastDocStatus, SeriesNum 
+                 FROM INV_MR_Issued WHERE TRX_UID = ?",
+                [$trxUid]
+            );
+            
+            if (!$document) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Document not found or not an inter-warehouse transfer'
+                ], 404);
+            }
+            
+            if ($document->DeptIdFrom == 0 || $document->DeptIdFrom === null) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'This document is not an inter-warehouse transfer'
+                ], 400);
+            }
+            
+            if ($document->LastDocStatus >= 3) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Document has already been approved'
+                ], 400);
+            }
+            
+            // Generate new TRX_UID and DocNo for receiving document
+            $newTrxUid = strtoupper(\Illuminate\Support\Str::uuid()->toString());
+            
+            // Get next DocNum for receiving series
+            $seriesNumTerima = 238; // Default receiving series
+            $nextDocNum = DB::selectOne(
+                "SELECT ISNULL(MAX(DocNum), 0) + 1 as NextNum FROM INV_MR_Receive WHERE SeriesNum = ?",
+                [$seriesNumTerima]
+            );
+            $docNumTerima = $nextDocNum->NextNum ?? 1;
+            
+            // Generate DocNo for receiving
+            $year = date('y');
+            $docNoTerima = sprintf("RMIN.%s-%04d", $year, $docNumTerima);
+            
+            // Call SP_Save_ApproveRMIN
+            try {
+                $result = DB::select("EXEC SP_Save_ApproveRMIN ?, ?, ?, ?, ?, ?, ?, ?", [
+                    $userId,
+                    $seriesNumTerima,
+                    $trxUid,  // TRX_UID Serah (Issued)
+                    $document->DocNo,  // DocSerah
+                    $newTrxUid,  // TRX_UID Terima (new)
+                    $docNoTerima,  // DocTerima (new)
+                    $docNumTerima,
+                    $document->DeptIdTo  // DeptId penerima
+                ]);
+                
+                Log::info('📄 Inter-warehouse transfer approved', [
+                    'issuedTrxUid' => $trxUid,
+                    'receiveTrxUid' => $newTrxUid,
+                    'issuedDocNo' => $document->DocNo,
+                    'receiveDocNo' => $docNoTerima,
+                    'userId' => $userId
+                ]);
+                
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Inter-warehouse transfer approved successfully',
+                    'data' => [
+                        'issued_trx_uid' => $trxUid,
+                        'issued_doc_no' => $document->DocNo,
+                        'receive_trx_uid' => $newTrxUid,
+                        'receive_doc_no' => $docNoTerima,
+                        'approved_by' => $user['UserName'] ?? 'Unknown'
+                    ]
+                ]);
+                
+            } catch (\Exception $spError) {
+                Log::error('SP_Save_ApproveRMIN failed', [
+                    'error' => $spError->getMessage(),
+                    'trxUid' => $trxUid
+                ]);
+                
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Failed to approve: ' . $spError->getMessage()
+                ], 500);
+            }
+            
+        } catch (\Exception $e) {
+            Log::error('Error in approve', [
+                'error' => $e->getMessage(),
+                'trxUid' => $trxUid
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], 500);
+        }
+    }
 }
-
-
