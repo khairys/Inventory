@@ -66,6 +66,11 @@ Route::middleware(['user.session'])->group(function () {
             Route::post('/save-period', [ReceivedController::class, 'savePeriod'])->name('save-period');
             Route::get('/transaction-log/{trxUid}', [ReceivedController::class, 'getTransactionLog'])->name('transaction-log');
             
+            // Dynamic Actions & Approval Routes
+            Route::get('/available-actions', [ReceivedController::class, 'getAvailableActions'])->name('available-actions');
+            Route::post('/approve/{trxUid}', [ReceivedController::class, 'approve'])->name('approve');
+            Route::get('/approval-history/{trxUid}', [ReceivedController::class, 'getApprovalHistory'])->name('approval-history');
+            
             // Action Routes
             Route::post('/action/print/{trxUid}', [ReceivedController::class, 'printDocument'])->name('action.print');
             Route::post('/action/app-dept/{trxUid}', [ReceivedController::class, 'approveDept'])->name('action.app-dept');
