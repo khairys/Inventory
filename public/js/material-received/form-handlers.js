@@ -6,9 +6,9 @@
 /**
  * Open Detail View for Edit/Create
  */
-async function openDetail(trxUid = null) {
-    console.log('📝 Opening detail:', trxUid);
-    isEditMode = !!trxUid;
+async function openDetail(docNo = null) {
+    console.log('📝 Opening detail for DocNo:', docNo);
+    isEditMode = !!docNo;
     
     // Show detail section, hide list section
     const listSection = document.getElementById('listSection');
@@ -22,7 +22,7 @@ async function openDetail(trxUid = null) {
     
     if (isEditMode) {
         // Load existing document
-        await loadDocumentDetail(trxUid);
+        await loadDocumentDetail(docNo);
     } else {
         // New document
         await initNewDocument();
@@ -71,11 +71,11 @@ async function initNewDocument() {
 /**
  * Load Document Detail for Editing
  */
-async function loadDocumentDetail(trxUid) {
+async function loadDocumentDetail(docNo) {
     try {
         showLoadingOverlay('Loading document...');
         
-        const response = await fetch(`${window.APP_ROUTES.materialReceivedDetails.replace('__ID__', trxUid)}`);
+        const response = await fetch(`${window.APP_ROUTES.materialReceivedShow.replace('__ID__', docNo)}`);
         
         if (!response.ok) {
             hideLoadingOverlay();
@@ -88,8 +88,10 @@ async function loadDocumentDetail(trxUid) {
         hideLoadingOverlay();
         
         if (data.success) {
-            populateForm(data.header, data.items);
-            originalData = { header: data.header, items: data.items };
+            // The API returns data.document and data.items
+            // We pass it to populateForm as header and items for consistency
+            populateForm(data.document, data.items);
+            originalData = { header: data.document, items: data.items };
         } else {
             await customAlert('Failed to load document: ' + (data.message || 'Unknown error'), 'Error');
             handleBack();

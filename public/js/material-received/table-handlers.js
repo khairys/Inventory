@@ -9,25 +9,38 @@ let expandedRowId = null;
 /**
  * Select Row in Table
  */
-function selectRow(element, trxUid) {
+function selectRow(trxUid, docNo, status) {
+    // Find the row element by trxUid
+    const element = document.querySelector(`tr[data-trx-uid="${trxUid}"]`);
+    if (!element) {
+        console.error('Row element not found for trxUid:', trxUid);
+        return;
+    }
+    
     // Remove previous selection
     document.querySelectorAll('.row-selectable').forEach(row => {
-        row.classList.remove('selected-row');
+        row.classList.remove('selected-row', 'bg-blue-100');
     });
     
     // Add selection to clicked row
-    element.classList.add('selected-row');
+    element.classList.add('selected-row', 'bg-blue-100');
     
     // Store selected row data
     window.selectedTrxUid = trxUid;
     window.selectedRowElement = element;
     window.selectedRowData = {
         trxUid: trxUid,
-        docNo: element.dataset.docno || '',
-        dataStatus: element.dataset.status || 'Open Data'
+        docNo: docNo || element.dataset.docno || '',
+        dataStatus: status || element.dataset.status || 'Open Data'
     };
     
     console.log('Row selected:', window.selectedRowData);
+    
+    // Enable Edit button
+    const editBtn = document.getElementById('btnEdit');
+    const editBtnMobile = document.getElementById('btnEditMobile');
+    if (editBtn) editBtn.disabled = false;
+    if (editBtnMobile) editBtnMobile.disabled = false;
 }
 
 /**
@@ -99,30 +112,45 @@ async function loadItemDetails(trxUid, container) {
         
         if (data.success && items.length > 0) {
             let html = `
-                <div class="overflow-x-auto">
-                    <table class="min-w-full text-xs">
+                <div class="overflow-x-auto rounded-lg border border-gray-300">
+                    <table class="w-full text-xs border-collapse">
                         <thead class="bg-gray-100">
-                            <tr>
-                                <th class="px-3 py-2 text-left text-gray-600 font-semibold">Item Code</th>
-                                <th class="px-3 py-2 text-left text-gray-600 font-semibold">Item Name</th>
-                                <th class="px-3 py-2 text-left text-gray-600 font-semibold">Brand</th>
-                                <th class="px-3 py-2 text-right text-gray-600 font-semibold">Qty</th>
-                                <th class="px-3 py-2 text-left text-gray-600 font-semibold">Unit</th>
-                                <th class="px-3 py-2 text-left text-gray-600 font-semibold">Remark</th>
+                            <tr class="border-b border-gray-300">
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap">TRX Date</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap">Item Code</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap">Item Name</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap">Brand</th>
+                                <th class="px-2 py-2 text-right font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap">Qty Total</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap">Unit Content</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap">Remark</th>
+                                <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Ref No</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-gray-200">
+                        <tbody class="bg-white divide-y divide-gray-200">
             `;
             
             items.forEach(item => {
+                // Format TRX_Date
+                let formattedDate = '-';
+                if (item.TRX_Date) {
+                    try {
+                        const date = new Date(item.TRX_Date);
+                        formattedDate = date.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                    } catch (e) {
+                        formattedDate = item.TRX_Date;
+                    }
+                }
+                
                 html += `
-                    <tr class="hover:bg-white">
-                        <td class="px-3 py-2 text-blue-600 font-medium">${item.ItemCode || ''}</td>
-                        <td class="px-3 py-2 text-gray-700">${item.ItemName || ''}</td>
-                        <td class="px-3 py-2 text-gray-600">${item.Brand || ''}</td>
-                        <td class="px-3 py-2 text-right text-gray-700">${parseFloat(item.QtyTotal || item.Qty || 0).toFixed(2)}</td>
-                        <td class="px-3 py-2 text-gray-600">${item.UnitContent || item.Unit || ''}</td>
-                        <td class="px-3 py-2 text-gray-500">${item.LineRemark || item.Remark || '-'}</td>
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-2 py-2 text-center border-r border-gray-200 text-gray-600 whitespace-nowrap">${formattedDate}</td>
+                        <td class="px-2 py-2 border-r border-gray-200 whitespace-nowrap"><span class="font-medium text-gray-900">${item.ItemCode || '-'}</span></td>
+                        <td class="px-2 py-2 border-r border-gray-200 text-gray-700" style="max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${item.ItemName || '-'}">${item.ItemName || '-'}</td>
+                        <td class="px-2 py-2 border-r border-gray-200 text-gray-600 whitespace-nowrap">${item.Brand || '--'}</td>
+                        <td class="px-2 py-2 text-right border-r border-gray-200 font-medium text-gray-900 whitespace-nowrap">${parseFloat(item.QtyTotal || item.Qty || 0).toFixed(2)}</td>
+                        <td class="px-2 py-2 text-center border-r border-gray-200 text-gray-700 whitespace-nowrap">${item.UnitContent || item.Unit || 'LOT'}</td>
+                        <td class="px-2 py-2 border-r border-gray-200 text-gray-600" style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${item.LineRemark || item.Remark || '-'}">${item.LineRemark || item.Remark || '-'}</td>
+                        <td class="px-2 py-2 text-gray-700 whitespace-nowrap">${item.RefNo || ''}</td>
                     </tr>
                 `;
             });
@@ -161,7 +189,7 @@ async function loadItemDetails(trxUid, container) {
  * Open Detail with Status Check
  */
 async function openDetailWithStatusCheck(trxUid, status) {
-    console.log('📝 Opening detail for:', trxUid, 'Status:', status);
+    console.log('📝 Opening detail for trxUid:', trxUid, 'Status:', status);
     
     // Check if status is Posted/Closed
     if (status && (status.toLowerCase() === 'posted' || status.toLowerCase() === 'closed')) {
@@ -169,7 +197,29 @@ async function openDetailWithStatusCheck(trxUid, status) {
         return;
     }
     
-    openDetail(trxUid);
+    // Check if status is Verified
+    if (status && (status.includes('Verified') || status.includes('verified'))) {
+        await customAlert('Edit tidak diizinkan untuk data dengan status: ' + status, 'Warning');
+        return;
+    }
+    
+    // Get the row element to extract DocNo
+    const row = document.querySelector(`tr[data-trx-uid="${trxUid}"]`);
+    if (!row) {
+        await customAlert('Row not found', 'Error');
+        return;
+    }
+    
+    const docNo = row.dataset.docno;
+    if (!docNo) {
+        await customAlert('Document number not found', 'Error');
+        return;
+    }
+    
+    console.log('📝 Opening detail for DocNo:', docNo);
+    
+    // Open detail for editing using DocNo
+    openDetail(docNo);
 }
 
 /**
@@ -183,9 +233,15 @@ function editSelectedRow() {
     }
     
     const trxUid = window.selectedTrxUid;
-    const status = window.selectedRowData.dataStatus || 'Open Data';
+    const docNo = window.selectedRowData.docNo;
+    const status = window.selectedRowData.dataStatus;
     
-    console.log('📝 Edit selected row:', trxUid, 'Status:', status);
+    if (!docNo) {
+        customAlert('Document number not found', 'Error');
+        return;
+    }
+    
+    console.log('📝 Edit selected row - DocNo:', docNo, 'Status:', status);
     
     // Use openDetailWithStatusCheck to handle status validation
     openDetailWithStatusCheck(trxUid, status);

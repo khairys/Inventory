@@ -128,7 +128,7 @@ class ReceivedController extends Controller
         $dateTo = $filterParams['dateTo'];
         $search = $request->input('search', '');
 
-        return view('material.received.index', compact(
+        return view('material.received', compact(
             'user', 'receivedItems', 'dateFrom', 'dateTo', 'search', 'periode', 'periodeName'
         ));
     }
