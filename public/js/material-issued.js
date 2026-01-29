@@ -183,11 +183,14 @@ function selectRow(trxUid, docNo, status) {
     selectedRowTrxUid = trxUid;
     selectedRowDocNo = docNo;
     
-    // Disable Edit button if status is Verified
+    // Disable Edit button if status is Verified (untuk desktop dan mobile)
     const btnEdit = document.getElementById('btn-edit');
+    const btnEditMobile = document.getElementById('btn-edit-mobile');
+    
+    const isVerified = status && (status.includes('Verified') || status.includes('verified'));
+    
+    // Update desktop button
     if (btnEdit) {
-        const isVerified = status && (status.includes('Verified') || status.includes('verified'));
-        
         if (isVerified) {
             btnEdit.disabled = true;
             btnEdit.classList.add('opacity-50', 'cursor-not-allowed');
@@ -198,6 +201,21 @@ function selectRow(trxUid, docNo, status) {
             btnEdit.classList.remove('opacity-50', 'cursor-not-allowed');
             btnEdit.classList.add('hover:bg-blue-50', 'hover:border-blue-400', 'hover:text-blue-700');
             btnEdit.title = 'Edit selected document';
+        }
+    }
+    
+    // Update mobile button
+    if (btnEditMobile) {
+        if (isVerified) {
+            btnEditMobile.disabled = true;
+            btnEditMobile.classList.add('opacity-50', 'cursor-not-allowed');
+            btnEditMobile.classList.remove('hover:bg-gray-200', 'hover:border-gray-400');
+            btnEditMobile.title = 'Edit tidak tersedia untuk status: ' + status;
+        } else {
+            btnEditMobile.disabled = false;
+            btnEditMobile.classList.remove('opacity-50', 'cursor-not-allowed');
+            btnEditMobile.classList.add('hover:bg-gray-200', 'hover:border-gray-400');
+            btnEditMobile.title = 'Edit selected document';
         }
     }
 }
@@ -1043,12 +1061,20 @@ function doSearch() {
                 row.classList.remove('bg-blue-100', 'selected-row');
             });
             
-            // Disable tombol Edit lagi
+            // Disable tombol Edit lagi (desktop dan mobile)
             const btnEdit = document.getElementById('btn-edit');
+            const btnEditMobile = document.getElementById('btn-edit-mobile');
+            
             if (btnEdit) {
                 btnEdit.disabled = true;
                 btnEdit.classList.add('opacity-50', 'cursor-not-allowed');
                 btnEdit.classList.remove('hover:bg-blue-50', 'hover:border-blue-400', 'hover:text-blue-700');
+            }
+            
+            if (btnEditMobile) {
+                btnEditMobile.disabled = true;
+                btnEditMobile.classList.add('opacity-50', 'cursor-not-allowed');
+                btnEditMobile.classList.remove('hover:bg-gray-200', 'hover:border-gray-400');
             }
         }
 
