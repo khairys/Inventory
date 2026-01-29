@@ -102,8 +102,8 @@
                                     <td class="px-2 sm:px-3 py-2.5 text-right {{ $urgencyClass }}">{{ $daysPending }}d</td>
                                 </tr>
                                 @empty
-                                <tr>
-                                    <td colspan="11" class="px-4 py-12 text-center">
+                                <tr class="border-0">
+                                    <td colspan="11" class="px-4 py-12 text-center border-0">
                                         <div class="flex flex-col items-center gap-3">
                                             <svg class="w-16 h-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
@@ -193,9 +193,20 @@
                             <tbody>
                                 @forelse($mostIssuedItems as $index => $item)
                                 @php
-                                    $maxQty = $mostIssuedItems->first()->TotalQty ?? 1;
-                                    $percentage = round(($item->TotalQty / $maxQty) * 100);
+                                    // Calculate percentage based on item's actual percentage from controller
+                                    $percentage = $item->Percentage ?? 0;
                                     $rankBadgeClass = $index == 0 ? 'bg-yellow-400 text-yellow-900' : ($index == 1 ? 'bg-gray-300 text-gray-900' : ($index == 2 ? 'bg-orange-400 text-orange-900' : 'bg-blue-100 text-blue-800'));
+                                    
+                                    // Color gradient based on percentage
+                                    if ($percentage >= 30) {
+                                        $barColorClass = 'from-green-500 to-green-600';
+                                    } elseif ($percentage >= 20) {
+                                        $barColorClass = 'from-blue-500 to-blue-600';
+                                    } elseif ($percentage >= 10) {
+                                        $barColorClass = 'from-yellow-500 to-yellow-600';
+                                    } else {
+                                        $barColorClass = 'from-gray-400 to-gray-500';
+                                    }
                                 @endphp
                                 <tr class="hover:bg-blue-50 border-b border-gray-100 transition-colors">
                                     <td class="px-2 sm:px-3 py-2.5 text-center">
@@ -209,10 +220,10 @@
                                     <td class="px-2 sm:px-3 py-2.5 text-right text-gray-700 hidden md:table-cell">{{ $item->TransactionCount ?? 0 }}×</td>
                                     <td class="px-2 sm:px-3 py-2.5">
                                         <div class="flex items-center gap-3">
-                                            <div class="flex-1 bg-gray-200 rounded-full h-2 overflow-hidden">
-                                                <div class="bg-gradient-to-r from-blue-500 to-blue-600 h-full rounded-full transition-all" style="width: {{ $percentage }}%"></div>
+                                            <div class="flex-1 bg-gray-200 rounded-full h-2.5 overflow-hidden">
+                                                <div class="bg-gradient-to-r {{ $barColorClass }} h-full rounded-full transition-all duration-500" style="width: {{ $percentage }}%"></div>
                                             </div>
-                                            <span class="text-xs font-semibold text-gray-700 min-w-[3rem] text-right">{{ $percentage }}%</span>
+                                            <span class="text-xs font-semibold text-gray-700 min-w-[3rem] text-right">{{ number_format($percentage, 1) }}%</span>
                                         </div>
                                     </td>
                                 </tr>

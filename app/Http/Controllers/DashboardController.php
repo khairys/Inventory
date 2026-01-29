@@ -140,6 +140,21 @@ class DashboardController extends Controller
                 "));
             }
             
+            // Calculate percentage based on total quantity
+            $totalQty = $mostIssuedItems->sum('TotalQty');
+            
+            if ($totalQty > 0) {
+                $mostIssuedItems = $mostIssuedItems->map(function($item) use ($totalQty) {
+                    $item->Percentage = round(($item->TotalQty / $totalQty) * 100, 1);
+                    return $item;
+                });
+            } else {
+                $mostIssuedItems = $mostIssuedItems->map(function($item) {
+                    $item->Percentage = 0;
+                    return $item;
+                });
+            }
+            
         } catch (\Exception $e) {
             Log::error('Error getting most issued items: ' . $e->getMessage());
             $mostIssuedItems = collect([]);

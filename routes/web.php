@@ -78,6 +78,7 @@ Route::middleware(['user.session'])->group(function () {
             // CRUD Routes
             Route::post('/store', [ReceivedController::class, 'store'])->name('store');
             Route::put('/update/{trxUid}', [ReceivedController::class, 'update'])->name('update');
+        });
 
     // Material Stock - Module 85 - PROTECTED
     Route::prefix('material/stock')
