@@ -7,10 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Log;
 
-/**
- * Get transaction log for Material Issued document
- * Returns log entries from ZLOG_Tran table
- */
+/** Controller untuk log transaksi Material Issued - menampilkan riwayat perubahan dokumen */
 class IssuedLogController
 {
     public function getDocumentLog($trxUid)

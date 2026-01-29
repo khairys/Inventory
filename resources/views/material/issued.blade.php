@@ -6,20 +6,21 @@
     <title>Material Issued - IM MEI</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     
+    {{-- Preconnect untuk performance --}}
     <link rel="preconnect" href="https://cdn.tailwindcss.com">
     <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
     
-    <!-- Tailwind CSS -->
+    {{-- Tailwind CSS --}}
     <script src="https://cdn.tailwindcss.com"></script>
     
-    <!-- Font Awesome -->
+    {{-- Font Awesome --}}
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <!-- CSS Lokal -->
+    {{-- CSS Lokal --}}
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
     <link rel="stylesheet" href="{{ asset('css/material-issued.css') }}?v={{ time() }}">
     
-    <!-- JavaScript configuration -->
+    {{-- Konfigurasi route untuk JavaScript --}}
     <script>
         window.APP_ROUTES = {
             materialIssuedIndex: '{{ route("material.issued.index") }}',

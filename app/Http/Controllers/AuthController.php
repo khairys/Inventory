@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 
-// User authentication controller
+/** Controller untuk autentikasi user - login, logout, validasi credentials */
 class AuthController extends Controller
 {
     public function showLogin()
@@ -17,7 +17,7 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
-    // Process user login
+    /** Proses login user */
     public function login(Request $request)
     {
         $request->validate([

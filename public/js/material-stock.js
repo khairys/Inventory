@@ -1,11 +1,17 @@
-﻿        let currentData = [];
-        let stockCardData = [];
-        let stockCardTotals = null;
-        let priceHistoryData = [];
-        let priceHistoryTotals = null;
-        
-        // Initialize page when DOM loaded
-        document.addEventListener('DOMContentLoaded', function() {
+﻿/** 
+ * Material Stock Management - Mengelola data stok barang
+ * Fitur: view data stok, export Excel, stock card, price history
+ */
+
+/* Variabel Global */
+let currentData = [];
+let stockCardData = [];
+let stockCardTotals = null;
+let priceHistoryData = [];
+let priceHistoryTotals = null;
+
+/** Inisialisasi halaman saat DOM loaded */
+document.addEventListener('DOMContentLoaded', function() {
             const deptSelect = document.getElementById('department');
             const dateFrom = document.getElementById('dateFrom');
             const dateTo = document.getElementById('dateTo');

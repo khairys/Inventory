@@ -1,6 +1,9 @@
-/* Material Issued Styles */
+/**
+ * Material Issued Styles
+ * Styling untuk halaman Material Issued (Pengeluaran Barang)
+ */
 
-/* Input field states */
+/* State untuk input field disabled/readonly */
 input[disabled], 
 select[disabled],
 textarea[disabled],

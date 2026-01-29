@@ -1,3 +1,4 @@
+{{-- Halaman Empty Module - Template untuk modul yang belum diimplementasi --}}
 <!DOCTYPE html>
 <html lang="en">
 <head>

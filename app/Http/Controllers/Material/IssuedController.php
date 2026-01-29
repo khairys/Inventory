@@ -12,11 +12,15 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\{Border, Fill, Alignment};
 
-// Material Issued Management
+/**
+ * Controller untuk Material Issued (Pengeluaran Barang)
+ * Mengelola pengeluaran material dari gudang
+ */
 class IssuedController extends Controller
 {
     const MODULE_ID = 84;
     
+    /** Tampilkan halaman utama Material Issued */
     public function index(Request $request)
     {
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
@@ -155,46 +159,35 @@ class IssuedController extends Controller
         $deptId = $user['DeptId'] ?? 0;
         
         try {
-            Log::info('🔍 Material Issued - Loading document', [
-                'docNo' => $docNo,
-                'deptId' => $deptId
-            ]);
+            Log::info('Loading Material Issued document', ['docNo' => $docNo]);
             
-            // ✅ FIX: Query all documents dengan range luas untuk mendapatkan dokumen SEMUA status
             $documents = collect(DB::select("EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?", [
                 1, 0, 'SKI', date('Y-01-01'), date('Y-12-31'), 0, $deptId
             ]));
             
-            Log::info('📊 Total documents from SP:', ['count' => $documents->count()]);
-            
             $document = $documents->firstWhere('DocNo', $docNo);
             
             if (!$document) {
-                // Try fallback: query directly from table
-                Log::warning('⚠️ Document not found in SP result, trying direct query');
+                Log::warning('Document not found in SP result, trying direct query');
                 $document = DB::selectOne(
                     "SELECT * FROM INV_MR_Issued WHERE DocNo = ?",
                     [$docNo]
                 );
                 
                 if (!$document) {
-                    Log::error('❌ Document not found in both SP and table', [
+                    Log::error('Document not found', [
                         'docNo' => $docNo,
                         'availableDocNos' => $documents->pluck('DocNo')->take(10)->toArray()
                     ]);
                     
                     return response()->json([
                         'success' => false, 
-                        'message' => 'Document not found. Please check the document number or contact administrator.',
-                        'debug' => [
-                            'searchedDocNo' => $docNo,
-                            'totalDocuments' => $documents->count()
-                        ]
+                        'message' => 'Document not found',
+                        'debug' => ['searchedDocNo' => $docNo]
                     ], 404);
                 }
             }
             
-            // Get detailed items data
             $detailItems = DB::select("
                 SELECT 
                     a.TRX_UID,
@@ -212,7 +205,7 @@ class IssuedController extends Controller
                 WHERE a.TRX_UID = ?
             ", [$document->TRX_UID]);
             
-            Log::info('✅ Material Issued - Document loaded successfully', [
+            Log::info('Document loaded successfully', [
                 'docNo' => $docNo,
                 'trxUid' => $document->TRX_UID,
                 'status' => $document->DataStatus ?? $document->LastDocStatus ?? 'Unknown',
@@ -225,7 +218,7 @@ class IssuedController extends Controller
                 'items' => $detailItems
             ]);
         } catch (\Exception $e) {
-            Log::error('❌ Error loading document', [
+            Log::error('Error loading document', [
                 'docNo' => $docNo,
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString()
@@ -307,10 +300,8 @@ class IssuedController extends Controller
         }
     }
 
-    // Get available drivers
     public function getDrivers(Request $request)
     {
-        // Check VIEW permission
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
@@ -332,7 +323,6 @@ class IssuedController extends Controller
         }
     }
 
-    // Get stock RM data
     public function getStockRM(Request $request)
     {
         if (!can_perform_action(self::MODULE_ID, 'VIEW')) {
@@ -357,7 +347,6 @@ class IssuedController extends Controller
                 $series
             ]);
             
-            // Apply search filter if provided
             if (!empty($search)) {
                 $searchLower = strtolower($search);
                 $stockItems = array_filter($stockItems, function($item) use ($searchLower) {
@@ -383,10 +372,8 @@ class IssuedController extends Controller
         }
     }
 
-    // Search stock items
     public function searchStock(Request $request)
     {
-        // Check VIEW permission
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
@@ -408,10 +395,8 @@ class IssuedController extends Controller
         }
     }
 
-    // Generate document number
     public function generateDocNo(Request $request)
     {
-        // Check ADD permission (for creating new document)
         if (!can_perform_action(self::MODULE_ID, 'ADD')) {
             return response()->json([
                 'success' => false,
@@ -420,32 +405,28 @@ class IssuedController extends Controller
         }
         
         try {
-            // Map document type code to series number
-            // Code ini dikirim dari JavaScript (documentTypes array)
             $docType = $request->input('type', 'MEI');
             $date = $request->input('date', date('Y-m-d'));
             
-            // Correct mapping based on SP_ZDocNumbering configuration
             $seriesMap = [
-                'MEI' => 235,           // Penyerahan Barang Ke Gudang Lain (MEI)
-                'SKI-SKC' => 242,       // Pengiriman Antar Plant (SKI-SKC)
-                'MEI-PROSES' => 243,    // Material Issue for Process (MEI)
-                'MEI-ADJ' => 244,       // Adjustment RM Stock OUT (MEI)
-                'NON-PO' => 247,        // Pengeluaran Barang Non Pembelian
-                'WIP-FG' => 273,        // Penyerahan Hasil Produksi (WIP/FG)
-                'RTR' => 275            // Pengeluaran Barang (Retur/Dll)
+                'MEI' => 235,
+                'SKI-SKC' => 242,
+                'MEI-PROSES' => 243,
+                'MEI-ADJ' => 244,
+                'NON-PO' => 247,
+                'WIP-FG' => 273,
+                'RTR' => 275
             ];
             
-            $series = $seriesMap[$docType] ?? 235; // Default to MEI (235)
+            $series = $seriesMap[$docType] ?? 235;
             
-            \Log::info('✅ Material Issued - Generating DocNo', [
+            Log::info('Generating DocNo', [
                 'docType' => $docType,
                 'series' => $series,
                 'date' => $date,
                 'userId' => session('user')['UserId'] ?? null
             ]);
             
-            // Validate user access to document series
             if (!can_use_document_series(self::MODULE_ID, $series)) {
                 
                 return response()->json([
@@ -457,15 +438,12 @@ class IssuedController extends Controller
                 ], 403);
             }
             
-            // Generate document number using stored procedure
             $docInfo = DB::selectOne("EXEC dbo.SP_ZDocNumbering ?, ?", [
                 $date,
                 $series
             ]);
             
             if (!$docInfo || !isset($docInfo->DocNo)) {
-
-                
                 return response()->json([
                     'success' => false, 
                     'message' => 'Failed to generate document number from database'
@@ -474,17 +452,13 @@ class IssuedController extends Controller
             
             $docNo = trim($docInfo->DocNo);
             
-            // Validate DocNo format
             if (strlen($docNo) < 5 || stripos($docNo, 'error') !== false) {
-
-                
                 return response()->json([
                     'success' => false,
-                    'message' => "Invalid DocNo format: {$docNo}. Series {$series} needs to be configured in database.\n\nPossible causes:\n• Series {$series} not configured in SP_ZDocNumbering\n• Database connection issue\n• Invalid stored procedure parameters\n\nDocument Type: {$docType}\nSeries: {$series}\nCode: {$docType}"
+                    'message' => "Invalid DocNo format: {$docNo}. Series {$series} needs configuration.\n\nDocument Type: {$docType}\nSeries: {$series}"
                 ], 500);
             }
             
-            // Return formatted document number
             return response()->json([
                 'success' => true,
                 'docNo' => $docNo,
@@ -503,7 +477,6 @@ class IssuedController extends Controller
         }
     }
 
-    // Get detailed items for document editing
     public function getDetailItems($trxUid)
     {
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
@@ -518,7 +491,6 @@ class IssuedController extends Controller
         $deptId = $user['DeptId'] ?? 0;
         
         try {
-            // Get detail items using stored procedure
             $items = DB::select('EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?', [
                 0,
                 0,
@@ -529,7 +501,6 @@ class IssuedController extends Controller
                 $deptId
             ]);
             
-            // Filter items by TRX_UID
             $filteredItems = array_filter($items, function($item) use ($trxUid) {
                 return $item->TRX_UID === $trxUid;
             });
@@ -547,10 +518,8 @@ class IssuedController extends Controller
         }
     }
 
-    // Export to Excel
     public function export(Request $request)
     {
-        // Check permission PRINT (Print = Export in desktop app)
         if (!can_perform_action(self::MODULE_ID, 'Print')) {
             return response()->json([
                 'success' => false,
@@ -628,19 +597,8 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Export detail items dari dokumen tertentu ke Excel
-     * Specifically for export from detail view page
-     */
-    /**
-     * Export detail items dari dokumen tertentu ke Excel
-     * 
-     * @param string $docNo
-     * @return \Symfony\Component\HttpFoundation\StreamedResponse
-     */
     public function exportDetail($docNo)
     {
-        // Check PRINT permission (Print = Export in desktop app)
         if (!can_perform_action(self::MODULE_ID, 'Print')) {
             return response()->json([
                 'success' => false,
@@ -652,7 +610,6 @@ class IssuedController extends Controller
         $deptId = $user['DeptId'] ?? 0;
         
         try {
-            // Get document header
             $documents = collect(DB::select("EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?", [
                 1, 0, 'SKI', date('Y-01-01'), date('Y-12-31'), 0, $deptId
             ]));
@@ -663,21 +620,18 @@ class IssuedController extends Controller
                 return response()->json(['success' => false, 'message' => 'Document not found'], 404);
             }
             
-            // Get detail items
             $items = collect(DB::select("EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?", [
                 0, 0, 'SKI', date('Y-01-01'), date('Y-12-31'), 0, $deptId
             ]));
             
             $detailItems = $items->where('TRX_UID', $document->TRX_UID)->values();
 
-            // Create spreadsheet
             $spreadsheet = new Spreadsheet();
             $sheet = $spreadsheet->getActiveSheet();
             $spreadsheet->getProperties()
                 ->setCreator("IMAP Inventory")
                 ->setTitle("Material Issued Detail - " . $docNo);
 
-            // Header dokumen
             $sheet->mergeCells('A1:J1');
             $sheet->setCellValue('A1', 'MATERIAL ISSUED DETAIL');
             $sheet->getStyle('A1')->applyFromArray([
@@ -685,7 +639,6 @@ class IssuedController extends Controller
                 'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER]
             ]);
 
-            // Info dokumen
             $row = 3;
             $sheet->setCellValue('A' . $row, 'Doc No:');
             $sheet->setCellValue('B' . $row, $document->DocNo);
@@ -711,7 +664,6 @@ class IssuedController extends Controller
             $sheet->setCellValue('E' . $row, $document->DataStatus ?? '');
             $row += 2;
 
-            // Header tabel detail items
             $headers = ['Job Order', 'Item Code', 'Item Name', 'Brand', 'Qty Out', 'Unit', 'Line Remark'];
             $col = 0;
             foreach ($headers as $header) {
@@ -726,7 +678,6 @@ class IssuedController extends Controller
                 'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN]]
             ]);
 
-            // Data items
             $row++;
             foreach ($detailItems as $item) {
                 $sheet->setCellValue('A' . $row, $item->JobOrder ?? '');
@@ -739,12 +690,10 @@ class IssuedController extends Controller
                 $row++;
             }
 
-            // Auto-size columns
             foreach (range('A', 'G') as $col) {
                 $sheet->getColumnDimension($col)->setAutoSize(true);
             }
 
-            // Output file
             $writer = new Xlsx($spreadsheet);
             header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
             header('Content-Disposition: attachment;filename="Material_Issued_Detail_' . $docNo . '_' . date('Ymd_His') . '.xlsx"');
@@ -757,10 +706,8 @@ class IssuedController extends Controller
         }
     }
 
-    // Store new Material Issued document
     public function store(Request $request)
     {
-        // Check ADD permission
         if (!can_perform_action(self::MODULE_ID, 'ADD')) {
             return response()->json([
                 'success' => false,
@@ -776,7 +723,6 @@ class IssuedController extends Controller
             $userId = $user['UserId'] ?? null;
             $location = $user['Location'] ?? 'SKI';
 
-            // Validate required fields
             $request->validate([
                 'series_num' => 'required|integer',
                 'doc_no' => 'required|string',
@@ -800,10 +746,8 @@ class IssuedController extends Controller
                 ], 403);
             }
 
-            // Generate TRX_UID (akan digunakan oleh SP sebagai identifier)
             $trxUid = DB::selectOne("SELECT NEWID() as uid")->uid;
             
-            // Get next DocNum
             $docInfo = DB::selectOne("EXEC dbo.SP_ZDocNumbering ?, ?", [
                 $request->input('trx_date'),
                 $seriesNum
@@ -811,7 +755,6 @@ class IssuedController extends Controller
             
             $docNum = $docInfo->DocNum ?? 1;
 
-            // Save document header using stored procedure
             $pdo = DB::connection()->getPdo();
             
             try {
@@ -841,7 +784,6 @@ class IssuedController extends Controller
                 throw new \Exception("SP_Save_INV_RMOUT failed: " . $e->getMessage());
             }
 
-            // Save document items
             foreach ($request->input('items') as $index => $item) {
                 try {
                     $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
@@ -867,7 +809,6 @@ class IssuedController extends Controller
                 }
             }
 
-            // Register document number
             try {
                 $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?");
                 $stmt->execute([
@@ -922,23 +863,8 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Update existing Material Issued document
-     * 
-     * @param Request $request
-     * @param string $trxUid
-     * @return \Illuminate\Http\JsonResponse
-     */
-    /**
-     * Update dokumen Material Issued yang sudah ada
-     * 
-     * @param Request $request
-     * @param string $trxUid
-     * @return \Illuminate\Http\JsonResponse
-     */
     public function update(Request $request, $trxUid)
     {
-        // Check EDIT permission
         if (!can_perform_action(self::MODULE_ID, 'EDIT')) {
             return response()->json([
                 'success' => false,
@@ -954,7 +880,6 @@ class IssuedController extends Controller
             $userId = $user['UserId'] ?? null;
             $location = $user['Location'] ?? 'SKI';
 
-            // Validate required fields
             $request->validate([
                 'series_num' => 'required|integer',
                 'doc_no' => 'required|string',
@@ -964,7 +889,6 @@ class IssuedController extends Controller
                 'items' => 'required|array|min:1'
             ]);
 
-            // Get existing document info
             $existing = DB::selectOne(
                 "SELECT DocNo, SeriesNum, DocNum FROM INV_MR_Issued WHERE TRX_UID = ?",
                 [$trxUid]
@@ -980,9 +904,8 @@ class IssuedController extends Controller
 
             $seriesNum = $request->input('series_num');
             $docNo = $request->input('doc_no');
-            $docNum = $existing->DocNum;  // Keep original DocNum
+            $docNum = $existing->DocNum;
 
-            // Validate doc series access
             if (!can_use_document_series(self::MODULE_ID, $seriesNum)) {
                 return response()->json([
                     'success' => false,
@@ -991,10 +914,8 @@ class IssuedController extends Controller
                 ], 403);
             }
 
-            // Delete existing detail items first
             DB::delete("DELETE FROM INV_MR_IssuedDetail WHERE TRX_UID = ?", [$trxUid]);
 
-            // Call SP_Save_INV_RMOUT to update header
             $pdo = DB::connection()->getPdo();
             $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMOUT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
             $stmt->execute([
@@ -1019,7 +940,6 @@ class IssuedController extends Controller
             ]);
             $stmt->closeCursor();
 
-            // Call SP_Save_INV_RMOUT_Detail for each item (insert fresh)
             foreach ($request->input('items') as $item) {
                 $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
 
@@ -1083,21 +1003,8 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Delete Material Issued document
-     * 
-     * @param string $trxUid
-     * @return \Illuminate\Http\JsonResponse
-     */
-    /**
-     * Hapus dokumen Material Issued
-     * 
-     * @param string $trxUid
-     * @return \Illuminate\Http\JsonResponse
-     */
     public function destroy($trxUid)
     {
-        // Check DELETE permission
         if (!can_perform_action(self::MODULE_ID, 'DELETE')) {
             return response()->json([
                 'success' => false,
@@ -1109,7 +1016,6 @@ class IssuedController extends Controller
         try {
             DB::beginTransaction();
 
-            // Check if document exists
             $document = DB::selectOne(
                 "SELECT DocNo FROM IM_RMOUT_Header WHERE TRX_UID = ?",
                 [$trxUid]
@@ -1123,10 +1029,8 @@ class IssuedController extends Controller
                 ], 404);
             }
 
-            // Delete detail items first (foreign key constraint)
             DB::delete("DELETE FROM IM_RMOUT_Detail WHERE TRX_UID = ?", [$trxUid]);
 
-            // Delete header
             DB::delete("DELETE FROM IM_RMOUT_Header WHERE TRX_UID = ?", [$trxUid]);
 
             DB::commit();
@@ -1156,21 +1060,8 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Print Material Issued document
-     * 
-     * @param string $docNo
-     * @return \Illuminate\Http\JsonResponse
-     */
-    /**
-     * Print dokumen Material Issued
-     * 
-     * @param string $docNo
-     * @return \Illuminate\View\View
-     */
     public function print($docNo)
     {
-        // Check PRINT permission
         if (!can_perform_action(self::MODULE_ID, 'PRINT')) {
             return response()->json([
                 'success' => false,
@@ -1180,7 +1071,6 @@ class IssuedController extends Controller
         }
 
         try {
-            // Get document data
             $document = DB::selectOne(
                 "SELECT * FROM IM_RMOUT_Header WHERE DocNo = ?",
                 [$docNo]
@@ -1193,7 +1083,6 @@ class IssuedController extends Controller
                 ], 404);
             }
 
-            // Get detail items
             $items = DB::select(
                 "SELECT * FROM IM_RMOUT_Detail WHERE TRX_UID = ? ORDER BY LineNo",
                 [$document->TRX_UID]
@@ -1223,9 +1112,6 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Print Document - Update LastDocStatus to 2 and Editable to 0
-     */
     public function printDocument($trxUid)
     {
         try {
@@ -1239,7 +1125,6 @@ class IssuedController extends Controller
                 ], 401);
             }
 
-            // Get document details first
             $document = DB::selectOne("
                 SELECT TRX_UID, DocNo, LastDocStatus, Editable 
                 FROM dbo.INV_MR_Issued 
@@ -1253,7 +1138,6 @@ class IssuedController extends Controller
                 ], 404);
             }
 
-            // Update LastDocStatus to 2 (Printed) and Editable to 0
             DB::update("
                 UPDATE dbo.INV_MR_Issued 
                 SET LastDocStatus = 2, 
@@ -1261,27 +1145,22 @@ class IssuedController extends Controller
                 WHERE TRX_UID = ?
             ", [$trxUid]);
 
-            // Auto-create Material Received from printed Material Issued
             $receivedTrxUid = null;
             $receivedDocNo = null;
             try {
-                // Get full document details for Material Received
                 $issuedDoc = DB::selectOne("
                     SELECT * FROM dbo.INV_MR_Issued WHERE TRX_UID = ?
                 ", [$trxUid]);
 
                 if ($issuedDoc) {
-                    // Generate new TRX_UID for Material Received
                     $receivedTrxUid = DB::selectOne("SELECT NEWID() as uid")->uid;
                     
-                    // Generate new DocNo for Material Received (Module 83)
                     $location = $issuedDoc->Location ?? 'SKI';
                     $docNoData = DocumentNumberHelper::generateDocumentNumber(83, $location);
                     $receivedDocNo = $docNoData['docNo'];
                     $seriesNum = $docNoData['seriesNum'];
                     $docNum = $docNoData['docNum'];
                     
-                    // Use stored procedure to create Material Received
                     $pdo = DB::connection()->getPdo();
                     $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMIN ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
                     $stmt->execute([
@@ -1303,7 +1182,6 @@ class IssuedController extends Controller
                     ]);
                     $stmt->closeCursor();
 
-                    // Register the new document number
                     $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?");
                     $stmt->execute([
                         date('Y', strtotime($issuedDoc->TRX_Date)),
@@ -1313,7 +1191,6 @@ class IssuedController extends Controller
                     ]);
                     $stmt->closeCursor();
 
-                    // Copy detail items
                     $issuedDetails = DB::select("
                         SELECT * FROM INV_MR_IssuedDetail WHERE TRX_UID = ?
                     ", [$trxUid]);
@@ -1357,7 +1234,6 @@ class IssuedController extends Controller
                 ]);
             }
 
-            // Log the action
             try {
                 DB::insert("
                     INSERT INTO dbo.INV_TRX_LOG (TRX_UID, ActionWhat, ActionDate, ActionBy, ModuleId)
@@ -1399,9 +1275,6 @@ class IssuedController extends Controller
         }
     }
 
-    /**
-     * Approve Department - Update LastDocStatus to 3 and Editable to 0
-     */
     public function approveDept($trxUid)
     {
         try {
@@ -1415,7 +1288,6 @@ class IssuedController extends Controller
                 ], 401);
             }
 
-            // Get document details first
             $document = DB::selectOne("
                 SELECT TRX_UID, DocNo, LastDocStatus, Editable 
                 FROM dbo.INV_MR_Issued 
@@ -1429,7 +1301,6 @@ class IssuedController extends Controller
                 ], 404);
             }
 
-            // Update LastDocStatus to 3 (Dept Verified) and Editable to 0
             DB::update("
                 UPDATE dbo.INV_MR_Issued 
                 SET LastDocStatus = 3, 
@@ -1437,7 +1308,6 @@ class IssuedController extends Controller
                 WHERE TRX_UID = ?
             ", [$trxUid]);
 
-            // Log the action (try-catch untuk handle jika tabel tidak ada)
             try {
                 DB::insert("
                     INSERT INTO dbo.INV_TRX_LOG (TRX_UID, ActionWhat, ActionDate, ActionBy, ModuleId)

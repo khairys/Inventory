@@ -6,10 +6,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Log;
 
-// Dashboard controller
+/**
+ * Controller untuk Dashboard
+ * Menampilkan ringkasan data: pending approvals, low stock, dan most issued items
+ */
 class DashboardController extends Controller
 {
-    // Display dashboard page
+    /** Tampilkan halaman dashboard dengan data ringkasan */
     public function index()
     {
         $user = Session::get('user');

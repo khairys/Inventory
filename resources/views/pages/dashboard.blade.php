@@ -1,3 +1,4 @@
+{{-- Halaman Dashboard - Menampilkan ringkasan modul dan aktivitas user --}}
 <!DOCTYPE html>
 <html lang="en">
 <head>

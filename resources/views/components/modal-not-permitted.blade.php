@@ -1,7 +1,7 @@
-<!-- Modal Not Permitted -->
+{{-- Modal Not Permitted - Dialog untuk akses yang tidak diizinkan --}}
 <div id="modalNotPermitted" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
     <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 transform transition-all">
-        <!-- Header -->
+        {{-- Header --}}
         <div class="bg-red-500 text-white px-6 py-4 rounded-t-lg flex items-center justify-between">
             <div class="flex items-center gap-3">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">

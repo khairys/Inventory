@@ -1,4 +1,5 @@
-﻿<!DOCTYPE html>
+﻿{{-- Halaman Material Stock - Menampilkan dan mengelola data stok barang --}}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">

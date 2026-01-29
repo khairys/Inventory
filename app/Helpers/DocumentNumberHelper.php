@@ -6,14 +6,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Document Number Registration Helper
+ * Helper untuk generate dan registrasi nomor dokumen
+ * Menggunakan stored procedure SP_ZDocNumbering dan SP_ZDOC_SaveRegisterNumber
  */
 class DocumentNumberHelper
 {
-    /**
-     * Register document number ke database
-     * Dipanggil setelah insert/update document
-     */
+    /** Registrasi nomor dokumen ke database */
     public static function registerDocumentNumber(
         int $moduleId,
         int $docSeries,
@@ -59,9 +57,7 @@ class DocumentNumberHelper
         }
     }
     
-    /**
-     * Check apakah document number sudah terdaftar
-     */
+    /** Cek apakah nomor dokumen sudah terdaftar */
     public static function isDocumentNumberRegistered(string $docNumber): bool
     {
         try {
@@ -82,13 +78,7 @@ class DocumentNumberHelper
         }
     }
     
-    /**
-     * Get next available document number untuk series tertentu
-     * 
-     * @param int $series Document series number
-     * @param string $date Transaction date
-     * @return array|null ['DocNo' => string, 'DocNum' => int, 'NoUnik' => string]
-     */
+    /** Generate nomor dokumen baru untuk series tertentu */
     public static function generateDocumentNumber(int $series, string $date): ?array
     {
         try {

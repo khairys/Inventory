@@ -11,11 +11,12 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\{Border, Fill, Alignment, NumberFormat};
 
+/** Controller untuk Material Stock (Data Stok Barang) - menampilkan dan mengelola data stok */
 class StockController extends Controller
 {
     const MODULE_ID = 85;
     
-    // Display stock overview page
+    /** Tampilkan halaman utama Material Stock */
     public function index(Request $request)
     {
         if (!can_perform_action(self::MODULE_ID, 'Open')) {

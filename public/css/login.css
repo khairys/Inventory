@@ -1,6 +1,7 @@
-/* =======================================================
-   LOGIN PAGE STYLES
-   ======================================================= */
+/** 
+ * Styling untuk halaman Login
+ * Mengatur glass effect, form layout, dan animasi login
+ */
 
 .login-container {
     width: 100%; 

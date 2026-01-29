@@ -5,11 +5,10 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Session;
 
+/** Controller untuk module generik - menampilkan halaman modul berdasarkan ID */
 class ModuleController extends Controller
 {
-    /**
-     * Show generic module page (for modules under construction)
-     */
+    /** Tampilkan halaman modul berdasarkan moduleId */
     public function show($moduleId)
     {
         // Check if user has access to this module

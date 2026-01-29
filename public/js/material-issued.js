@@ -1,13 +1,16 @@
-// Material Issued Management
+/**
+ * Material Issued Management
+ * Mengelola pengeluaran barang dari gudang
+ */
 
 let alertCallback = null;
 
 let selectedRowTrxUid = null;
 let selectedRowDocNo = null;
-let currentDocStatus = 1; // Default status: 1 = Draft/Open Data
-let currentTRX_UID = null; // TRX_UID untuk edit mode
+let currentDocStatus = 1;
+let currentTRX_UID = null;
 
-// Set field disabled state with consistent styling
+/** Set field disabled state dengan styling konsisten */
 function setFieldDisabled(fieldId, disabled) {
     const field = document.getElementById(fieldId);
     if (!field) return;
@@ -29,6 +32,7 @@ function setFieldDisabled(fieldId, disabled) {
     }
 }
 
+/** Daftar tipe dokumen pengeluaran yang tersedia */
 const documentTypes = [
     {
         id: 'MEI',
@@ -81,6 +85,7 @@ const documentTypes = [
     }
 ];
 
+/** Toggle dropdown pemilihan tipe dokumen */
 function toggleDocTypeDropdown(event) {
     if (event) {
         event.stopPropagation();

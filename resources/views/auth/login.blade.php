@@ -1,3 +1,4 @@
+{{-- Halaman Login - Form autentikasi user --}}
 <!DOCTYPE html>
 <html lang="en">
 <head>

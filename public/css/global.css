@@ -1,6 +1,7 @@
-/* =======================================================
-   GLOBAL STYLES - Digunakan di semua halaman
-   ======================================================= */
+/** 
+ * Styling Global - Digunakan di semua halaman
+ * Mengatur variabel CSS, reset styles, dan komponen umum
+ */
 
 /* 1. VARIABLES & RESET */
 :root {

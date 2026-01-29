@@ -1,20 +1,23 @@
-/* Material Stock Styles */
+/**
+ * Material Stock Styles
+ * Styling untuk halaman Material Stock (Stock Barang)
+ */
 
-/* Content Section Scrollable - Make table scroll inside container on mobile/tablet */
+/* Content section dengan scroll di dalam container */
 .content-section-scrollable {
     display: flex;
     flex-direction: column;
-    overflow: hidden; /* Prevent section from scrolling */
+    overflow: hidden;
 }
 
-/* Table wrapper scroll configuration */
+/** Wrapper untuk table dengan scroll horizontal dan vertikal */
 .table-wrapper-scroll {
     overflow-x: auto;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
 }
 
-/* Mobile & Tablet: Fixed height for table to prevent page scroll */
+/* Mobile & Tablet: tinggi tetap untuk table agar tidak scroll full page */
 @media (max-width: 1023px) {
     .table-wrapper-scroll {
         max-height: calc(100vh - 320px); /* Viewport height - (header + filter + footer + padding) */

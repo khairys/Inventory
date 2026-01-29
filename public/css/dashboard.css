@@ -1,6 +1,7 @@
-/* =======================================================
-   DASHBOARD PAGE STYLES
-   ======================================================= */
+/** 
+ * Styling untuk halaman Dashboard
+ * Mengatur layout sidebar, konten utama, dan komponen dashboard
+ */
 
 /* Layout */
 .dashboard-container { 
