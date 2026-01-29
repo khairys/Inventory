@@ -1,7 +1,4 @@
-/**
- * Material Issued Management
- * Mengelola pengeluaran barang dari gudang
- */
+// Material Issued Management
 
 let alertCallback = null;
 
@@ -10,7 +7,7 @@ let selectedRowDocNo = null;
 let currentDocStatus = 1;
 let currentTRX_UID = null;
 
-/** Set field disabled state dengan styling konsisten */
+// Set field disabled state
 function setFieldDisabled(fieldId, disabled) {
     const field = document.getElementById(fieldId);
     if (!field) return;
@@ -18,13 +15,11 @@ function setFieldDisabled(fieldId, disabled) {
     field.disabled = disabled;
     
     if (disabled) {
-        // Apply gray background and not-allowed cursor for disabled fields
         field.classList.remove('bg-white');
         field.classList.add('bg-gray-100', 'cursor-not-allowed');
         field.style.backgroundColor = '#f3f4f6';
         field.style.cursor = 'not-allowed';
     } else {
-        // Apply white background and normal cursor for enabled fields
         field.classList.remove('bg-gray-100', 'cursor-not-allowed');
         field.classList.add('bg-white');
         field.style.backgroundColor = '#ffffff';
@@ -32,60 +27,60 @@ function setFieldDisabled(fieldId, disabled) {
     }
 }
 
-/** Daftar tipe dokumen pengeluaran yang tersedia */
+// Daftar tipe dokumen pengeluaran
 const documentTypes = [
     {
         id: 'MEI',
         name: 'Penyerahan Barang Ke Gudang Lain (MEI)',
         code: 'MEI',
-        icon: '📦',
-        series: 235
+        series: 235,
+        icon: '🏢'
     },
     {
         id: 'SKI-SKC',
         name: 'Pengiriman Antar Plant (SKI-SKC)',
         code: 'SKI-SKC',
-        icon: '🚚',
-        series: 242
+        series: 242,
+        icon: '🚚'
     },
     {
         id: 'MEI-PROSES',
         name: 'Pengeluaran Barang Untuk Proses (MEI)',
         code: 'MEI-PROSES',
-        icon: '⚙️',
-        series: 243
+        series: 243,
+        icon: '⚙️'
     },
     {
         id: 'MEI-ADJ',
         name: 'Adjustment RM Stock OUT (MEI)',
         code: 'MEI-ADJ',
-        icon: '📊',
-        series: 244
+        series: 244,
+        icon: '📊'
     },
     {
         id: 'NONPEMBELIAN',
         name: 'Pengeluaran Barang Non Pembelian',
         code: 'NON-PO',
-        icon: '📋',
-        series: 247
+        series: 247,
+        icon: '📦'
     },
     {
         id: 'WIPFG',
         name: 'Penyerahan Hasil Produksi (WIP/FG)',
         code: 'WIP-FG',
-        icon: '🏭',
-        series: 273
+        series: 273,
+        icon: '🏭'
     },
     {
         id: 'RETUR',
         name: 'Pengeluaran Barang (Retur/Dll)',
         code: 'RTR',
-        icon: '↩️',
-        series: 275
+        series: 275,
+        icon: '↩️'
     }
 ];
 
-/** Toggle dropdown pemilihan tipe dokumen */
+// Toggle dropdown tipe dokumen
 function toggleDocTypeDropdown(event) {
     if (event) {
         event.stopPropagation();
@@ -125,7 +120,7 @@ function toggleDocTypeDropdown(event) {
         dropdown.innerHTML = dropdownHTML;
         dropdown.classList.remove('hidden');
         
-        // Close dropdown when clicking outside
+        // Tutup dropdown saat klik di luar
         setTimeout(() => {
             document.addEventListener('click', closeDropdownOnClickOutside);
         }, 100);
@@ -148,7 +143,7 @@ function closeDropdownOnClickOutside(event) {
     }
 }
 
-// Select document type and open form
+// Pilih tipe dokumen dan buka form
 async function selectDocumentType(docTypeId) {
     const dropdownMobile = document.getElementById('docTypeDropdown');
     const dropdownDesktop = document.getElementById('docTypeDropdownDesktop');
@@ -166,24 +161,24 @@ async function selectDocumentType(docTypeId) {
     await openDetailWithDocType(selectedDocType);
 }
 
-// Select row in grid
+// Pilih baris di grid
 function selectRow(trxUid, docNo, status) {
-    // Remove selection from all rows
+    // Hapus seleksi dari semua baris
     document.querySelectorAll('.row-selectable').forEach(row => {
         row.classList.remove('bg-blue-100', 'selected-row');
     });
     
-    // Add selection to clicked row
+    // Tambah seleksi ke baris yang diklik
     const selectedRow = document.getElementById('row-' + trxUid);
     if (selectedRow) {
         selectedRow.classList.add('bg-blue-100', 'selected-row');
     }
     
-    // Save selected row data
+    // Simpan data baris terpilih
     selectedRowTrxUid = trxUid;
     selectedRowDocNo = docNo;
     
-    // Disable Edit button if status is Verified
+    // Disable tombol Edit jika status Verified
     const btnEdit = document.getElementById('btn-edit');
     if (btnEdit) {
         const isVerified = status && (status.includes('Verified') || status.includes('verified'));
@@ -253,7 +248,7 @@ async function openDetailWithDocType(docType = null) {
         if (docType) {
             const docTypeInfo = document.getElementById('docTypeInfo');
             docTypeInfo.innerHTML = `
-                <span class="inline-flex items-center px-2.5 py-1 bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 border border-blue-300 rounded text-xs font-medium shadow-sm">
+                <span class="inline-flex items-center px-2.5 py-1 bg-linear-to-r from-blue-50 to-indigo-50 text-blue-700 border border-blue-300 rounded text-xs font-medium shadow-sm">
                     <span style="font-size: 14px; margin-right: 4px;">${docType.icon}</span>
                     <span class="font-semibold">${docType.name}</span>
                     <span class="mx-1.5 text-blue-400">•</span>
@@ -551,7 +546,7 @@ function doSearch() {
         async function handleSave() {
             const confirmed = await customConfirm(
                 'Do you want to <strong>save all changes</strong>?',
-                '💾 Save Confirmation'
+                'Save Confirmation'
             );
             
             if (!confirmed) return;
@@ -606,41 +601,31 @@ function doSearch() {
                 // Collect items from table
                 const tbody = document.getElementById('itemTableBody');
                 
-
-                console.log('📦 itemTableBody found:', !!tbody);
-                
                 if (tbody) {
                     const rows = tbody.querySelectorAll('tr');
-                    console.log('📦 Number of rows in table:', rows.length);
                     
                     rows.forEach((row, index) => {
-                        console.log(`📦 Processing row ${index}:`, row);
-                        console.log(`📦 Row has ${row.cells.length} cells`);
-                        
                         // Cell ke-2 (index 2) = Job Order (input text)
                         const jobOrderCell = row.cells[2];
                         const jobOrderInput = jobOrderCell?.querySelector('input[type="text"]');
                         const jobOrder = jobOrderInput?.value?.trim() || '';
                         
-                        // Cell ke-3 (index 3) = Item Code (span dengan text-blue-600)
+                        // Cell ke-3 (index 3) = Item Code
                         const itemCodeCell = row.cells[3];
                         const itemCode = itemCodeCell?.querySelector('span')?.textContent?.trim() || '';
-                        console.log(`📦 Row ${index} - ItemCode:`, itemCode);
                         
                         // Cell ke-4 (index 4) = Item Name
                         const itemNameCell = row.cells[4];
                         const itemName = itemNameCell?.querySelector('span')?.textContent?.trim() || '';
-                        console.log(`📦 Row ${index} - ItemName:`, itemName);
                         
                         // Cell ke-5 (index 5) = Brand
                         const brandCell = row.cells[5];
                         const brand = brandCell?.querySelector('span')?.textContent?.trim() || '';
                         
-                        // Cell ke-6 (index 6) = Qty Out (input number) ← PERBAIKAN INDEX
+                        // Cell ke-6 (index 6) = Qty Out (input number)
                         const qtyCell = row.cells[6];
                         const qtyInput = qtyCell?.querySelector('input[type="number"]');
                         const qtyTotal = parseFloat(qtyInput?.value) || 0;
-                        console.log(`📦 Row ${index} - Qty:`, qtyTotal, 'Input:', qtyInput);
                         
                         // Cell ke-7 (index 7) = Unit (span)
                         const unitCell = row.cells[7];
@@ -651,34 +636,27 @@ function doSearch() {
                         const remarkInput = remarkCell?.querySelector('input[type="text"]');
                         const lineRemark = remarkInput?.value?.trim() || '';
                         
-                        // Get UomOut ID from row dataset (stored when item was added)
+                        // Get UomOut ID from row dataset
                         const uomOutId = parseInt(row.dataset.uomOutId) || 1;
-                        console.log(`📦 Row ${index} - UomOutId:`, uomOutId);
                         
                         // Hanya tambahkan jika ada ItemCode dan Qty > 0
                         if (itemCode && itemCode !== '-' && qtyTotal > 0) {
-                            console.log(`✅ Row ${index} - ADDED to items`);
                             formData.items.push({
                                 item_code: itemCode,
                                 item_name: itemName,
-                                line_uid_po: '',  // For SP: @LineUIDJO
+                                line_uid_po: '',
                                 qty_pack: 0,
                                 uom_pack: '',
                                 qty_per_pack: 1,
-                                qty_total: qtyTotal,  // For SP: @QtyOut
-                                uom_out_id: uomOutId,  // Get from row dataset
-                                currency_id: 1,  // For SP: @Cur (SMALLINT - default 1=IDR)
+                                qty_total: qtyTotal,
+                                uom_out_id: uomOutId,
+                                currency_id: 1,
                                 price: 0,
                                 line_remark: lineRemark
                             });
-                        } else {
-                            console.log(`⏭️ Row ${index} - SKIPPED (ItemCode: "${itemCode}", Qty: ${qtyTotal})`);
                         }
                     });
                 }
-                
-                console.log('📦 Total items collected:', formData.items.length);
-                console.log('📦 Items data:', formData.items);
 
                 if (formData.items.length === 0) {
                     await customAlert('Please add at least one item with Qty > 0.\n\nItems found in table but all have Qty = 0.\nPlease enter Qty for each item.', 'Validation Error');
@@ -819,34 +797,23 @@ function doSearch() {
                     currentDocStatus = doc.LastDocStatus || 1; // Default 1 jika tidak ada
                     
                     // Set document type based on series number
-                    // Cari document type yang cocok dengan SeriesNum dari data
                     const seriesNumRaw = doc.SeriesNum || doc.DocSeries || 0;
-                    const seriesNum = parseInt(seriesNumRaw); // Convert to number
+                    const seriesNum = parseInt(seriesNumRaw);
                     
-                    console.log('🔍 loadDocumentData - Looking for document type with SeriesNum:', seriesNum, '(type:', typeof seriesNum, ')');
-                    console.log('🔍 Available documentTypes:', documentTypes);
-                    
-                    // Use loose equality check
                     currentDocType = documentTypes.find(dt => dt.series == seriesNum) || null;
                     
                     if (currentDocType) {
-                        console.log('✅ Document Type loaded:', currentDocType.name, 'Series:', currentDocType.series);
-                        
                         // Update doc type info badge
                         const docTypeInfo = document.getElementById('docTypeInfo');
                         if (docTypeInfo) {
                             docTypeInfo.innerHTML = `
-                                <span class="inline-flex items-center px-2.5 py-1 bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 border border-blue-300 rounded text-xs font-medium shadow-sm">
-                                    <span style="font-size: 14px; margin-right: 4px;">${currentDocType.icon}</span>
+                                <span class="inline-flex items-center px-2.5 py-1 bg-linear-to-r from-blue-50 to-indigo-50 text-blue-700 border border-blue-300 rounded text-xs font-medium shadow-sm">
                                     <span class="font-semibold">${currentDocType.name}</span>
                                     <span class="mx-1.5 text-blue-400">•</span>
                                     <span class="text-[10px] opacity-75">Series: ${currentDocType.series}</span>
                                 </span>
                             `;
                         }
-                    } else {
-                        console.error('❌ Document Type not found for SeriesNum:', seriesNum);
-                        console.error('❌ Available series in documentTypes:', documentTypes.map(dt => ({ series: dt.series, type: typeof dt.series })));
                     }
                     
                     // Isi field header
@@ -858,28 +825,24 @@ function doSearch() {
                     const fromDeptId = doc.DeptIdFrom || doc.DeptFromId || '';
                     const fromDeptName = doc.DeptFrom || '';
                     
-                    console.log('🏢 Setting From Dept - ID:', fromDeptId, 'Name:', fromDeptName);
-                    
-                    // Coba cari berdasarkan DeptId (value dari option)
+                    // Cari berdasarkan DeptId
                     let foundFrom = false;
                     if (fromDeptId) {
                         for (let i = 0; i < fromDeptSelect.options.length; i++) {
                             if (fromDeptSelect.options[i].value == fromDeptId) {
                                 fromDeptSelect.selectedIndex = i;
                                 foundFrom = true;
-                                console.log('✅ From Dept found at index:', i);
                                 break;
                             }
                         }
                     }
                     
                     if (!foundFrom && fromDeptName) {
-                        // Fallback: cari berdasarkan nama (text)
+                        // Fallback: cari berdasarkan nama
                         for (let i = 0; i < fromDeptSelect.options.length; i++) {
                             if (fromDeptSelect.options[i].text === fromDeptName) {
                                 fromDeptSelect.selectedIndex = i;
                                 foundFrom = true;
-                                console.log('✅ From Dept found by name at index:', i);
                                 break;
                             }
                         }
@@ -890,7 +853,6 @@ function doSearch() {
                         const displayText = fromDeptName || `Dept ${fromDeptId}`;
                         const newOption = new Option(displayText, fromDeptId, true, true);
                         fromDeptSelect.add(newOption);
-                        console.log('➕ Added new From Dept option:', displayText, fromDeptId);
                     }
                     
                     // Set destination department
@@ -898,16 +860,13 @@ function doSearch() {
                     const toDeptId = doc.DeptIdTo || doc.DeptToId || '';
                     const toDeptName = doc.DeptTo || '';
                     
-                    console.log('🏢 Setting To Dept - ID:', toDeptId, 'Name:', toDeptName);
-                    
-                    // Coba cari berdasarkan DeptId
+                    // Cari berdasarkan DeptId
                     let foundTo = false;
                     if (toDeptId) {
                         for (let i = 0; i < toDeptSelect.options.length; i++) {
                             if (toDeptSelect.options[i].value == toDeptId) {
                                 toDeptSelect.selectedIndex = i;
                                 foundTo = true;
-                                console.log('✅ To Dept found at index:', i);
                                 break;
                             }
                         }
@@ -919,7 +878,6 @@ function doSearch() {
                             if (toDeptSelect.options[i].text === toDeptName) {
                                 toDeptSelect.selectedIndex = i;
                                 foundTo = true;
-                                console.log('✅ To Dept found by name at index:', i);
                                 break;
                             }
                         }
@@ -930,7 +888,6 @@ function doSearch() {
                         const displayText = toDeptName || `Dept ${toDeptId}`;
                         const newOption = new Option(displayText, toDeptId, true, true);
                         toDeptSelect.add(newOption);
-                        console.log('➕ Added new To Dept option:', displayText, toDeptId);
                     }
                     
                     setFieldDisabled('toDeptSelect', false); // Izinkan edit Dept Tujuan
@@ -1520,7 +1477,7 @@ function doSearch() {
         async function deleteRow(button) {
             const confirmed = await customConfirm(
                 'Are you sure you want to <strong>delete this row</strong>?',
-                '🗑️ Delete Row'
+                'Delete Row'
             );
             if (confirmed) {
                 button.closest('tr').remove();
@@ -1569,7 +1526,7 @@ function doSearch() {
         async function removeItem(button) {
             const confirmed = await customConfirm(
                 'Remove this item?',
-                '🗑️ Remove Item'
+                'Remove Item'
             );
             if (confirmed) {
                 const row = button.closest('tr');
@@ -1646,20 +1603,6 @@ function doSearch() {
                             const url = `/material/issued/detail-items/${trxUid}`;
                             const response = await fetch(url);
                             const result = await response.json();
-                            
-                            // Debug: Log first item to see all available fields
-                            if (result.items && result.items.length > 0) {
-                                console.log('🔍 First detail item fields:', result.items[0]);
-                                console.log('🔍 All items with Unit fields:');
-                                result.items.forEach((item, idx) => {
-                                    console.log(`  Item ${idx + 1} - ${item.ItemCode}:`, {
-                                        UnitContent: item.UnitContent,
-                                        UnitPack: item.UnitPack,
-                                        UnitOut: item.UnitOut,
-                                        UomOut: item.UomOut
-                                    });
-                                });
-                            }
                             
                             if (result.success && result.items.length > 0) {
                             let tableHtml = `
@@ -1927,7 +1870,6 @@ function closeStockRMLookup() {
 // Muat Data Stock RM dari API
 async function loadStockRMData(search = '') {
     try {
-        console.log('📡 loadStockRMData - Searching for:', search);
         const tbody = document.getElementById('stockRMTableBody');
         if (!tbody) return;
         
@@ -1946,7 +1888,6 @@ async function loadStockRMData(search = '') {
             </tr>`;
         
         const url = window.APP_ROUTES.materialIssuedStockRM + '?search=' + encodeURIComponent(search);
-        console.log('🌐 API URL:', url);
         const response = await fetch(url, {
             headers: {
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
@@ -1959,23 +1900,11 @@ async function loadStockRMData(search = '') {
         }
         
         const result = await response.json();
-        console.log('✅ API Response:', {
-            success: result.success,
-            dataCount: result.data ? result.data.length : 0,
-            searchKeyword: result.search_keyword
-        });
         
         if (result.success && result.data && result.data.length > 0) {
             stockRMData = result.data;
             renderStockRMTable(stockRMData);
-            
-            // Show success message if search was performed
-            if (result.search_keyword && result.search_keyword.trim() !== '') {
-                console.log(`✅ Found ${result.data.length} items matching "${result.search_keyword}"`);
-            }
         } else {
-            console.log('❌ No data condition triggered');
-            console.log('Reason: success=', result.success, ', data exists=', !!result.data, ', length=', result.data?.length);
             
             const searchKeyword = result.search_keyword || search;
             const noDataMessage = searchKeyword && searchKeyword.trim() !== '' 
@@ -2017,18 +1946,10 @@ async function loadStockRMData(search = '') {
 
 // Render Tabel Stock RM
 function renderStockRMTable(data) {
-    console.log('=== renderStockRMTable called ===');
-    console.log('Data:', data);
-    console.log('Data length:', data ? data.length : 'null/undefined');
-    
     const tbody = document.getElementById('stockRMTableBody');
-    if (!tbody) {
-        console.log('❌ tbody not found!');
-        return;
-    }
+    if (!tbody) return;
     
     if (!data || data.length === 0) {
-        console.log('❌ No data or empty array');
         tbody.innerHTML = `
             <tr>
                 <td colspan="13" class="px-4 py-12 text-center text-gray-400">No data available</td>
@@ -2036,8 +1957,6 @@ function renderStockRMTable(data) {
         updateStockTotals(0, 0);
         return;
     }
-    
-    console.log('✅ Rendering', data.length, 'items');
     
     let totalStockPack = 0;
     let totalStockContent = 0;
@@ -2164,8 +2083,6 @@ async function filterStockRM() {
     const searchInput = document.getElementById('stockRMSearch');
     const search = searchInput ? searchInput.value.trim() : '';
     
-    console.log('🔍 filterStockRM called with search:', search);
-    
     // Show user feedback that search is being performed
     const tbody = document.getElementById('stockRMTableBody');
     if (tbody) {
@@ -2197,7 +2114,6 @@ function clearStockRMSearch() {
         hideCheckbox.checked = false;
     }
     
-    console.log('🧹 Clearing search and reloading all data');
     loadStockRMData('');
 }
 
@@ -2296,8 +2212,6 @@ let transactionLogData = [];
  * Show transaction log modal for a specific document
  */
 async function showTransactionLog(trxUid, docNo) {
-    console.log('📊 Opening transaction log modal (Material Issued)', { trxUid, docNo });
-
     try {
         // Show modal with loading state
         document.getElementById('transactionLogModal').style.display = 'flex';
@@ -2319,7 +2233,6 @@ async function showTransactionLog(trxUid, docNo) {
 
         // Fetch transaction log from API
         const url = window.APP_ROUTES.materialIssuedTransactionLog.replace('__ID__', trxUid);
-        console.log('🔗 Fetching from:', url);
 
         const response = await fetch(url, {
             method: 'GET',
@@ -2335,7 +2248,6 @@ async function showTransactionLog(trxUid, docNo) {
             throw new Error(result.message || 'Failed to fetch transaction log');
         }
 
-        console.log('✅ Transaction log loaded (Material Issued)', result.data);
         transactionLogData = result.data;
 
         // Populate table
@@ -2396,8 +2308,6 @@ function searchTransactionLog() {
         populateTransactionLog(transactionLogData);
         return;
     }
-
-    console.log('🔍 Searching transaction log:', searchTerm);
 
     const filtered = transactionLogData.filter(log => {
         return (

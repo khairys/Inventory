@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
 
 /** Controller untuk autentikasi user - login, logout, validasi credentials */
@@ -111,10 +112,10 @@ class AuthController extends Controller
 
             Session::put('user_modules', $userModules);
             
-            \Log::info("SP_ZUserAuth loaded for userId={$userId}: " . count($userModules) . " modules");
+            Log::info("SP_ZUserAuth loaded for userId={$userId}: " . count($userModules) . " modules");
 
         } catch (\Exception $e) {
-            \Log::error("loadUserModules failed for userId={$userId}: " . $e->getMessage());
+            Log::error("loadUserModules failed for userId={$userId}: " . $e->getMessage());
             Session::put('user_modules', []);
         }
     }

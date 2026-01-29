@@ -12,13 +12,11 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\{Border, Fill, Alignment};
 
-/**
- * Controller untuk Material Issued (Pengeluaran Barang)
- * Mengelola pengeluaran material dari gudang
- */
+/** Controller untuk Material Issued */
 class IssuedController extends Controller
 {
     const MODULE_ID = 84;
+    const MODULE_ID_FOR_SERIES = 84;
     
     /** Tampilkan halaman utama Material Issued */
     public function index(Request $request)
@@ -94,7 +92,7 @@ class IssuedController extends Controller
             ]);
             
         } catch (\Exception $e) {
-            \Log::error('Error getting document series', [
+            Log::error('Error getting document series', [
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString()
             ]);
@@ -128,22 +126,7 @@ class IssuedController extends Controller
     
     private function getIconForSeries($code)
     {
-        $iconMap = [
-            'MEI-GDG' => '🏭',
-            'MEI-ADJ' => '⚙️',
-            'NON-PO' => '📤',
-            'RETUR' => '↪️',
-            'SKI-BON' => '📋',
-            'SKI-GDG' => '🏬',
-            'SKI-PLANT' => '🚚',
-            'SKI-NON' => '📄',
-            'SKI-ADJ' => '🔧',
-            'MEI-BON' => '📦',
-            'MEI-PLANT' => '🚛',
-            'MEI-NON' => '📃'
-        ];
-        
-        return $iconMap[$code] ?? '📄';
+        return '';
     }
 
     public function show($docNo)
@@ -159,8 +142,6 @@ class IssuedController extends Controller
         $deptId = $user['DeptId'] ?? 0;
         
         try {
-            Log::info('Loading Material Issued document', ['docNo' => $docNo]);
-            
             $documents = collect(DB::select("EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?", [
                 1, 0, 'SKI', date('Y-01-01'), date('Y-12-31'), 0, $deptId
             ]));
@@ -168,22 +149,15 @@ class IssuedController extends Controller
             $document = $documents->firstWhere('DocNo', $docNo);
             
             if (!$document) {
-                Log::warning('Document not found in SP result, trying direct query');
                 $document = DB::selectOne(
                     "SELECT * FROM INV_MR_Issued WHERE DocNo = ?",
                     [$docNo]
                 );
                 
                 if (!$document) {
-                    Log::error('Document not found', [
-                        'docNo' => $docNo,
-                        'availableDocNos' => $documents->pluck('DocNo')->take(10)->toArray()
-                    ]);
-                    
                     return response()->json([
                         'success' => false, 
-                        'message' => 'Document not found',
-                        'debug' => ['searchedDocNo' => $docNo]
+                        'message' => 'Dokumen tidak ditemukan'
                     ], 404);
                 }
             }
@@ -205,23 +179,15 @@ class IssuedController extends Controller
                 WHERE a.TRX_UID = ?
             ", [$document->TRX_UID]);
             
-            Log::info('Document loaded successfully', [
-                'docNo' => $docNo,
-                'trxUid' => $document->TRX_UID,
-                'status' => $document->DataStatus ?? $document->LastDocStatus ?? 'Unknown',
-                'itemCount' => count($detailItems)
-            ]);
-            
             return response()->json([
                 'success' => true,
                 'document' => $document,
                 'items' => $detailItems
             ]);
         } catch (\Exception $e) {
-            Log::error('Error loading document', [
+            Log::error('Gagal memuat dokumen', [
                 'docNo' => $docNo,
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'error' => $e->getMessage()
             ]);
             
             return response()->json([
@@ -418,7 +384,7 @@ class IssuedController extends Controller
                 'RTR' => 275
             ];
             
-            $series = $seriesMap[$docType] ?? 235; // Default to MEI (235)
+            $series = $seriesMap[$docType] ?? 235;
             $userId = session('user')['UserId'] ?? null;
             
             if (!$userId) {
@@ -427,13 +393,6 @@ class IssuedController extends Controller
                     'message' => 'User session not found. Please login again.'
                 ], 401);
             }
-            
-            Log::info('Generating DocNo', [
-                'docType' => $docType,
-                'series' => $series,
-                'date' => $date,
-                'userId' => $userId
-            ]);
             
             if (!can_use_document_series(self::MODULE_ID, $series)) {
                 
@@ -446,11 +405,11 @@ class IssuedController extends Controller
                 ], 403);
             }
             
-            // 🔒 CRITICAL FIX: Wrap in transaction with row lock to prevent race condition
+            // Transaction dengan lock untuk prevent race condition
             DB::beginTransaction();
             
             try {
-                // Step 1: Lock ZDOC_RegisterNumber untuk series ini
+                // Lock ZDOC_RegisterNumber
                 $year = date('Y', strtotime($date));
                 $lockResult = DB::select("
                     SELECT TOP 1 DocNum 
@@ -459,7 +418,7 @@ class IssuedController extends Controller
                     ORDER BY DocNum DESC
                 ", [$year, $series]);
                 
-                // Step 2: Generate DocNo
+                // Generate DocNo
                 $docInfo = DB::selectOne("EXEC dbo.SP_ZDocNumbering ?, ?", [
                     $date,
                     $series
@@ -476,7 +435,7 @@ class IssuedController extends Controller
                 $docNo = trim($docInfo->DocNo);
                 $docNum = $docInfo->DocNum;
                 
-                // Validate DocNo format
+                // Validasi format DocNo
                 if (strlen($docNo) < 5 || stripos($docNo, 'error') !== false) {
                     DB::rollBack();
                     return response()->json([
@@ -485,7 +444,7 @@ class IssuedController extends Controller
                     ], 500);
                 }
                 
-                // Step 3: Reserve DocNum immediately
+                // Reserve DocNum
                 $pdo = DB::connection()->getPdo();
                 $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?");
                 $stmt->execute([
@@ -497,13 +456,6 @@ class IssuedController extends Controller
                 $stmt->closeCursor();
                 
                 DB::commit();
-                
-                \Log::info('✅ DocNo generated and reserved successfully', [
-                    'docNo' => $docNo,
-                    'docNum' => $docNum,
-                    'series' => $series,
-                    'userId' => $userId
-                ]);
                 
             } catch (\Exception $e) {
                 DB::rollBack();
@@ -862,40 +814,20 @@ class IssuedController extends Controller
                 }
             }
 
-            // ✅ DocNum SUDAH di-reserve saat generateDocNo()
-            // TIDAK perlu call SP_ZDOC_SaveRegisterNumber lagi
-            \Log::info('✅ DocNum already reserved during generateDocNo()', [
-                'docNo' => $docNo,
-                'docNum' => $docNum,
-                'series' => $seriesNum
-            ]);
-
             DB::commit();
 
-            // ✅ LOG: Write log to ZLOG_Tran for Create action
+            // Log aktivitas create ke ZLOG_Tran
             try {
                 DB::insert(
                     "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
                     [$trxUid, 1, $userId, null]  // IdAction 1 = Open Data/Create
                 );
-                \Log::info('✅ Create action logged to ZLOG_Tran (Material Issued)', [
-                    'trxUid' => $trxUid,
-                    'userId' => $userId,
-                    'docNo' => $docNo
-                ]);
             } catch (\Exception $logError) {
-                \Log::warning('Failed to log create action (Material Issued)', [
+                Log::warning('Gagal log aktivitas create', [
                     'error' => $logError->getMessage(),
-                    'trxUid' => $trxUid
+                    'trx_uid' => $trxUid
                 ]);
             }
-
-            Log::info('Material Issued document created via SP', [
-                'trxUid' => $trxUid,
-                'docNo' => $docNo,
-                'userId' => $userId,
-                'itemCount' => count($request->input('items'))
-            ]);
 
             return response()->json([
                 'success' => true,
@@ -1029,30 +961,18 @@ class IssuedController extends Controller
 
             DB::commit();
 
-            // ✅ LOG: Write log to ZLOG_Tran for Update action  
+            // Log aktivitas update ke ZLOG_Tran
             try {
                 DB::insert(
                     "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
-                    [$trxUid, 1, $userId, null]  // IdAction 1 = Open Data/Update (same as create, represents document edit)
+                    [$trxUid, 1, $userId, null]  // IdAction 1 = Open Data/Update
                 );
-                \Log::info('✅ Update action logged to ZLOG_Tran (Material Issued)', [
-                    'trxUid' => $trxUid,
-                    'userId' => $userId,
-                    'docNo' => $docNo
-                ]);
             } catch (\Exception $logError) {
-                \Log::warning('Failed to log update action (Material Issued)', [
+                Log::warning('Gagal log aktivitas update', [
                     'error' => $logError->getMessage(),
-                    'trxUid' => $trxUid
+                    'trx_uid' => $trxUid
                 ]);
             }
-
-            Log::info('Material Issued document updated via SP', [
-                'trxUid' => $trxUid,
-                'docNo' => $docNo,
-                'userId' => $userId,
-                'itemCount' => count($request->input('items'))
-            ]);
 
             return response()->json([
                 'success' => true,
@@ -1119,12 +1039,6 @@ class IssuedController extends Controller
 
             DB::commit();
 
-            Log::info('Material Issued document deleted', [
-                'trxUid' => $trxUid,
-                'docNo' => $document->DocNo,
-                'userId' => Session::get('user')['UserId'] ?? null
-            ]);
-
             return response()->json([
                 'success' => true,
                 'message' => 'Document deleted successfully'
@@ -1172,11 +1086,6 @@ class IssuedController extends Controller
                 [$document->TRX_UID]
             );
 
-            Log::info('Material Issued document printed', [
-                'docNo' => $docNo,
-                'userId' => Session::get('user')['UserId'] ?? null
-            ]);
-
             return response()->json([
                 'success' => true,
                 'document' => $document,
@@ -1184,7 +1093,7 @@ class IssuedController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            Log::error('Error printing Material Issued document', [
+            Log::error('Gagal mencetak dokumen', [
                 'error' => $e->getMessage(),
                 'docNo' => $docNo
             ]);
@@ -1229,21 +1138,16 @@ class IssuedController extends Controller
                 WHERE TRX_UID = ?
             ", [$trxUid]);
 
-            // ✅ LOG: Write log to ZLOG_Tran for Print action
+            // Log aktivitas print ke ZLOG_Tran
             try {
                 DB::insert(
                     "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
                     [$trxUid, 2, $userId, null]  // IdAction 2 = Print
                 );
-                \Log::info('✅ Print action logged to ZLOG_Tran (Material Issued)', [
-                    'trxUid' => $trxUid,
-                    'userId' => $userId,
-                    'docNo' => $document->DocNo
-                ]);
             } catch (\Exception $logError) {
-                \Log::warning('Failed to log print action (Material Issued)', [
+                Log::warning('Gagal log aktivitas print', [
                     'error' => $logError->getMessage(),
-                    'trxUid' => $trxUid
+                    'trx_uid' => $trxUid
                 ]);
             }
 
@@ -1322,34 +1226,21 @@ class IssuedController extends Controller
                         $stmt->closeCursor();
                     }
 
-                    Log::info('Auto-created Material Received from Material Issued', [
-                        'issued_trx_uid' => $trxUid,
-                        'issued_doc_no' => $document->DocNo,
-                        'received_trx_uid' => $receivedTrxUid,
-                        'received_doc_no' => $receivedDocNo
-                    ]);
-                    
-                    // ✅ AUTO LOG: Write log to ZLOG_Tran for auto-generated Material Received
-                    // Correct columns: TRX_UID, IdAction, UserId, DateTimeAction, MAC
+                    // Log aktivitas auto-create ke ZLOG_Tran
                     try {
                         DB::insert(
                             "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
                             [$receivedTrxUid, 1, $userId, null]  // IdAction 1 = Open Data
                         );
-                        Log::info('✅ Auto log written to ZLOG_Tran for Material Received', [
-                            'received_trx_uid' => $receivedTrxUid,
-                            'received_doc_no' => $receivedDocNo,
-                            'id_action' => 1
-                        ]);
                     } catch (\Exception $logError) {
-                        Log::warning('Failed to write auto log for Material Received', [
+                        Log::warning('Gagal log auto-create Material Received', [
                             'error' => $logError->getMessage(),
-                            'received_trx_uid' => $receivedTrxUid
+                            'trx_uid' => $receivedTrxUid
                         ]);
                     }
                 }
             } catch (\Exception $autoCreateError) {
-                Log::warning('Failed to auto-create Material Received', [
+                Log::warning('Gagal auto-create Material Received', [
                     'error' => $autoCreateError->getMessage(),
                     'trx_uid' => $trxUid,
                     'trace' => $autoCreateError->getTraceAsString()
@@ -1430,21 +1321,16 @@ class IssuedController extends Controller
                 WHERE TRX_UID = ?
             ", [$trxUid]);
 
-            // ✅ LOG: Write log to ZLOG_Tran for Dept Approval action
+            // Log aktivitas approval ke ZLOG_Tran
             try {
                 DB::insert(
                     "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
                     [$trxUid, 3, $userId, null]  // IdAction 3 = Dept Verified
                 );
-                \Log::info('✅ Dept Approval logged to ZLOG_Tran (Material Issued)', [
-                    'trxUid' => $trxUid,
-                    'userId' => $userId,
-                    'docNo' => $document->DocNo
-                ]);
             } catch (\Exception $logError) {
-                \Log::warning('Failed to log dept approval (Material Issued)', [
+                Log::warning('Gagal log aktivitas approval', [
                     'error' => $logError->getMessage(),
-                    'trxUid' => $trxUid
+                    'trx_uid' => $trxUid
                 ]);
             }
 
@@ -1487,22 +1373,12 @@ class IssuedController extends Controller
     }
 
     /**
-     * Get transaction log/history status for Material Issued document
-     * Menampilkan log perubahan status dokumen (Open Data, Dept Verified, Printed, dll)
+     * Ambil log transaksi untuk dokumen Material Issued
      */
     public function getTransactionLog($trxUid)
     {
         try {
-            \Log::info('📊 Fetching transaction log (Material Issued)', ['trxUid' => $trxUid]);
-
-            // Call stored procedure SP_ZTRX_LogStatus
-            // Parameters: @cTRX_UID, @nAction (0 = semua action)
             $logs = DB::select('EXEC SP_ZTRX_LogStatus ?, ?', [$trxUid, 0]);
-
-            \Log::info('✅ Transaction log retrieved (Material Issued)', [
-                'trxUid' => $trxUid,
-                'count' => count($logs)
-            ]);
 
             return response()->json([
                 'success' => true,
@@ -1511,16 +1387,15 @@ class IssuedController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            \Log::error('Failed to fetch transaction log (Material Issued)', [
+            Log::error('Gagal mengambil log transaksi', [
                 'trxUid' => $trxUid,
                 'error' => $e->getMessage()
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to fetch transaction log: ' . $e->getMessage()
+                'message' => 'Gagal mengambil log transaksi: ' . $e->getMessage()
             ], 500);
         }
     }
 }
-

@@ -37,7 +37,7 @@ class ReceivedController extends Controller
             $formattedSeries = array_map(function($item) {
                 $docSeries = $item->DocSeries ?? 0;
                 
-                // Map document series to codes
+                // Mapping series ke kode
                 $codeFromSeries = [
                     234 => 'MEI-PO',
                     240 => 'MEI-NON',
@@ -74,8 +74,6 @@ class ReceivedController extends Controller
         $descToCode = [
             'Bukti Penerimaan Barang Pembelian (MEI)' => 'MEI-PO',
             'Konfirmasi Penerimaan Non Barang / Jasa (MEI)' => 'MEI-NON',
-            
-            // Series lainnya (belum tersedia - manual input)
             'Penerimaan Barang Antar Gudang (MEI)' => 'MEI-GDG',
             'Penerimaan Antar Plant (Dari SKC)' => 'SKC-PLANT',
             'Adjustment RM Stock IN (MEI)' => 'MEI-ADJ',
@@ -92,11 +90,8 @@ class ReceivedController extends Controller
     private function getIconForSeries($code)
     {
         $iconMap = [
-            // Main available series
             'MEI-PO' => '📦',
             'MEI-NON' => '📄',
-            
-            // Series lainnya
             'MEI-GDG' => '🏭',
             'SKC-PLANT' => '🌐',
             'MEI-ADJ' => '⚙️',
@@ -131,28 +126,20 @@ class ReceivedController extends Controller
         $usingDateFilter = (!empty($dateFromInput) || !empty($dateToInput));
         
         if ($usingDateFilter) {
-            // Gunakan nilai dari request untuk filter
             $dateFrom = $dateFromInput ?: date('Y-m-01');
             $dateTo = $dateToInput ?: date('Y-m-d');
-            $periodeParam = 0; // Nonaktifkan periode, gunakan date range
+            $periodeParam = 0;
         } else {
-            // Calculate date_from and date_to based on period
-            // Format periode: YYYYMM (contoh: 202511 = November 2025)
             $year = (int) substr($periode, 0, 4);
             $month = (int) substr($periode, 4, 2);
-            
-            // Date From = awal bulan
             $dateFrom = sprintf('%04d-%02d-01', $year, $month);
-            
             $dateTo = date('Y-m-t', strtotime($dateFrom));
-            
-            $periodeParam = $periode; // Gunakan periode
+            $periodeParam = $periode;
         }
         
         $search = $request->input('search', '');
         $deptId = $user['DeptId'] ?? 0;
         
-        // Set timeout for slow stored procedure (60 seconds)
         try {
             DB::statement('SET LOCK_TIMEOUT 60000');
             
@@ -165,17 +152,10 @@ class ReceivedController extends Controller
                 'error' => $e->getMessage(),
                 'params' => ['periode' => $periodeParam, 'deptId' => $deptId, 'dateFrom' => $dateFrom, 'dateTo' => $dateTo]
             ]);
-            // Return empty collection jika error/timeout
             $receivedItems = collect([]);
         }
         
-        // Debug columns returned by SP_Gridutama_RMIN
-        if ($receivedItems->isNotEmpty()) {
-            Log::info('🔍 Material Received - SP_Gridutama_RMIN columns', [
-                'columns' => array_keys(get_object_vars($receivedItems->first())),
-                'firstRow' => $receivedItems->first()
-            ]);
-        }
+
 
         if (!empty($search)) {
             $receivedItems = $receivedItems->filter(fn($item) => 
@@ -187,13 +167,7 @@ class ReceivedController extends Controller
         return view('material.received', compact('user', 'receivedItems', 'dateFrom', 'dateTo', 'search', 'periode', 'periodeName'));
     }
 
-    /**
-     * Get detail items for Add/Edit form using SP_AddEdit_INV_RMIN or SP_AddEdit_INV_RMOUT
-     * SP ini mengembalikan data lengkap termasuk OutReceive (outstanding qty from PO)
-     * 
-     * NOTE: SP_Gridutama_RMIN returns UNION of INV_MR_Receive and INV_MR_Issued,
-     * so we need to check both tables to find the document.
-     */
+    /** Ambil detail dokumen untuk form Add/Edit */
     public function getDetails($trxUid)
     {
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
@@ -208,14 +182,14 @@ class ReceivedController extends Controller
             $spName = 'SP_AddEdit_INV_RMIN';
             $detailTable = 'INV_MR_ReceiveDetail';
             
-            // First, try to get header from INV_MR_Receive
+            // Cari header dari INV_MR_Receive
             $header = DB::selectOne(
                 "SELECT TRX_UID, TRX_Date, RefNumber as RefNo, DocNo, 'INV_MR_Receive' as SourceTable 
                  FROM INV_MR_Receive WHERE TRX_UID = ?", 
                 [$trxUid]
             );
             
-            // If not found, check in INV_MR_Issued (inter-warehouse transfer)
+            // Jika tidak ada, cek di INV_MR_Issued
             if (!$header) {
                 $header = DB::selectOne(
                     "SELECT TRX_UID, TRX_Date, ReffNo as RefNo, DocNo, 'INV_MR_Issued' as SourceTable 
@@ -228,35 +202,27 @@ class ReceivedController extends Controller
                     $spName = 'SP_AddEdit_INV_RMOUT';
                     $detailTable = 'INV_MR_IssuedDetail';
                     
-                    Log::info('📄 getDetails - Document found in INV_MR_Issued (inter-warehouse)', [
-                        'trxUid' => $trxUid,
-                        'docNo' => $header->DocNo
-                    ]);
+
                 }
             }
             
             if (!$header) {
-                Log::warning('📄 getDetails - Document not found in both tables', [
-                    'trxUid' => $trxUid
-                ]);
-                
-                return response()->json([
+return response()->json([
                     'success' => false,
                     'message' => 'Document not found'
                 ], 404);
             }
             
-            // Call appropriate SP to load detail items
+            // Panggil SP untuk load detail items
             try {
                 $details = DB::select("EXEC $spName ?", [$trxUid]);
             } catch (\Exception $spError) {
-                Log::warning("SP $spName failed, falling back to direct query with JOIN", [
+                Log::warning("SP $spName gagal, fallback ke direct query", [
                     'error' => $spError->getMessage()
                 ]);
                 
-                // Fallback: query detail table directly with JOIN to FA_ItemMasterData
+                // Fallback: query langsung ke detail table
                 if ($sourceTable === 'INV_MR_Issued') {
-                    // For Issued documents
                     $details = DB::select("
                         SELECT 
                             d.TRX_UID,
@@ -283,7 +249,6 @@ class ReceivedController extends Controller
                         WHERE d.TRX_UID = ?
                     ", [$trxUid]);
                 } else {
-                    // For Receive documents
                     $details = DB::select("
                         SELECT 
                             d.TRX_UID,
@@ -313,20 +278,14 @@ class ReceivedController extends Controller
                 }
             }
             
-            // Add TRX_Date, RefNo, and SourceTable to each detail item
+            // Tambahkan info header ke setiap detail
             foreach ($details as $detail) {
                 $detail->TRX_Date = $header->TRX_Date ?? null;
                 $detail->RefNo = $header->RefNo ?? '';
                 $detail->SourceTable = $sourceTable;
             }
             
-            Log::info('getDetails completed', [
-                'trxUid' => $trxUid,
-                'sourceTable' => $sourceTable,
-                'itemCount' => count($details)
-            ]);
-
-            return response()->json([
+return response()->json([
                 'success' => true, 
                 'details' => $details,
                 'sourceTable' => $sourceTable
@@ -346,10 +305,9 @@ class ReceivedController extends Controller
         }
     }
 
-    // Export to Excel
+    /** Export data ke Excel */
     public function export(Request $request)
     {
-        // Check permission PRINT (Print = Export in desktop app)
         if (!can_perform_action(self::MODULE_ID, 'Print')) {
             return response()->json([
                 'success' => false,
@@ -366,27 +324,19 @@ class ReceivedController extends Controller
         }
         $periode = (int) $periode;
         
-        // Cek apakah user menggunakan filter date (harus ada nilai, bukan string kosong)
         $dateFromInput = $request->input('date_from');
         $dateToInput = $request->input('date_to');
         $usingDateFilter = (!empty($dateFromInput) || !empty($dateToInput));
         
         if ($usingDateFilter) {
-            // Gunakan nilai dari request untuk filter
             $dateFrom = $dateFromInput ?: date('Y-m-01');
             $dateTo = $dateToInput ?: date('Y-m-d');
-            $periodeParam = 0; // Nonaktifkan periode, gunakan date range
+            $periodeParam = 0;
         } else {
-            // Calculate date_from and date_to based on period
             $year = (int) substr($periode, 0, 4);
             $month = (int) substr($periode, 4, 2);
-            
-            // Date From = awal bulan
             $dateFrom = sprintf('%04d-%02d-01', $year, $month);
-            
-            // Date To = akhir bulan
             $dateTo = date('Y-m-t', strtotime($dateFrom));
-            
             $periodeParam = $periode;
         }
         
@@ -473,10 +423,9 @@ class ReceivedController extends Controller
         exit;
     }
 
-    // Show single document
+    /** Tampilkan detail dokumen */
     public function show($docNo)
     {
-        // Check VIEW permission
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
@@ -488,14 +437,13 @@ class ReceivedController extends Controller
             $sourceTable = 'INV_MR_Receive';
             $spName = 'SP_AddEdit_INV_RMIN';
             
-            // First, try to get document from INV_MR_Receive (normal receiving)
+            // Cari dokumen dari INV_MR_Receive
             $document = DB::selectOne(
                 "SELECT *, 'INV_MR_Receive' as SourceTable FROM INV_MR_Receive WHERE DocNo = ?",
                 [$docNo]
             );
             
-            // If not found, check in INV_MR_Issued (inter-warehouse transfer)
-            // SP_Gridutama_RMIN returns UNION of both tables, so we need to check both
+            // Jika tidak ada, cek di INV_MR_Issued
             if (!$document) {
                 $document = DB::selectOne(
                     "SELECT *, 'INV_MR_Issued' as SourceTable FROM INV_MR_Issued WHERE DocNo = ?",
@@ -504,37 +452,22 @@ class ReceivedController extends Controller
                 
                 if ($document) {
                     $sourceTable = 'INV_MR_Issued';
-                    $spName = 'SP_AddEdit_INV_RMOUT'; // Different SP for Issued table
-                    
-                    Log::info('📄 Material Received - Document found in INV_MR_Issued (inter-warehouse)', [
-                        'docNo' => $docNo,
-                        'trxUid' => $document->TRX_UID,
-                        'deptFrom' => $document->DeptIdFrom ?? 'N/A',
-                        'deptTo' => $document->DeptIdTo ?? 'N/A'
-                    ]);
+                    $spName = 'SP_AddEdit_INV_RMOUT';
                 }
             }
             
             if (!$document) {
-                Log::warning('📄 Material Received - Document not found in both tables', [
-                    'docNo' => $docNo
-                ]);
-                
                 return response()->json([
                     'success' => false,
                     'message' => 'Document not found in both INV_MR_Receive and INV_MR_Issued tables'
                 ], 404);
             }
             
-            // Get detail items using appropriate SP
+            // Ambil detail items
             try {
                 $items = DB::select("EXEC $spName ?", [$document->TRX_UID]);
             } catch (\Exception $spError) {
-                Log::warning("SP $spName failed, trying alternative", [
-                    'error' => $spError->getMessage()
-                ]);
-                
-                // Fallback: query detail table directly with proper JOINs
+                // Fallback: query langsung
                 if ($sourceTable === 'INV_MR_Issued') {
                     $items = DB::select("
                         SELECT 
@@ -568,18 +501,11 @@ class ReceivedController extends Controller
                 }
             }
             
-            Log::info('📄 Material Received - Document loaded', [
-                'docNo' => $docNo,
-                'trxUid' => $document->TRX_UID,
-                'sourceTable' => $sourceTable,
-                'itemCount' => count($items)
-            ]);
-            
             return response()->json([
                 'success' => true,
                 'document' => $document,
                 'items' => $items,
-                'sourceTable' => $sourceTable // Include source info for frontend
+                'sourceTable' => $sourceTable
             ]);
         } catch (\Exception $e) {
             Log::error('Error loading document', [
@@ -595,10 +521,9 @@ class ReceivedController extends Controller
         }
     }
 
-    // Get departments list
+    /** Ambil daftar departemen */
     public function getDepartments()
     {
-        // Check VIEW permission
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
@@ -623,10 +548,9 @@ class ReceivedController extends Controller
 
 
 
-    // Search items
+    /** Cari item */
     public function searchItems(Request $request)
     {
-        // Check VIEW permission
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
@@ -639,10 +563,8 @@ class ReceivedController extends Controller
             $deptId = $user['DeptId'] ?? 0;
             $keyword = $request->input('search', '');
             
-            // Fix: SP asli hanya punya 1 parameter @nDept (bukan @cKeyword dan @nTypeOrder)
             $items = DB::select('EXEC SP_Cari_ItemPOPR ?', [$deptId]);
             
-            // Filter di PHP jika ada keyword search
             if (!empty($keyword)) {
                 $items = array_filter($items, function($item) use ($keyword) {
                     return stripos($item->ItemName ?? '', $keyword) !== false ||
@@ -651,15 +573,8 @@ class ReceivedController extends Controller
                            stripos($item->Brand ?? '', $keyword) !== false;
                 });
                 
-                // Re-index array after filter
                 $items = array_values($items);
             }
-            
-            Log::info('Search items result', [
-                'deptId' => $deptId,
-                'keyword' => $keyword,
-                'count' => count($items)
-            ]);
             
             return response()->json([
                 'success' => true,
@@ -678,26 +593,9 @@ class ReceivedController extends Controller
         }
     }
 
-    /**
-     * ✅ Generate nomor dokumen baru menggunakan SP_ZDocNumbering
-     * 
-     * 🔒 RACE CONDITION FIX:
-     * - Wrap dalam DB transaction dengan table lock (WITH UPDLOCK)
-     * - Reserve DocNum di ZDOC_RegisterNumber sebelum return ke user
-     * - Jika save dokumen gagal, user harus rollback manual
-     * 
-     * Hanya 2 series yang tersedia saat ini:
-     * - MEI-PO (234): Bukti Penerimaan Barang Pembelian (MEI)
-     * - MEI-NON (240): Konfirmasi Penerimaan Non Barang / Jasa (MEI)
-     * 
-     * Series lainnya: DocNo dapat diinput manual (belum ada konfigurasi series)
-     * 
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
-     */
+    /** Generate nomor dokumen baru */
     public function generateDocNo(Request $request)
     {
-        // Check ADD permission (for creating new document)
         if (!can_perform_action(self::MODULE_ID, 'ADD')) {
             return response()->json([
                 'success' => false,
@@ -718,8 +616,7 @@ class ReceivedController extends Controller
                 ], 401);
             }
             
-            // ✅ DYNAMIC: Get series from SP_ZOpenDocSeries (no ZDOC_DocumentType table exists)
-            // SP returns all document types available for this user and module
+            // Ambil series dari SP_ZOpenDocSeries
             $allDocTypes = DB::select('EXEC dbo.SP_ZOpenDocSeries ?, ?', [
                 $userId,
                 self::MODULE_ID
@@ -728,11 +625,11 @@ class ReceivedController extends Controller
             $series = null;
             $docTypeInfo = null;
             
-            // Try to find by exact code match or generated code match
+            // Cari berdasarkan kode
             foreach ($allDocTypes as $dt) {
                 $generatedCode = $this->generateCodeFromDesc($dt->DocDesc);
                 
-                // Match by code or by series number directly
+                // Cocokkan berdasarkan kode atau series number
                 if ($generatedCode === $docType || $dt->DocSeries == $docType) {
                     $series = $dt->DocSeries;
                     $docTypeInfo = $dt;
@@ -740,7 +637,7 @@ class ReceivedController extends Controller
                 }
             }
             
-            // If still not found, try hardcoded mapping for backward compatibility
+            // Jika tidak ditemukan, gunakan fallback mapping
             if (!$series) {
                 $fallbackSeriesMap = [
                     'MEI-PO' => 234,
@@ -752,7 +649,6 @@ class ReceivedController extends Controller
                 if (isset($fallbackSeriesMap[$docType])) {
                     $series = $fallbackSeriesMap[$docType];
                     
-                    // Find the doc type info for this series
                     foreach ($allDocTypes as $dt) {
                         if ($dt->DocSeries == $series) {
                             $docTypeInfo = $dt;
@@ -762,21 +658,7 @@ class ReceivedController extends Controller
                 }
             }
             
-            // If still not found, allow manual input
             if (!$series) {
-                \Log::warning('⚠️ Material Received - Document type not found', [
-                    'docType' => $docType,
-                    'date' => $date,
-                    'userId' => $userId,
-                    'availableTypes' => array_map(function($dt) {
-                        return [
-                            'series' => $dt->DocSeries,
-                            'desc' => $dt->DocDesc,
-                            'code' => $this->generateCodeFromDesc($dt->DocDesc)
-                        ];
-                    }, $allDocTypes)
-                ]);
-                
                 return response()->json([
                     'success' => true,
                     'manualInput' => true,
@@ -787,22 +669,8 @@ class ReceivedController extends Controller
                 ]);
             }
             
-            \Log::info('✅ Material Received - Generating DocNo', [
-                'docType' => $docType,
-                'series' => $series,
-                'date' => $date,
-                'userId' => $userId
-            ]);
-            
-            // Validate user access to document series
+            // Validasi akses series
             if (!can_use_document_series(self::MODULE_ID, $series)) {
-                \Log::warning('User does not have access to document series', [
-                    'userId' => $userId,
-                    'moduleId' => self::MODULE_ID,
-                    'series' => $series,
-                    'docType' => $docType
-                ]);
-                
                 return response()->json([
                     'success' => false,
                     'message' => "You do not have permission to use document series {$series} ({$docType}). Please contact administrator to grant access.",
@@ -812,12 +680,11 @@ class ReceivedController extends Controller
                 ], 403);
             }
             
-            // 🔒 CRITICAL FIX: Wrap in transaction with row lock to prevent race condition
+            // Transaction dengan lock untuk prevent race condition
             DB::beginTransaction();
             
             try {
-                // Step 1: Lock ZDOC_RegisterNumber untuk series ini (prevent concurrent access)
-                // Using WITH (UPDLOCK, HOLDLOCK) to hold exclusive lock until commit
+                // Lock ZDOC_RegisterNumber
                 $year = date('Y', strtotime($date));
                 $lockResult = DB::select("
                     SELECT TOP 1 DocNum 
@@ -826,7 +693,7 @@ class ReceivedController extends Controller
                     ORDER BY DocNum DESC
                 ", [$year, $series]);
                 
-                // Step 2: Generate DocNo
+                // Generate DocNo
                 $docInfo = DB::selectOne("EXEC dbo.SP_ZDocNumbering ?, ?", [
                     $date,
                     $series
@@ -834,7 +701,7 @@ class ReceivedController extends Controller
                 
                 if (!$docInfo || !isset($docInfo->DocNo)) {
                     DB::rollBack();
-                    \Log::error('SP_ZDocNumbering failed - No DocNo returned', [
+                    Log::error('SP_ZDocNumbering failed - No DocNo returned', [
                         'series' => $series,
                         'docType' => $docType,
                         'date' => $date
@@ -849,10 +716,10 @@ class ReceivedController extends Controller
                 $docNo = trim($docInfo->DocNo);
                 $docNum = $docInfo->DocNum;
                 
-                // Validate DocNo format
+                // Validasi format DocNo
                 if (strlen($docNo) < 5 || stripos($docNo, 'error') !== false) {
                     DB::rollBack();
-                    \Log::error('Invalid DocNo format returned from SP', [
+                    Log::error('Invalid DocNo format returned from SP', [
                         'docNo' => $docNo,
                         'series' => $series,
                         'docType' => $docType,
@@ -865,7 +732,7 @@ class ReceivedController extends Controller
                     ], 500);
                 }
                 
-                // Step 3: Immediately reserve this DocNum (CRITICAL untuk prevent duplicate)
+                // Reserve DocNum
                 $pdo = DB::connection()->getPdo();
                 $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?");
                 $stmt->execute([
@@ -876,25 +743,13 @@ class ReceivedController extends Controller
                 ]);
                 $stmt->closeCursor();
                 
-                // Commit transaction - DocNum is now reserved for this user
                 DB::commit();
-                
-                \Log::info('✅ DocNo generated and reserved successfully', [
-                    'docNo' => $docNo,
-                    'docNum' => $docNum,
-                    'series' => $series,
-                    'docType' => $docType,
-                    'date' => $date,
-                    'userId' => $userId,
-                    'reserved' => true
-                ]);
                 
             } catch (\Exception $e) {
                 DB::rollBack();
                 throw $e;
             }
             
-            // Return formatted document number
             return response()->json([
                 'success' => true,
                 'manualInput' => false,
@@ -904,12 +759,12 @@ class ReceivedController extends Controller
                 'type' => $docType,
                 'series' => $series,
                 'date' => $date,
-                'reserved' => true,  // ⚠️ DocNum sudah di-reserve! Jika user cancel save, nomor ini akan skip
-                'warning' => 'Document number is reserved. Please save the document or the number will be skipped.'
+                'reserved' => true,
+                'warning' => 'Nomor dokumen telah direservasi. Harap simpan dokumen.'
             ]);
             
         } catch (\Exception $e) {
-            \Log::error('Error in generateDocNo', [
+            Log::error('Error in generateDocNo', [
                 'message' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
                 'docType' => $request->input('type'),
@@ -923,10 +778,9 @@ class ReceivedController extends Controller
         }
     }
 
-    // Get suppliers list
+    /** Ambil daftar supplier */
     public function getSuppliers(Request $request)
     {
-        // Check VIEW permission
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
@@ -954,7 +808,7 @@ class ReceivedController extends Controller
         }
     }
 
-    // Get Item POPR Data for Add Items modal
+    /** Ambil data Item POPR untuk modal Add Items */
     public function getItemPOPR(Request $request)
     {
         try {
@@ -973,25 +827,17 @@ class ReceivedController extends Controller
                 ], 401);
             }
             
-            // Get employee department from user
+            // Ambil dept info dari user
             $employeeInfo = DB::table('ZOPR')
                 ->leftJoin('HR_Employee', 'ZOPR.LinkToEmployee', '=', 'HR_Employee.EmployeeNo')
                 ->where('ZOPR.UserId', $userId)
                 ->select('HR_Employee.DeptId')
                 ->first();
             
-            // Use dept 14 to show all items (same logic as Material Issued)
-            // Dept 14 triggers SP to return items from all departments (0-999)
-            // This ensures we get all 2426 rows like Brillyan Hidayat
+            // Gunakan dept 14 untuk tampilkan semua item
             $userDeptId = 14;
             
-            // Call SP_Cari_ItemPOPR
             $items = DB::select('EXEC dbo.SP_Cari_ItemPOPR ?', [$userDeptId]);
-            
-            // NOTE: SP_Cari_ItemPOPR returns UNION of:
-            // 1. PO items (from MRP_PurchaseOrder) - has LineUIDPO, may have Vendor
-            // 2. PR items (from MRP_MRPR) - LineUIDPO is empty string, no Vendor
-            // Both types should be shown regardless of doc_series selected
             // Filter by doc_series removed to show all items (2426 rows expected)
             
             // Filter by search if provided
@@ -1050,12 +896,6 @@ class ReceivedController extends Controller
                 ], 400);
             }
             
-            \Log::info('Updating Material Received Details', [
-                'trx_uid' => $trxUid,
-                'changes_count' => count($changes),
-                'changes' => $changes
-            ]);
-            
             $updatedCount = 0;
             $errors = [];
             
@@ -1109,7 +949,7 @@ class ReceivedController extends Controller
                     
                 } catch (\Exception $e) {
                     $errors[] = "Error updating LINE_UID {$lineUid}: " . $e->getMessage();
-                    \Log::error('Error updating detail', [
+                    Log::error('Error updating detail', [
                         'line_uid' => $lineUid,
                         'error' => $e->getMessage()
                     ]);
@@ -1123,7 +963,7 @@ class ReceivedController extends Controller
                 'errors' => $errors
             ]);
         } catch (\Exception $e) {
-            \Log::error('Error in updateDetails', ['error' => $e->getMessage()]);
+            Log::error('Error in updateDetails', ['error' => $e->getMessage()]);
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage()
@@ -1204,12 +1044,6 @@ class ReceivedController extends Controller
             
             Session::save();
             
-            \Log::info('Period saved to session', [
-                'period_code' => $periodCode,
-                'journal_period' => $journalPeriod,
-                'session_check' => Session::get('selected_period')
-            ]);
-            
             return response()->json([
                 'success' => true,
                 'message' => 'Period saved successfully',
@@ -1218,7 +1052,7 @@ class ReceivedController extends Controller
             ]);
             
         } catch (\Exception $e) {
-            \Log::error('Error saving period', ['error' => $e->getMessage()]);
+            Log::error('Error saving period', ['error' => $e->getMessage()]);
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage()
@@ -1227,8 +1061,7 @@ class ReceivedController extends Controller
     }
 
     /**
-     * ✅ CREATE - Store new Material Received document
-     * Uses SP_Save_INV_RMIN and SP_Save_INV_RMIN_Detail
+     * CREATE - Simpan dokumen Material Received baru
      */
     public function store(Request $request)
     {
@@ -1257,16 +1090,6 @@ class ReceivedController extends Controller
                 'items' => 'required|array|min:1',
                 'items.*.item_code' => 'required|string',
                 'items.*.qty_total' => 'required|numeric|min:0'
-            ]);
-
-            // Debug: Log received data to verify items
-            Log::info('Material Received - Store Request Data', [
-                'series_num' => $request->input('series_num'),
-                'doc_no' => $request->input('doc_no'),
-                'dept_id' => $request->input('dept_id'),
-                'dept_from' => $request->input('dept_from'),
-                'items_count' => count($request->input('items', [])),
-                'items_sample' => array_slice($request->input('items', []), 0, 2), // First 2 items
             ]);
 
             $seriesNum = $request->input('series_num');
@@ -1322,22 +1145,10 @@ class ReceivedController extends Controller
                 throw new \Exception("SP_Save_INV_RMIN failed: " . $e->getMessage());
             }
 
-            // ✅ CALL SP_Save_INV_RMIN_Detail untuk setiap item
-            // Parameters: @TRX_UID, @LineUID, @LineUIDPO, @ItemCode, @QtyPack, @UomPack, @QtyPerPack, 
-            //             @QtyTotal, @UomContent (SMALLINT!), @Cur (SMALLINT!), @Price, @DocNoApp, @ItemReceive, @UseStart, 
-            //             @ItemLastDocStatus, @LineRemark
-            Log::info('💾 Saving detail items', ['count' => count($request->input('items'))]);
-            
+            // Simpan detail items
             foreach ($request->input('items') as $index => $item) {
                 try {
                     $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
-
-                    Log::info("  📝 Item #{$index}: {$item['item_code']}", [
-                        'qty_total' => $item['qty_total'],
-                        'uom_content_id' => $item['uom_content_id'] ?? 1,
-                        'currency_id' => $item['currency_id'] ?? 1,
-                        'price' => $item['price'] ?? 0
-                    ]);
 
                     $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
                     $stmt->execute([
@@ -1364,31 +1175,13 @@ class ReceivedController extends Controller
                 }
             }
 
-            // ✅ DocNum SUDAH di-reserve saat generateDocNo()
-            // TIDAK perlu call SP_ZDOC_SaveRegisterNumber lagi
-            // (DocNum sudah tersimpan di ZDOC_RegisterNumber oleh generateDocNo)
-            
-            \Log::info('✅ DocNum already reserved during generateDocNo()', [
-                'docNo' => $docNo,
-                'docNum' => $docNum,
-                'series' => $seriesNum
-            ]);
-
             DB::commit();
-
-            Log::info('Material Received document created via SP', [
-                'trxUid' => $trxUid,
-                'docNo' => $docNo,
-                'userId' => $userId,
-                'itemCount' => count($request->input('items'))
-            ]);
             
-            // ✅ AUTO LOG: Write log to ZLOG_Tran for new Material Received
-            // Correct columns: TRX_UID, IdAction, UserId, DateTimeAction, MAC
+            // Tulis log ke ZLOG_Tran
             try {
                 DB::insert(
                     "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
-                    [$trxUid, 1, $userId, null]  // IdAction 1 = Open Data
+                    [$trxUid, 1, $userId, null]
                 );
             } catch (\Exception $logError) {
                 Log::warning('Failed to write create log', [
@@ -1430,8 +1223,7 @@ class ReceivedController extends Controller
     }
 
     /**
-     * ✅ UPDATE - Update existing Material Received document
-     * Uses SP_Save_INV_RMIN and SP_Save_INV_RMIN_Detail
+     * UPDATE - Update dokumen Material Received
      */
     public function update(Request $request, $trxUid)
     {
@@ -1458,17 +1250,6 @@ class ReceivedController extends Controller
                 'trx_date' => 'required|date',
                 'dept_id' => 'required|integer',
                 'items' => 'required|array|min:1'
-            ]);
-
-            // Debug: Log received data to verify items
-            Log::info('Material Received - Update Request Data', [
-                'trx_uid' => $trxUid,
-                'series_num' => $request->input('series_num'),
-                'doc_no' => $request->input('doc_no'),
-                'dept_id' => $request->input('dept_id'),
-                'dept_from' => $request->input('dept_from'),
-                'items_count' => count($request->input('items', [])),
-                'items_sample' => array_slice($request->input('items', []), 0, 2), // First 2 items
             ]);
 
             // Get existing document info
@@ -1528,19 +1309,10 @@ class ReceivedController extends Controller
                 throw new \Exception("SP_Save_INV_RMIN failed: " . $e->getMessage());
             }
 
-            // Call SP_Save_INV_RMIN_Detail for each item (insert fresh)
-            Log::info('💾 Updating detail items', ['count' => count($request->input('items'))]);
-            
+            // Update detail items
             foreach ($request->input('items') as $index => $item) {
                 try {
                     $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
-
-                    Log::info("  📝 Item #{$index}: {$item['item_code']}", [
-                        'qty_total' => $item['qty_total'],
-                        'uom_content_id' => $item['uom_content_id'] ?? 1,
-                        'currency_id' => $item['currency_id'] ?? 1,
-                        'price' => $item['price'] ?? 0
-                    ]);
 
                     $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
                     $stmt->execute([
@@ -1568,16 +1340,8 @@ class ReceivedController extends Controller
             }
 
             DB::commit();
-
-            Log::info('Material Received document updated via SP', [
-                'trxUid' => $trxUid,
-                'docNo' => $docNo,
-                'userId' => $userId,
-                'itemCount' => count($request->input('items'))
-            ]);
             
-            // ✅ AUTO LOG: Write log to ZLOG_Tran for update Material Received
-            // Correct columns: TRX_UID, IdAction, UserId, DateTimeAction, MAC
+            // Log aktivitas update ke ZLOG_Tran
             try {
                 DB::insert(
                     "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
@@ -1624,25 +1388,12 @@ class ReceivedController extends Controller
     }
 
     /**
-     * ✅ DELETE - Delete Material Received document
-     */
-    /**
-     * Get transaction log/history status for Material Received document
-     * Menampilkan log perubahan status dokumen (Open Data, Dept Verified, Printed, dll)
+     * Ambil log transaksi untuk dokumen Material Received
      */
     public function getTransactionLog($trxUid)
     {
         try {
-            \Log::info('📊 Fetching transaction log', ['trxUid' => $trxUid]);
-
-            // Call stored procedure SP_ZTRX_LogStatus
-            // Parameters: @cTRX_UID, @nAction (0 = semua action)
             $logs = DB::select('EXEC SP_ZTRX_LogStatus ?, ?', [$trxUid, 0]);
-
-            \Log::info('✅ Transaction log retrieved', [
-                'trxUid' => $trxUid,
-                'count' => count($logs)
-            ]);
 
             return response()->json([
                 'success' => true,
@@ -1651,14 +1402,14 @@ class ReceivedController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            \Log::error('Failed to fetch transaction log', [
+            Log::error('Gagal mengambil log transaksi', [
                 'trxUid' => $trxUid,
                 'error' => $e->getMessage()
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to fetch transaction log: ' . $e->getMessage()
+                'message' => 'Gagal mengambil log transaksi: ' . $e->getMessage()
             ], 500);
         }
     }
@@ -1717,42 +1468,30 @@ class ReceivedController extends Controller
                 ], 404);
             }
 
-            // ✅ ALLOW RE-PRINTING: Tidak ada validasi status
-            // Document dapat di-print berulang kali tanpa mengubah status jika sudah printed
-            
             // Cek apakah dokumen sudah pernah di-print (LastDocStatus >= 2)
             $alreadyPrinted = ($document->LastDocStatus >= 2);
             
             // Hanya update status jika belum pernah di-print
             if (!$alreadyPrinted) {
-                // Update LastDocStatus to 2 (Printed) and Editable to 0 - HANYA untuk pertama kali
+                // Update LastDocStatus to 2 (Printed) and Editable to 0
                 DB::update(
                     "UPDATE dbo.$sourceTable SET LastDocStatus = 2, Editable = 0 WHERE TRX_UID = ?",
                     [$trxUid]
                 );
 
-                // Log the action - hanya untuk print pertama kali
+                // Log aktivitas print ke ZLOG_Tran
                 try {
                     DB::insert(
                         "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
                         [$trxUid, 2, $userId, null]  // IdAction 2 = Printed
                     );
                 } catch (\Exception $logError) {
-                    Log::warning('Failed to log print action', [
+                    Log::warning('Gagal log aktivitas print', [
                         'error' => $logError->getMessage(),
                         'trx_uid' => $trxUid
                     ]);
                 }
             }
-
-            Log::info('📄 Document printed', [
-                'trxUid' => $trxUid,
-                'docNo' => $document->DocNo,
-                'sourceTable' => $sourceTable,
-                'userId' => $userId,
-                'alreadyPrinted' => $alreadyPrinted,
-                'statusUpdated' => !$alreadyPrinted
-            ]);
 
             return response()->json([
                 'success' => true,
@@ -1855,25 +1594,18 @@ class ReceivedController extends Controller
                 [$trxUid]
             );
 
-            // Log the action
+            // Log aktivitas approval ke ZLOG_Tran
             try {
                 DB::insert(
                     "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
                     [$trxUid, 3, $userId, null]  // IdAction 3 = Dept Verified
                 );
             } catch (\Exception $logError) {
-                Log::warning('Failed to log approval action', [
+                Log::warning('Gagal log aktivitas approval', [
                     'error' => $logError->getMessage(),
                     'trx_uid' => $trxUid
                 ]);
             }
-
-            Log::info('📄 Document approved by department', [
-                'trxUid' => $trxUid,
-                'docNo' => $document->DocNo,
-                'sourceTable' => $sourceTable,
-                'userId' => $userId
-            ]);
 
             return response()->json([
                 'success' => true,
@@ -2066,14 +1798,6 @@ class ReceivedController extends Controller
                     $docNoTerima,  // DocTerima (new)
                     $docNumTerima,
                     $document->DeptIdTo  // DeptId penerima
-                ]);
-                
-                Log::info('📄 Inter-warehouse transfer approved', [
-                    'issuedTrxUid' => $trxUid,
-                    'receiveTrxUid' => $newTrxUid,
-                    'issuedDocNo' => $document->DocNo,
-                    'receiveDocNo' => $docNoTerima,
-                    'userId' => $userId
                 ]);
                 
                 return response()->json([

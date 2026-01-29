@@ -1,4 +1,4 @@
-﻿{{-- Halaman Material Stock - Menampilkan dan mengelola data stok barang --}}
+{{-- Halaman Material Stock - Menampilkan dan mengelola data stok barang --}}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -32,7 +32,7 @@
         };
     </script>
 </head>
-<body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
+<body class="bg-linear-to-br from-gray-100 via-gray-50 to-blue-50">
 
     <div class="lg:p-4 p-0 min-h-screen flex flex-col lg:flex-row gap-0 lg:gap-4 lg:h-screen">
         
@@ -41,7 +41,7 @@
         <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-1 pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0 lg:overflow-y-auto">
             
             <!-- Header -->
-            <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2 shadow-md flex-shrink-0">
+            <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2 shadow-md shrink-0">
                 <div class="flex justify-between items-start gap-3">
                     <div class="flex-1 min-w-0">
                         <h3 class="text-sm sm:text-base font-semibold text-gray-800 page-title">
@@ -49,12 +49,12 @@
                         </h3>
                         <p class="text-xs text-gray-500">Monitoring Posisi Stok Material - Inventory Management</p>
                     </div>
-                    <div class="flex items-center gap-3 flex-shrink-0">
+                    <div class="flex items-center gap-3 shrink-0">
                         <div class="hidden sm:flex flex-col items-end">
                             <span class="text-sm font-semibold text-gray-800">{{ $user['NamaUser'] ?? 'User' }}</span>
                            
                         </div>
-                        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs font-semibold shadow-md">
+                        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-linear-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs font-semibold shadow-md">
                             {{ strtoupper(substr($user['NamaUser'] ?? 'US', 0, 2)) }}
                         </div>
                     </div>
@@ -64,7 +64,7 @@
             <div class="flex flex-col gap-2 flex-1" style="min-height: 0;">
 
             <!-- Filter & Search Card -->
-            <section class="bg-white rounded-xl border border-gray-200 shadow-md flex-shrink-0">
+            <section class="bg-white rounded-xl border border-gray-200 shadow-md shrink-0">
                 <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between">
                     <h4 class="text-sm font-semibold text-gray-800">Filter & Search</h4>
                 </div>
@@ -101,7 +101,7 @@
                             </div>
                         </div>
                         
-                        <!-- TABLET & DESKTOP (â‰¥768px) -->
+                        <!-- TABLET & DESKTOP (≥768px) -->
                         <div class="hidden md:flex gap-2">
                             <div class="flex-1">
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Date From</label>
@@ -195,13 +195,13 @@
                 
                 <!-- Filter Info Message -->
                 <div id="filterInfoMessage" style="display: none; padding: 12px; margin: 0 12px 12px 12px; background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%); border-left: 4px solid #3b82f6; border-radius: 8px; color: #1e40af;">
-                    <strong>â„¹ï¸ Info Filter:</strong> <span id="filterInfoText"></span>
+                    <strong>ℹ️ Info Filter:</strong> <span id="filterInfoText"></span>
                 </div>
             </section>
 
             <!-- Table Card -->
             <section id="view-list" class="bg-white rounded-xl border border-gray-200 shadow-md flex-1 content-section-scrollable" style="position: relative;">
-                <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between flex-shrink-0">
+                <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between shrink-0">
                     <h4 class="text-sm font-semibold text-gray-800">Stock Monitoring List</h4>
                     <span class="text-xs text-gray-600 font-medium" id="entryCount">Loading...</span>
                 </div>
@@ -246,7 +246,7 @@
                                 </td>
                             </tr>
                         </tbody>
-                        <tfoot class="bg-gradient-to-r from-blue-900 to-blue-700 sticky bottom-0 z-10">
+                        <tfoot class="bg-linear-to-r from-blue-900 to-blue-700 sticky bottom-0 z-10">
                             <tr>
                                 <td colspan="9" class="px-2 py-2 text-center text-white font-bold text-xs">Grand Total:</td>
                                 <td class="px-2 py-2 text-center text-yellow-300 font-bold text-xs" id="footerSubtotal">0.00</td>
@@ -267,8 +267,8 @@
 
     <!-- Stock Card Modal -->
     <div id="stockCardModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
-        <div class="bg-white rounded-xl shadow-2xl w-full max-w-6xl min-h-[500px] max-h-[90vh] flex flex-col">
-            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-6xl min-h-125 max-h-[90vh] flex flex-col">
+            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-linear-to-r from-gray-600 to-gray-700 rounded-t-xl">
                 <h3 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> 
                     Stock Card Details
@@ -292,7 +292,7 @@
             </div>
             <div class="p-3 flex-1 overflow-hidden flex flex-col min-h-0">
                 <div class="flex flex-wrap gap-1.5 mb-3 p-2 bg-gray-50 rounded-lg">
-                    <input type="text" id="stockCardSearch" placeholder="Enter text to search..." class="flex-1 min-w-[180px] px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                    <input type="text" id="stockCardSearch" placeholder="Enter text to search..." class="flex-1 min-w-45 px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                     <button class="px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors flex items-center gap-1" onclick="searchStockCard()">
                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg> Find
                     </button>
@@ -300,7 +300,7 @@
                 </div>
                 <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
                     <table class="w-full text-xs">
-                        <thead class="bg-gray-100 sticky top-0 z-[1]">
+                        <thead class="bg-gray-100 sticky top-0 z-1">
                             <tr>
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">List</th>
                                 <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Doc No</th>
@@ -352,8 +352,8 @@
 
     <!-- Price History Modal -->
     <div id="priceHistoryModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
-        <div class="bg-white rounded-xl shadow-2xl w-full max-w-6xl min-h-[500px] max-h-[90vh] flex flex-col">
-            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-6xl min-h-125 max-h-[90vh] flex flex-col">
+            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-linear-to-r from-gray-600 to-gray-700 rounded-t-xl">
                 <h3 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> 
                     Price History
@@ -379,7 +379,7 @@
                         <option value="Vendor">Vendor</option>
                         <option value="ItemName">Item Name</option>
                     </select>
-                    <input type="text" id="priceHistorySearch" placeholder="Enter text to search..." class="flex-1 min-w-[180px] px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                    <input type="text" id="priceHistorySearch" placeholder="Enter text to search..." class="flex-1 min-w-45 px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                     <button class="px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors flex items-center gap-1" onclick="searchPriceHistory()">
                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg> Find
                     </button>
@@ -390,7 +390,7 @@
                 </div>
                 <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
                     <table class="w-full text-xs">
-                        <thead class="bg-gray-100 sticky top-0 z-[1]">
+                        <thead class="bg-gray-100 sticky top-0 z-1">
                             <tr>
                                 <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Doc No</th>
                                 <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">TRX_Date</th>

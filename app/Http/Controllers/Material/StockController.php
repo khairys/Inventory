@@ -11,12 +11,12 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\{Border, Fill, Alignment, NumberFormat};
 
-/** Controller untuk Material Stock (Data Stok Barang) - menampilkan dan mengelola data stok */
+/** Controller untuk Material Stock */
 class StockController extends Controller
 {
     const MODULE_ID = 85;
     
-    /** Tampilkan halaman utama Material Stock */
+    /** Tampilkan halaman utama */
     public function index(Request $request)
     {
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
@@ -42,7 +42,7 @@ class StockController extends Controller
         ]);
     }
 
-    // Get stock data for display
+    /** Ambil data stok */
     public function getData(Request $request)
     {
         try {
@@ -212,7 +212,7 @@ class StockController extends Controller
                 $sheet->setCellValue('A' . $row, $itemCode);
                 $sheet->setCellValue('B' . $row, $stock->ItemName ?? '');
                 $sheet->setCellValue('C' . $row, $category);
-                $sheet->setCellValue('D' . $row, ''); // SubCategory kosong
+                $sheet->setCellValue('D' . $row, '');
                 $sheet->setCellValue('E' . $row, $stock->Brand ?? '');
                 $sheet->setCellValue('F' . $row, $stock->UnitContent ?? 'PCS');
                 $sheet->setCellValue('G' . $row, $stock->BeginContent ?? 0);
@@ -220,9 +220,9 @@ class StockController extends Controller
                 $sheet->setCellValue('I' . $row, $stock->IssuedContent ?? 0);
                 $sheet->setCellValue('J' . $row, $endStock);
                 $sheet->setCellValue('K' . $row, $basePrice);
-                $sheet->setCellValue('L' . $row, ''); // LastPO kosong
-                $sheet->setCellValue('M' . $row, $endStock * $basePrice); // Subtotal
-                $sheet->setCellValue('N' . $row, $endStock * $basePrice * 1.11); // Total + PPN
+                $sheet->setCellValue('L' . $row, '');
+                $sheet->setCellValue('M' . $row, $endStock * $basePrice);
+                $sheet->setCellValue('N' . $row, $endStock * $basePrice * 1.11);
                 $row++;
             }
 
@@ -247,9 +247,9 @@ class StockController extends Controller
         }
     }
 
+    /** Ambil data kartu stok */
     public function getStockCard(Request $request)
     {
-        // Check VIEW permission
         if (!can_perform_action(self::MODULE_ID, 'Open')) {
             return response()->json([
                 'success' => false,
@@ -271,13 +271,12 @@ class StockController extends Controller
                 ], 400);
             }
             
-            // Use SP_Gridutama_INV_MR_KARTUSTOCK as requested
             $transactions = DB::select(
                 "EXEC SP_Gridutama_INV_MR_KARTUSTOCK ?, ?, ?, ?",
                 [$itemCode, $dateFrom, $dateTo, $deptId]
             );
 
-            // Calculate running balance from SP output to match desktop behavior
+            // Hitung running balance
             $balance = 0;
             $totalQtyIn = 0;
             $totalQtyOut = 0;

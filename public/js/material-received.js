@@ -1,16 +1,15 @@
-﻿
-        // Document types akan diload dari server
+
+        // Variabel global
         let receivedDocumentTypes = [];
-        // Use selectedDocType consistently throughout the code
-        let currentDocSeries = null; // Current document series number
-        let currentPeriodeCode = window.APP_DATA.periode; // Current periode code from server
-        let currentDocStatus = null; // Current document status
-        let currentTRX_UID = null; // Current transaction UID (for edit mode)
-        let alertCallback = null; // For custom alert callback
-        let hasFormChanged = false; // Track if form has been modified
-        let originalFormData = {}; // Store original form data for comparison
+        let currentDocSeries = null;
+        let currentPeriodeCode = window.APP_DATA.periode;
+        let currentDocStatus = null;
+        let currentTRX_UID = null;
+        let alertCallback = null;
+        let hasFormChanged = false;
+        let originalFormData = {};
         
-        // Custom Alert Functions (Same as Material Issued)
+        // Fungsi Custom Alert
         function customAlert(message, title = 'Alert') {
             return new Promise((resolve) => {
                 document.getElementById('alertTitle').innerHTML = `
@@ -58,7 +57,7 @@
             }
         }
         
-        // Load document series dari server saat page load
+        // Load document series dari server
         async function loadDocumentSeries() {
             try {
                 const response = await fetch(window.APP_ROUTES.materialReceivedDocumentSeries);
@@ -69,7 +68,6 @@
 
                 } else {
                     console.error('Failed to load document series:', data.message);
-                    // Fallback ke empty array jika gagal
                     receivedDocumentTypes = [];
                 }
             } catch (error) {
@@ -78,17 +76,14 @@
             }
         }
 
-        // Toggle document type dropdown for received
+        // Toggle dropdown tipe dokumen
         function toggleReceivedDocTypeDropdown(event) {
-            // Prevent event propagation to avoid immediate close
             if (event) {
                 event.stopPropagation();
             }
             
             const dropdownMobile = document.getElementById('docTypeDropdown');
             const dropdownDesktop = document.getElementById('docTypeDropdownDesktop');
-            
-            // Determine which dropdown to show based on screen size
             const isMobile = window.innerWidth < 768;
             const dropdown = isMobile ? dropdownMobile : dropdownDesktop;
             
@@ -98,7 +93,7 @@
             }
             
             if (dropdown.classList.contains('hidden')) {
-                // Check if series loaded
+                // Cek apakah series sudah di-load
                 if (receivedDocumentTypes.length === 0) {
                     dropdown.innerHTML = `
                         <div style="padding: 20px; text-align: center;">
@@ -108,7 +103,7 @@
                     `;
                     dropdown.classList.remove('hidden');
                     
-                    // Reload series if not loaded
+                    // Reload series jika belum ada
                     loadDocumentSeries().then(() => {
                         if (receivedDocumentTypes.length > 0) {
                             toggleReceivedDocTypeDropdown(event);
@@ -170,16 +165,16 @@
             }
         }
 
-        // Select document type and open form
+        // Pilih tipe dokumen dan buka form
         async function selectReceivedDocumentType(docTypeId) {
-            // Close dropdown
+            // Tutup dropdown
             const dropdownMobile = document.getElementById('docTypeDropdown');
             const dropdownDesktop = document.getElementById('docTypeDropdownDesktop');
             dropdownMobile?.classList.add('hidden');
             dropdownDesktop?.classList.add('hidden');
             document.removeEventListener('click', closeReceivedDropdownOnClickOutside);
             
-            // Find selected document type
+            // Cari tipe dokumen yang dipilih
             const selectedDocType = receivedDocumentTypes.find(dt => dt.id === docTypeId);
             
             if (!selectedDocType) {
@@ -189,14 +184,14 @@
             
 
             
-            // Store selected doc type for later use
+            // Simpan tipe dokumen yang dipilih
             window.selectedReceivedDocType = selectedDocType;
             
-            // Open detail form with selected document type
+            // Buka form detail
             openDetail(null, selectedDocType);
         }
 
-        // Open item edit modal (double click handler)
+        // Buka modal edit item
         function openItemEditModal(index) {
             const item = currentItems[index];
             if (!item) {
@@ -204,22 +199,19 @@
                 return;
             }
             
-            // TODO: Implement item edit modal
-            // For now, just show alert with item details
             customAlert(
                 `Item Edit (Coming Soon)\\n\\nItem Code: ${item.ItemCode}\\nItem Name: ${item.ItemName}\\nQty: ${item.QtyTotal}`,
                 'Edit Item'
             );
         }
 
-        // Make functions globally available (setelah semua fungsi didefinisikan)
+        // Expose fungsi ke window
         window.toggleReceivedDocTypeDropdown = toggleReceivedDocTypeDropdown;
-        // selectReceivedDocumentType akan diassign setelah openDetail didefinisikan
         
         const loadedDetails = new Set();
         let confirmModalCallback = null;
 
-        // Show confirmation modal
+        // Tampilkan modal konfirmasi
         function showConfirmModal(title, message, onConfirm) {
             confirmModalCallback = onConfirm;
             document.getElementById('confirmModalTitle').textContent = title;
@@ -227,13 +219,13 @@
             document.getElementById('confirmModal').style.display = 'flex';
         }
 
-        // Close confirmation modal
+        // Tutup modal konfirmasi
         function closeConfirmModal() {
             document.getElementById('confirmModal').style.display = 'none';
             confirmModalCallback = null;
         }
 
-        // Confirm modal action
+        // Konfirmasi aksi modal
         function confirmModalAction() {
             const callback = confirmModalCallback;
             closeConfirmModal();
@@ -242,7 +234,7 @@
             }
         }
 
-        // Show loading overlay
+        // Tampilkan loading overlay
         function showLoadingOverlay(message = 'Processing...') {
             const overlay = document.createElement('div');
             overlay.id = 'loading-overlay';
@@ -263,7 +255,7 @@
             return overlay;
         }
 
-        // Show notification
+        // Tampilkan notifikasi
         function showNotification(message, type = 'info') {
             const colors = {
                 success: 'bg-green-500',
@@ -301,7 +293,7 @@
                 detailRow.style.display = 'table-row';
                 expandBtn.classList.add('expanded');
                 
-                // Load detail jika belum pernah di-load
+                // Load detail jika belum pernah
                 if (!loadedDetails.has(trxUid)) {
                     await loadItemDetails(trxUid);
                     loadedDetails.add(trxUid);
@@ -468,7 +460,7 @@
                 overlay.remove();
                 
                 if (data.success) {
-                    showNotification(`✓ Success! ${data.updated_count || changes.length} item(s) saved.`, 'success');
+                    showNotification(`? Success! ${data.updated_count || changes.length} item(s) saved.`, 'success');
                     // Reload the details to show updated data
                     setTimeout(() => {
                         loadItemDetails(trxUid);
@@ -651,8 +643,7 @@
                             selectedDocType = {
                                 series: currentDocument.SeriesNum,
                                 name: currentDocument.DocSeries || 'Document',
-                                code: 'EXISTING',
-                                icon: '📄'
+                                code: 'EXISTING'
                             };
                         }
                         
@@ -691,42 +682,29 @@
                 // Populate form first (sets default date)
                 populateForm();
                 
-                // ✅ AUTO-GENERATE DocNo saat modal dibuka (CRITICAL FIX!)
-                // DocNo akan ter-reserve di database dan tidak bisa diubah
-                console.log('🔄 Auto-generating DocNo for new document...');
-                
-                // Get the document type code for generateNewDocNo
+                // Auto-generate DocNo saat modal dibuka
                 const docTypeCode = selectedDocType.code || selectedDocType.id;
                 
                 try {
-                    // Call generateNewDocNo dengan document type yang dipilih
                     await generateNewDocNo(docTypeCode);
                     
-                    // Verify DocNo ter-generate
                     const docNoInput = document.getElementById('docNoInput');
                     if (docNoInput && docNoInput.value && docNoInput.value.trim() !== '') {
-                        console.log('✅ DocNo generated successfully:', docNoInput.value);
-                        
                         // Lock DocNo - tidak boleh diubah manual
                         docNoInput.disabled = true;
                         docNoInput.classList.add('bg-gray-100', 'cursor-not-allowed');
                         docNoInput.classList.remove('bg-white');
                         
-                        // ✅ DYNAMIC DocNo: Regenerate when date changes
+                        // Regenerate when date changes
                         const docDateInput = document.getElementById('docDateInput');
                         if (docDateInput) {
                             docDateInput.addEventListener('change', async function() {
-                                console.log('📅 Date changed - regenerating DocNo...');
-                                
-                                // Regenerate DocNo with new date
                                 await generateNewDocNo(docTypeCode);
                             });
                         }
-                    } else {
-                        console.warn('⚠️ DocNo not generated - manual input required');
                     }
                 } catch (error) {
-                    console.error('❌ Error auto-generating DocNo:', error);
+                    console.error('Error auto-generating DocNo:', error);
                     await customAlert(
                         'Failed to auto-generate DocNo. You may need to enter it manually or try creating the document again.',
                         'Error'
@@ -795,10 +773,10 @@
                 if (selectedDocType) {
                     const docTypeInfo = document.getElementById('docTypeInfo');
                     docTypeInfo.innerHTML = `
-                        <span class="inline-flex items-center px-2.5 py-1 bg-gradient-to-r from-emerald-50 to-green-50 text-emerald-700 border border-emerald-300 rounded text-xs font-medium shadow-sm">
+                        <span class="inline-flex items-center px-2.5 py-1 bg-linear-to-r from-emerald-50 to-green-50 text-emerald-700 border border-emerald-300 rounded text-xs font-medium shadow-sm">
                             <span style="font-size: 14px; margin-right: 4px;">${selectedDocType.icon}</span>
                             <span class="font-semibold">${selectedDocType.name}</span>
-                            <span class="mx-1.5 text-emerald-400">•</span>
+                            <span class="mx-1.5 text-emerald-400">�</span>
                             <span class="text-[10px] opacity-75">Series: ${selectedDocType.series}</span>
                         </span>
                     `;
@@ -899,7 +877,7 @@
         }
 
         /**
-         * ✅ Generate DocNo untuk Material Received
+         * ? Generate DocNo untuk Material Received
          * 
          * CRITICAL: DocNo harus di-generate SEBELUM user input data!
          * - Auto-called saat modal "New Document" dibuka
@@ -930,19 +908,10 @@
                     url += `&type=${docTypeCode}`;
                 }
                 
-                console.log('🔄 Calling generateDocNo API:', {
-                    url: url,
-                    docType: docTypeCode,
-                    date: date
-                });
-                
                 const response = await fetch(url);
                 const data = await response.json();
                 
-                console.log('📥 API Response:', data);
-                
                 if (data.success) {
-                    // Check jika perlu manual input
                     if (data.manualInput) {
                         // Series belum tersedia - enable manual input
                         docNoInput.value = '';
@@ -952,35 +921,16 @@
                         docNoInput.classList.add('bg-white');
                         docNoInput.style.backgroundColor = '#ffffff';
                         docNoInput.style.cursor = 'text';
-                        
-                        console.log('⚠️ Series not configured - Manual input enabled:', {
-                            docType: docTypeCode,
-                            message: data.message
-                        });
                     } else {
-                        // ✅ Auto-generated DocNo SUCCESS
+                        // Auto-generated DocNo SUCCESS
                         docNoInput.value = data.docNo;
                         docNoInput.disabled = true;
                         docNoInput.classList.add('bg-gray-100', 'cursor-not-allowed');
                         docNoInput.classList.remove('bg-white');
-                        
-                        console.log('✅ DocNo generated:', {
-                            docNo: data.docNo,
-                            docNum: data.docNum,
-                            series: data.series,
-                            docType: docTypeCode,
-                            reserved: data.reserved
-                        });
-                    }
-                    
-                    // Show document type info if available
-                    if (selectedDocType) {
-                        console.log('Document Type:', selectedDocType.name);
-                        console.log('Series:', selectedDocType.series);
                     }
                 } else {
-                    // ❌ Error from server
-                    console.error('❌ API returned error:', data.message);
+                    // Error from server
+                    console.error('API returned error:', data.message);
                     
                     docNoInput.value = '';
                     docNoInput.disabled = false;
@@ -995,7 +945,7 @@
                     );
                 }
             } catch (error) {
-                console.error('❌ Exception in generateNewDocNo:', error);
+                console.error('? Exception in generateNewDocNo:', error);
                 
                 // On error, allow manual input
                 docNoInput.value = '';
@@ -1363,12 +1313,9 @@
             try {
                 // Use empty string or '%' to get all items if no search keyword
                 const searchParam = searchText || '%';
-                console.log('Searching items with keyword:', searchParam);
                 
                 const response = await fetch(`${window.APP_ROUTES.materialReceivedSearchItems}?search=${encodeURIComponent(searchParam)}`);
                 const data = await response.json();
-                
-                console.log('API Response:', data);
                 
                 if (data.success && data.items && data.items.length > 0) {
                     tbody.innerHTML = '';
@@ -1558,7 +1505,6 @@
             
             try {
                 const url = `${window.APP_ROUTES.materialReceivedPeriods}?sort_by=${currentSortColumn}&sort_order=${currentSortOrder}`;
-                console.log('Loading periods from:', url);
                 
                 const response = await fetch(url, {
                     headers: {
@@ -1572,7 +1518,6 @@
                 }
                 
                 const data = await response.json();
-                console.log('Periods data:', data);
                 
                 if (data.success && data.periods && data.periods.length > 0) {
                     allPeriods = data.periods;
@@ -1601,9 +1546,9 @@
             document.querySelectorAll('.sort-indicator').forEach(indicator => {
                 const col = indicator.getAttribute('data-column');
                 if (col === column) {
-                    indicator.textContent = currentSortOrder === 'DESC' ? '↓' : '↑';
+                    indicator.textContent = currentSortOrder === 'DESC' ? '?' : '?';
                 } else {
-                    indicator.textContent = '↕';
+                    indicator.textContent = '?';
                 }
             });
             
@@ -1705,8 +1650,6 @@
         // Save period change to backend
         async function savePeriodChange(period) {
             try {
-                console.log('Saving period:', period.PeriodCode, period.JournalPeriod);
-                
                 const response = await fetch(window.APP_ROUTES.materialReceivedSavePeriod, {
                     method: 'POST',
                     headers: {
@@ -1725,10 +1668,8 @@
                 }
                 
                 const data = await response.json();
-                console.log('Save period response:', data);
                 
                 if (data.success) {
-                    // Close modal first
                     closePeriodModal();
                     
                     // Show loading overlay
@@ -1750,10 +1691,8 @@
                     `;
                     document.body.appendChild(overlay);
                     
-                    // Wait a bit longer to ensure session is saved, then reload
+                    // Wait a bit then reload
                     setTimeout(() => {
-                        console.log('Reloading page with new period:', period.PeriodCode);
-                        // Redirect ke URL tanpa parameter date filter untuk force refresh dengan periode baru
                         window.location.href = window.APP_ROUTES.materialReceivedIndex;
                     }, 800);
                 } else {
@@ -2354,8 +2293,6 @@
          * Show transaction log modal for a specific document
          */
         async function showTransactionLog(trxUid, docNo) {
-            console.log('📊 Opening transaction log modal', { trxUid, docNo });
-
             try {
                 // Show modal with loading state
                 document.getElementById('transactionLogModal').style.display = 'flex';
@@ -2377,7 +2314,6 @@
 
                 // Fetch transaction log from API
                 const url = window.APP_ROUTES.materialReceivedTransactionLog.replace('__ID__', trxUid);
-                console.log('🔗 Fetching from:', url);
 
                 const response = await fetch(url, {
                     method: 'GET',
@@ -2393,14 +2329,13 @@
                     throw new Error(result.message || 'Failed to fetch transaction log');
                 }
 
-                console.log('✅ Transaction log loaded', result.data);
                 transactionLogData = result.data;
 
                 // Populate table
                 populateTransactionLog(transactionLogData);
 
             } catch (error) {
-                console.error('❌ Error loading transaction log:', error);
+                console.error('? Error loading transaction log:', error);
                 document.getElementById('transactionLogBody').innerHTML = `
                     <tr>
                         <td colspan="3" class="px-4 py-8 text-center text-red-600">
@@ -2454,8 +2389,6 @@
                 populateTransactionLog(transactionLogData);
                 return;
             }
-
-            console.log('🔍 Searching transaction log:', searchTerm);
 
             const filtered = transactionLogData.filter(log => {
                 return (

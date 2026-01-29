@@ -6,13 +6,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Log;
 
-/**
- * Controller untuk Dashboard
- * Menampilkan ringkasan data: pending approvals, low stock, dan most issued items
- */
+/** Controller untuk Dashboard */
 class DashboardController extends Controller
 {
-    /** Tampilkan halaman dashboard dengan data ringkasan */
+    /** Tampilkan halaman dashboard */
     public function index()
     {
         $user = Session::get('user');
@@ -140,7 +137,7 @@ class DashboardController extends Controller
                 "));
             }
             
-            // Calculate percentage based on total quantity
+            // Hitung persentase berdasarkan total quantity
             $totalQty = $mostIssuedItems->sum('TotalQty');
             
             if ($totalQty > 0) {

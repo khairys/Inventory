@@ -1,12 +1,9 @@
 <?php
 
-/**
- * Helper untuk validasi akses dan otorisasi user
- * Berisi fungsi-fungsi untuk cek permission module dan action
- */
+// Helper untuk validasi akses dan otorisasi user
 
 if (!function_exists('can_access_module')) {
-    /** Cek apakah user memiliki akses ke module tertentu */
+    /** Cek akses ke module */
     function can_access_module($moduleId)
     {
         if (!config('app.auth_enabled', true)) {
@@ -36,7 +33,7 @@ if (!function_exists('can_access_module')) {
 }
 
 if (!function_exists('can_perform_action')) {
-    /** Cek apakah user dapat melakukan action tertentu di module */
+    /** Cek permission action di module */
     function can_perform_action($moduleId, $actionInitial)
     {
         if (!config('app.auth_enabled', true)) {
@@ -59,7 +56,7 @@ if (!function_exists('can_perform_action')) {
 }
 
 if (!function_exists('can_use_document_series')) {
-    /** Cek apakah user dapat menggunakan document series tertentu */
+    /** Cek akses document series */
     function can_use_document_series($moduleId, $docSeries)
     {
         if (!config('app.auth_enabled', true)) {
@@ -79,7 +76,7 @@ if (!function_exists('can_use_document_series')) {
 }
 
 if (!function_exists('get_user_modules')) {
-    /** Ambil semua module yang dapat diakses user */
+    /** Ambil daftar module user */
     function get_user_modules()
     {
         $userModules = session('user_modules', []);
@@ -89,7 +86,7 @@ if (!function_exists('get_user_modules')) {
 }
 
 if (!function_exists('get_user_document_series')) {
-    /** Ambil document series untuk module tertentu */
+    /** Ambil document series module */
     function get_user_document_series($moduleId)
     {
         return [];
@@ -97,7 +94,7 @@ if (!function_exists('get_user_document_series')) {
 }
 
 if (!function_exists('get_module_info')) {
-    /** Ambil informasi lengkap module dari session */
+    /** Ambil info module dari session */
     function get_module_info($moduleId)
     {
         $userModules = session('user_modules', []);

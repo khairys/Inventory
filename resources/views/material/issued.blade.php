@@ -47,7 +47,7 @@
         };
     </script>
 </head>
-<body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
+<body class="bg-linear-to-br from-gray-100 via-gray-50 to-blue-50">
     <div class="lg:p-4 p-0 min-h-screen flex flex-col lg:flex-row gap-0 lg:gap-4 lg:h-screen">
         
         @include('components.sidebar')
@@ -55,7 +55,7 @@
         <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-1 pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0 overflow-y-auto">
             
             <!-- Header -->
-            <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2 shadow-md flex-shrink-0">
+            <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2 shadow-md shrink-0">
                 <div class="flex justify-between items-start gap-3">
                     <div class="flex-1 min-w-0">
                         <h3 class="text-sm sm:text-base font-semibold text-gray-800 page-title">
@@ -63,12 +63,12 @@
                         </h3>
                         <p class="text-xs text-gray-500">Pengeluaran Material Keluar - Inventory Management</p>
                     </div>
-                    <div class="flex items-center gap-3 flex-shrink-0">
+                    <div class="flex items-center gap-3 shrink-0">
                         <div class="hidden sm:flex flex-col items-end">
                             <span class="text-sm font-semibold text-gray-800">{{ $user['NamaUser'] ?? 'User' }}</span>
                             
                         </div>
-                        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs font-semibold shadow-md">
+                        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-linear-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs font-semibold shadow-md">
                             {{ strtoupper(substr($user['NamaUser'] ?? 'US', 0, 2)) }}
                         </div>
                     </div>
@@ -78,7 +78,7 @@
             <div class="flex flex-col gap-2 flex-1" style="min-height: 0;">
 
             <!-- Filter & Search -->
-            <section id="filter-search-section" class="bg-white rounded-xl border border-gray-200 shadow-md flex-shrink-0" style="overflow: visible;">
+            <section id="filter-search-section" class="bg-white rounded-xl border border-gray-200 shadow-md shrink-0" style="overflow: visible;">
                 <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between">
                     <h4 class="text-sm font-semibold text-gray-800">Filter & Search</h4>
                     <span class="text-xs text-gray-600">Year: <strong class="text-blue-600" id="yearDisplay">2026</strong></span>
@@ -207,7 +207,7 @@
 
             <!-- Bagian Tabel Utama -->
             <section id="view-list" class="bg-white rounded-xl border border-gray-200 shadow-md flex-1 content-section-scrollable">
-                <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between flex-shrink-0">
+                <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between shrink-0">
                     <h4 class="text-sm font-semibold text-gray-800">Material Issued List</h4>
                     <div class="flex items-center gap-2">
                         <span class="px-2 py-0.5 bg-blue-100 text-blue-800 rounded-full text-xs font-semibold">{{ count($documents) }} Records</span>
@@ -223,7 +223,7 @@
                 <!-- Wadah Tabel -->
                 <div class="table-wrapper-scroll">
                     <table class="w-full text-xs">
-                        <thead class="bg-gray-100 sticky top-0 z-[1]">
+                        <thead class="bg-gray-100 sticky top-0 z-1">
                             <tr>
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 50px;">Actions</th>
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 30px;"></th>
@@ -343,7 +343,7 @@
                 </div>
 
                 <!-- Footer -->
-                <div class="border-t border-gray-200 px-4 py-3 bg-gray-50 flex-shrink-0">
+                <div class="border-t border-gray-200 px-4 py-3 bg-gray-50 shrink-0">
                     <span class="text-sm text-gray-600">Showing {{ count($documents ?? []) }} entries</span>
                 </div>
             </section>
@@ -351,7 +351,7 @@
             <!-- TAMPILAN DETAIL -->
             <section id="view-detail" class="bg-white rounded-xl border border-gray-200 shadow-lg flex-1 flex flex-col overflow-hidden" style="display: none;">
                 <!-- Toolbar -->
-                <div class="border-b border-gray-200 px-2 sm:px-4 py-2 bg-gray-50 flex-shrink-0">
+                <div class="border-b border-gray-200 px-2 sm:px-4 py-2 bg-gray-50 shrink-0">
                     <!-- MOBILE (<768px): Layout vertikal dengan grid -->
                     <div class="md:hidden grid grid-cols-2 gap-2">
                         <!-- Row 1: Back & To Excel -->
@@ -406,9 +406,9 @@
                 </div>
 
                 <!-- Badge Status -->
-                <div class="px-3 py-1.5 bg-gray-50 border-b border-gray-200 flex-shrink-0 flex items-center justify-between gap-2">
+                <div class="px-3 py-1.5 bg-gray-50 border-b border-gray-200 shrink-0 flex items-center justify-between gap-2">
                     <span id="statusBadge" class="inline-block px-2.5 py-1 bg-emerald-100 text-emerald-700 border border-emerald-300 rounded text-xs font-semibold">Status: Open Data</span>
-                    <div id="docTypeInfo" class="flex-shrink-0"></div>
+                    <div id="docTypeInfo" class="shrink-0"></div>
                 </div>
 
                 <!-- Konten Form -->
@@ -486,13 +486,13 @@
                                     <tr class="border-b border-gray-300">
                                         <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-12">+</th>
                                         <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-12">X</th>
-                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[120px]">Job Order</th>
-                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[120px]">Item Code</th>
-                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[200px]">Item Name</th>
-                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-[100px]">Brand</th>
+                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-30">Job Order</th>
+                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-30">Item Code</th>
+                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-50">Item Name</th>
+                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-25">Brand</th>
                                         <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-24">Qty Out</th>
                                         <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-20">Unit</th>
-                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 whitespace-nowrap min-w-[150px]">Line Remark</th>
+                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 whitespace-nowrap min-w-37.5">Line Remark</th>
                                     </tr>
                                 </thead>
                                 <tbody id="itemTableBody" class="divide-y divide-gray-200">
@@ -520,12 +520,12 @@
     <!-- Modal Kendaraan -->
     <div id="vehicleModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
-            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
+            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-linear-to-r from-gray-600 to-gray-700 rounded-t-xl">
                 <h3 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg> Vehicle Selection</h3>
             </div>
             <div class="p-3 flex-1 overflow-hidden flex flex-col">
                 <div class="flex flex-wrap gap-1.5 mb-3 p-2 bg-gray-50 rounded-lg">
-                    <input type="text" id="vehicleSearch" placeholder="Search vehicle..." class="flex-1 min-w-[180px] px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                    <input type="text" id="vehicleSearch" placeholder="Search vehicle..." class="flex-1 min-w-45 px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                     <button class="px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="filterVehicles()">
                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg> Find
                     </button>
@@ -534,7 +534,7 @@
                 </div>
                 <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
                     <table id="vehicleTable" class="w-full text-xs">
-                        <thead class="bg-gray-100 sticky top-0 z-[1]">
+                        <thead class="bg-gray-100 sticky top-0 z-1">
                             <tr>
                                 <th onclick="sortVehicleTable(0)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Vehicle No ▲▼</th>
                                 <th onclick="sortVehicleTable(1)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Vehicle Description ▲▼</th>
@@ -563,12 +563,12 @@
     <!-- Modal Driver -->
     <div id="driverModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
-            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
+            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-linear-to-r from-gray-600 to-gray-700 rounded-t-xl">
                 <h3 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg> Driver Selection</h3>
             </div>
             <div class="p-3 flex-1 overflow-hidden flex flex-col">
                 <div class="flex flex-wrap gap-1.5 mb-3 p-2 bg-gray-50 rounded-lg">
-                    <input type="text" id="driverSearch" placeholder="Search driver..." class="flex-1 min-w-[180px] px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                    <input type="text" id="driverSearch" placeholder="Search driver..." class="flex-1 min-w-45 px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                     <button class="px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="filterDrivers()">
                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg> Find
                     </button>
@@ -577,7 +577,7 @@
                 </div>
                 <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
                     <table id="driverTable" class="w-full text-xs">
-                        <thead class="bg-gray-100 sticky top-0 z-[1]">
+                        <thead class="bg-gray-100 sticky top-0 z-1">
                             <tr>
                                 <th onclick="sortDriverTable(0)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Driver ID ▲▼</th>
                                 <th onclick="sortDriverTable(1)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Driver Name ▲▼</th>
@@ -606,7 +606,7 @@
     <!-- Modal Stock RM Lookup -->
     <div id="stockRMModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-[95vw] max-h-[90vh] flex flex-col">
-            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
+            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-linear-to-r from-gray-600 to-gray-700 rounded-t-xl">
                 <h3 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
@@ -620,7 +620,7 @@
             </div>
             <div class="p-3 flex-1 overflow-hidden flex flex-col">
                 <div class="flex flex-wrap gap-1.5 mb-3 p-2 bg-gray-50 rounded-lg">
-                    <input type="text" id="stockRMSearch" placeholder="Enter text to search..." class="flex-1 min-w-[200px] px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                    <input type="text" id="stockRMSearch" placeholder="Enter text to search..." class="flex-1 min-w-50 px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                     <button class="px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="filterStockRM()">
                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg> Find
                     </button>
@@ -632,7 +632,7 @@
                 <!-- Wrapper with horizontal scroll -->
                 <div class="flex-1 overflow-auto border border-gray-200 rounded-lg" style="overflow-x: auto; overflow-y: auto;">
                     <table id="stockRMTable" class="text-xs" style="width: max-content; min-width: 100%;">
-                        <thead class="bg-gray-100 sticky top-0 z-[1]">
+                        <thead class="bg-gray-100 sticky top-0 z-1">
                             <tr>
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap border border-gray-300" style="min-width: 60px;">Choice</th>
                                 <th onclick="sortStockRMTable(1)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap border border-gray-300" style="min-width: 120px;">Item Code ▲▼</th>
@@ -656,7 +656,7 @@
                                     <div class="flex items-center justify-center gap-2">
                                         <svg class="animate-spin h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 714 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                         </svg>
                                         <span>Loading stock data...</span>
                                     </div>
@@ -696,12 +696,12 @@
     <!-- Modal Item -->
     <div id="itemModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-6xl max-h-[90vh] flex flex-col">
-            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
+            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-linear-to-r from-gray-600 to-gray-700 rounded-t-xl">
                 <h3 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg> Raw Material Selection</h3>
             </div>
             <div class="p-3 flex-1 overflow-hidden flex flex-col">
                 <div class="flex flex-wrap gap-1.5 mb-3 p-2 bg-gray-50 rounded-lg">
-                    <input type="text" id="itemSearch" placeholder="Search items..." class="flex-1 min-w-[180px] px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                    <input type="text" id="itemSearch" placeholder="Search items..." class="flex-1 min-w-45 px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                     <button class="px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors flex items-center gap-1" onclick="filterItems()">
                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg> Find
                     </button>
@@ -710,7 +710,7 @@
                 </div>
                 <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
                     <table id="itemSelectionTable" class="w-full text-xs">
-                        <thead class="bg-gray-100 sticky top-0 z-[1]">
+                        <thead class="bg-gray-100 sticky top-0 z-1">
                             <tr>
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Select</th>
                                 <th onclick="sortItemTable(1)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap hidden md:table-cell">Doc PO ▲▼</th>
@@ -753,12 +753,12 @@
     <!-- Modal Customer -->
     <div id="customerModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
-            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
+            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-linear-to-r from-gray-600 to-gray-700 rounded-t-xl">
                 <h3 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg> Customer Selection</h3>
             </div>
             <div class="p-3 flex-1 overflow-hidden flex flex-col">
                 <div class="flex flex-wrap gap-1.5 mb-3 p-2 bg-gray-50 rounded-lg">
-                    <input type="text" id="customerSearch" placeholder="Search customer..." class="flex-1 min-w-[180px] px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                    <input type="text" id="customerSearch" placeholder="Search customer..." class="flex-1 min-w-45 px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                     <button class="px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors shadow-sm flex items-center gap-1" onclick="filterCustomers()">
                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg> Find
                     </button>
@@ -767,7 +767,7 @@
                 </div>
                 <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
                     <table id="customerTable" class="w-full text-xs">
-                        <thead class="bg-gray-100 sticky top-0 z-[1]">
+                        <thead class="bg-gray-100 sticky top-0 z-1">
                             <tr>
                                 <th onclick="sortTable(0)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Customer Name ▲▼</th>
                                 <th onclick="sortTable(1)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap hidden md:table-cell">Pre Name ▲▼</th>
@@ -796,9 +796,9 @@
     </div>
 
     <!-- Modal Alert -->
-    <div id="customAlert" class="fixed inset-0 bg-black bg-opacity-50 z-[9999] flex items-center justify-center p-4" style="display: none;">
+    <div id="customAlert" class="fixed inset-0 bg-black bg-opacity-50 z-9999 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
-            <div class="px-3 sm:px-4 py-2 bg-gradient-to-r from-gray-600 to-gray-700 border-b border-gray-800">
+            <div class="px-3 sm:px-4 py-2 bg-linear-to-r from-gray-600 to-gray-700 border-b border-gray-800">
                 <h3 id="alertTitle" class="text-sm sm:text-base font-semibold text-white flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg> Alert</h3>
             </div>
             <div class="p-4">
@@ -928,8 +928,6 @@
             const allDropdowns = document.querySelectorAll('.action-dropdown');
             allDropdowns.forEach(dd => dd.classList.add('hidden'));
             
-            console.log('Action:', action, 'TRX_UID:', trxUid, 'DocNo:', docNo);
-            
             switch(action) {
                 case 'cancel':
                     // Just close dropdown - no action needed
@@ -949,7 +947,7 @@
                     }
                     break;
                 default:
-                    console.log('Unknown action:', action);
+                    break;
             }
         };
 
@@ -959,7 +957,6 @@
             if (!confirmed) return;
 
             const url = window.APP_ROUTES.materialIssuedActionPrint.replace('__TRXUID__', trxUid);
-            console.log('Print URL:', url);
             
             try {
                 const response = await fetch(url, {
@@ -971,22 +968,17 @@
                     }
                 });
 
-                console.log('Response status:', response.status);
-                console.log('Response headers:', response.headers);
-
                 // Check if response is JSON
                 const contentType = response.headers.get('content-type');
-                console.log('Content-Type:', contentType);
                 
                 if (!contentType || !contentType.includes('application/json')) {
                     const text = await response.text();
                     console.error('Non-JSON response:', text);
-                    await customAlert(`Server returned an invalid response.<br><br>Status: ${response.status}<br>Content-Type: ${contentType}<br><br>Please check browser console for details.`, 'Error');
+                    await customAlert(`Server returned an invalid response.<br><br>Status: ${response.status}`, 'Error');
                     return;
                 }
 
                 const data = await response.json();
-                console.log('Response data:', data);
                 
                 if (data.success) {
                     // Trigger browser print dialog
@@ -1052,7 +1044,7 @@
     <div id="transactionLogModal" class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden animate-fade-in" style="max-height: 70vh; display: flex; flex-direction: column;">
             <!-- Header -->
-            <div class="px-4 py-3 bg-gradient-to-r from-gray-600 to-gray-700 border-b border-gray-200">
+            <div class="px-4 py-3 bg-linear-to-r from-gray-600 to-gray-700 border-b border-gray-200">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <div class="w-8 h-8 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
