@@ -534,17 +534,37 @@ class ReceivedController extends Controller
                     'error' => $spError->getMessage()
                 ]);
                 
-                // Fallback: query detail table directly
+                // Fallback: query detail table directly with proper JOINs
                 if ($sourceTable === 'INV_MR_Issued') {
-                    $items = DB::select(
-                        "SELECT * FROM INV_MR_IssuedDetail WHERE TRX_UID = ?",
-                        [$document->TRX_UID]
-                    );
+                    $items = DB::select("
+                        SELECT 
+                            d.*,
+                            i.ItemName,
+                            ISNULL(s.SpecDescription, '') as Brand,
+                            u.Uom as UnitContent,
+                            d.QtyOut as QtyTotal,
+                            d.UomOut as UomContent
+                        FROM INV_MR_IssuedDetail d
+                        LEFT JOIN FA_ItemMasterData i ON d.ItemCode = i.ItemCode
+                        LEFT JOIN FA_mSpec07 s ON i.Spec07 = s.Id
+                        LEFT JOIN INV_mUOM u ON d.UomOut = u.Id
+                        WHERE d.TRX_UID = ?
+                    ", [$document->TRX_UID]);
                 } else {
-                    $items = DB::select(
-                        "SELECT * FROM INV_MR_ReceiveDetail WHERE TRX_UID = ?",
-                        [$document->TRX_UID]
-                    );
+                    $items = DB::select("
+                        SELECT 
+                            d.*,
+                            i.ItemName,
+                            ISNULL(s.SpecDescription, '') as Brand,
+                            u.Uom as UnitContent,
+                            d.QtyTotal,
+                            d.UomContent
+                        FROM INV_MR_ReceiveDetail d
+                        LEFT JOIN FA_ItemMasterData i ON d.ItemCode = i.ItemCode
+                        LEFT JOIN FA_mSpec07 s ON i.Spec07 = s.Id
+                        LEFT JOIN INV_mUOM u ON d.UomContent = u.Id
+                        WHERE d.TRX_UID = ?
+                    ", [$document->TRX_UID]);
                 }
             }
             
@@ -601,93 +621,7 @@ class ReceivedController extends Controller
         }
     }
 
-    /**
-     * Get next RefNumber for Material Received
-     * Format: NNNN/DEPT_CODE/MONTH_ROMAN/YEAR
-     * Contoh: 0001/ME/I/2026
-     */
-    public function getNextRefNumber(Request $request)
-    {
-        try {
-            $deptId = $request->input('dept_id');
-            $trxDate = $request->input('trx_date');
-            
-            if (!$deptId || !$trxDate) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Department and transaction date are required'
-                ], 400);
-            }
-            
-            // Get department code
-            $dept = DB::selectOne(
-                "SELECT Department FROM V_HR_mOrganization WHERE Id = ?",
-                [$deptId]
-            );
-            
-            if (!$dept) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Department not found'
-                ], 404);
-            }
-            
-            // Extract department code (ambil 2-3 karakter pertama atau sesuai pattern)
-            $deptCode = strtoupper(substr($dept->Department, 0, 3));
-            
-            // Parse date
-            $date = new \DateTime($trxDate);
-            $year = $date->format('Y');
-            $monthNum = (int)$date->format('n'); // 1-12
-            
-            // Convert month to Roman
-            $romanMonths = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
-            $monthRoman = $romanMonths[$monthNum - 1];
-            
-            // Get last RefNumber for this department + month + year
-            $pattern = "%/{$deptCode}/{$monthRoman}/{$year}";
-            $lastRef = DB::selectOne("
-                SELECT TOP 1 RefNumber 
-                FROM INV_MR_Receive 
-                WHERE RefNumber LIKE ? 
-                ORDER BY RefNumber DESC
-            ", [$pattern]);
-            
-            $nextNum = 1;
-            if ($lastRef && $lastRef->RefNumber) {
-                // Parse nomor: "0219/ME/XII/2025" -> 219
-                if (preg_match('/^(\d+)\//', $lastRef->RefNumber, $matches)) {
-                    $nextNum = (int)$matches[1] + 1;
-                }
-            }
-            
-            // Format: NNNN/DEPT/MONTH/YEAR
-            $refNumber = sprintf('%04d/%s/%s/%s', $nextNum, $deptCode, $monthRoman, $year);
-            
-            return response()->json([
-                'success' => true,
-                'refNumber' => $refNumber,
-                'components' => [
-                    'number' => $nextNum,
-                    'deptCode' => $deptCode,
-                    'month' => $monthRoman,
-                    'year' => $year
-                ]
-            ]);
-            
-        } catch (\Exception $e) {
-            Log::error('Error generating RefNumber', [
-                'error' => $e->getMessage(),
-                'dept_id' => $request->input('dept_id'),
-                'trx_date' => $request->input('trx_date')
-            ]);
-            
-            return response()->json([
-                'success' => false,
-                'message' => 'Error generating RefNumber: ' . $e->getMessage()
-            ], 500);
-        }
-    }
+
 
     // Search items
     public function searchItems(Request $request)
@@ -747,6 +681,11 @@ class ReceivedController extends Controller
     /**
      * ✅ Generate nomor dokumen baru menggunakan SP_ZDocNumbering
      * 
+     * 🔒 RACE CONDITION FIX:
+     * - Wrap dalam DB transaction dengan table lock (WITH UPDLOCK)
+     * - Reserve DocNum di ZDOC_RegisterNumber sebelum return ke user
+     * - Jika save dokumen gagal, user harus rollback manual
+     * 
      * Hanya 2 series yang tersedia saat ini:
      * - MEI-PO (234): Bukti Penerimaan Barang Pembelian (MEI)
      * - MEI-NON (240): Konfirmasi Penerimaan Non Barang / Jasa (MEI)
@@ -770,49 +709,95 @@ class ReceivedController extends Controller
             $docType = $request->input('type', 'MEI-PO');
             $date = $request->input('date', date('Y-m-d'));
             
-            // Only 2 series available (as requested)
-            // Support multiple code variants (dari generateCodeFromDesc dan dari DocDesc asli)
-            $seriesMap = [
-                // Series 234 - Bukti Penerimaan Barang Pembelian (MEI)
-                'MEI-PO' => 234,
-                'BUKTI-PENE' => 234,  // Truncated dari "BUKTI PENERIMAAN BARANG PEMBELIAN (MEI)"
-                
-                // Series 240 - Konfirmasi Penerimaan Non Barang / Jasa (MEI)  
-                'MEI-NON' => 240,
-                'KONFIRMASI' => 240,  // Truncated dari "KONFIRMASI PENERIMAAN NON BARANG / JASA (MEI)"
-            ];
+            $userId = session('user')['UserId'] ?? null;
             
-            // Cek apakah docType ada di mapping
-            if (!isset($seriesMap[$docType])) {
-                // Series belum tersedia - return flag untuk manual input
-                \Log::info('⚠️ Material Received - Series not configured, use manual input', [
+            if (!$userId) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User session not found. Please login again.'
+                ], 401);
+            }
+            
+            // ✅ DYNAMIC: Get series from SP_ZOpenDocSeries (no ZDOC_DocumentType table exists)
+            // SP returns all document types available for this user and module
+            $allDocTypes = DB::select('EXEC dbo.SP_ZOpenDocSeries ?, ?', [
+                $userId,
+                self::MODULE_ID
+            ]);
+            
+            $series = null;
+            $docTypeInfo = null;
+            
+            // Try to find by exact code match or generated code match
+            foreach ($allDocTypes as $dt) {
+                $generatedCode = $this->generateCodeFromDesc($dt->DocDesc);
+                
+                // Match by code or by series number directly
+                if ($generatedCode === $docType || $dt->DocSeries == $docType) {
+                    $series = $dt->DocSeries;
+                    $docTypeInfo = $dt;
+                    break;
+                }
+            }
+            
+            // If still not found, try hardcoded mapping for backward compatibility
+            if (!$series) {
+                $fallbackSeriesMap = [
+                    'MEI-PO' => 234,
+                    'MEI-NON' => 240,
+                    'MEI-GDG' => 229,
+                    'SKC-PLANT' => 226,
+                ];
+                
+                if (isset($fallbackSeriesMap[$docType])) {
+                    $series = $fallbackSeriesMap[$docType];
+                    
+                    // Find the doc type info for this series
+                    foreach ($allDocTypes as $dt) {
+                        if ($dt->DocSeries == $series) {
+                            $docTypeInfo = $dt;
+                            break;
+                        }
+                    }
+                }
+            }
+            
+            // If still not found, allow manual input
+            if (!$series) {
+                \Log::warning('⚠️ Material Received - Document type not found', [
                     'docType' => $docType,
-                    'date' => $date
+                    'date' => $date,
+                    'userId' => $userId,
+                    'availableTypes' => array_map(function($dt) {
+                        return [
+                            'series' => $dt->DocSeries,
+                            'desc' => $dt->DocDesc,
+                            'code' => $this->generateCodeFromDesc($dt->DocDesc)
+                        ];
+                    }, $allDocTypes)
                 ]);
                 
                 return response()->json([
                     'success' => true,
                     'manualInput' => true,
-                    'docNo' => '',  // Kosongkan untuk manual input
-                    'message' => 'Series not configured yet. Please enter DocNo manually.',
+                    'docNo' => '',
+                    'message' => 'Document type not configured. Please enter DocNo manually.',
                     'type' => $docType,
                     'date' => $date
                 ]);
             }
             
-            $series = $seriesMap[$docType];
-            
             \Log::info('✅ Material Received - Generating DocNo', [
                 'docType' => $docType,
                 'series' => $series,
                 'date' => $date,
-                'userId' => session('user')['UserId'] ?? null
+                'userId' => $userId
             ]);
             
             // Validate user access to document series
             if (!can_use_document_series(self::MODULE_ID, $series)) {
                 \Log::warning('User does not have access to document series', [
-                    'userId' => session('user')['UserId'] ?? null,
+                    'userId' => $userId,
                     'moduleId' => self::MODULE_ID,
                     'series' => $series,
                     'docType' => $docType
@@ -827,55 +812,87 @@ class ReceivedController extends Controller
                 ], 403);
             }
             
-            // Call SP_ZDocNumbering to generate document number
-            $docInfo = DB::selectOne("EXEC dbo.SP_ZDocNumbering ?, ?", [
-                $date,
-                $series
-            ]);
+            // 🔒 CRITICAL FIX: Wrap in transaction with row lock to prevent race condition
+            DB::beginTransaction();
             
-            \Log::info('✅ SP_ZDocNumbering result', [
-                'docInfo' => $docInfo,
-                'series' => $series,
-                'docType' => $docType
-            ]);
-            
-            if (!$docInfo || !isset($docInfo->DocNo)) {
-                \Log::error('SP_ZDocNumbering failed - No DocNo returned', [
-                    'series' => $series,
-                    'docType' => $docType,
-                    'date' => $date
+            try {
+                // Step 1: Lock ZDOC_RegisterNumber untuk series ini (prevent concurrent access)
+                // Using WITH (UPDLOCK, HOLDLOCK) to hold exclusive lock until commit
+                $year = date('Y', strtotime($date));
+                $lockResult = DB::select("
+                    SELECT TOP 1 DocNum 
+                    FROM ZDOC_RegisterNumber WITH (UPDLOCK, HOLDLOCK)
+                    WHERE DocYear = ? AND DocSeries = ?
+                    ORDER BY DocNum DESC
+                ", [$year, $series]);
+                
+                // Step 2: Generate DocNo
+                $docInfo = DB::selectOne("EXEC dbo.SP_ZDocNumbering ?, ?", [
+                    $date,
+                    $series
                 ]);
                 
-                return response()->json([
-                    'success' => false, 
-                    'message' => 'Failed to generate document number from database'
-                ], 500);
-            }
-            
-            $docNo = trim($docInfo->DocNo);
-            
-            // Validate DocNo format
-            if (strlen($docNo) < 5 || stripos($docNo, 'error') !== false) {
-                \Log::error('Invalid DocNo format returned from SP', [
+                if (!$docInfo || !isset($docInfo->DocNo)) {
+                    DB::rollBack();
+                    \Log::error('SP_ZDocNumbering failed - No DocNo returned', [
+                        'series' => $series,
+                        'docType' => $docType,
+                        'date' => $date
+                    ]);
+                    
+                    return response()->json([
+                        'success' => false, 
+                        'message' => 'Failed to generate document number from database'
+                    ], 500);
+                }
+                
+                $docNo = trim($docInfo->DocNo);
+                $docNum = $docInfo->DocNum;
+                
+                // Validate DocNo format
+                if (strlen($docNo) < 5 || stripos($docNo, 'error') !== false) {
+                    DB::rollBack();
+                    \Log::error('Invalid DocNo format returned from SP', [
+                        'docNo' => $docNo,
+                        'series' => $series,
+                        'docType' => $docType,
+                        'date' => $date
+                    ]);
+                    
+                    return response()->json([
+                        'success' => false,
+                        'message' => "Invalid DocNo format: {$docNo}. Series {$series} needs to be configured in database."
+                    ], 500);
+                }
+                
+                // Step 3: Immediately reserve this DocNum (CRITICAL untuk prevent duplicate)
+                $pdo = DB::connection()->getPdo();
+                $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?");
+                $stmt->execute([
+                    $year,
+                    $series,
+                    $docNum,
+                    $userId
+                ]);
+                $stmt->closeCursor();
+                
+                // Commit transaction - DocNum is now reserved for this user
+                DB::commit();
+                
+                \Log::info('✅ DocNo generated and reserved successfully', [
                     'docNo' => $docNo,
+                    'docNum' => $docNum,
                     'series' => $series,
                     'docType' => $docType,
-                    'date' => $date
+                    'date' => $date,
+                    'userId' => $userId,
+                    'reserved' => true
                 ]);
                 
-                return response()->json([
-                    'success' => false,
-                    'message' => "Invalid DocNo format: {$docNo}. Series {$series} needs to be configured in database."
-                ], 500);
+            } catch (\Exception $e) {
+                DB::rollBack();
+                throw $e;
             }
-            
-            \Log::info('✅ DocNo generated successfully', [
-                'docNo' => $docNo,
-                'docNum' => $docInfo->DocNum ?? null,
-                'series' => $series,
-                'docType' => $docType,
-                'date' => $date
-            ]);
             
             // Return formatted document number
             return response()->json([
@@ -886,7 +903,9 @@ class ReceivedController extends Controller
                 'uniqueId' => $docInfo->NoUnik ?? null,
                 'type' => $docType,
                 'series' => $series,
-                'date' => $date
+                'date' => $date,
+                'reserved' => true,  // ⚠️ DocNum sudah di-reserve! Jika user cancel save, nomor ini akan skip
+                'warning' => 'Document number is reserved. Please save the document or the number will be skipped.'
             ]);
             
         } catch (\Exception $e) {
@@ -1345,20 +1364,15 @@ class ReceivedController extends Controller
                 }
             }
 
-            // Register document number using SP_ZDOC_SaveRegisterNumber
-            // Parameters: @nYear, @nSeriesNum, @nDocNum, @nUserId
-            try {
-                $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?");
-                $stmt->execute([
-                    date('Y', strtotime($request->input('trx_date'))),  // @nYear
-                    $seriesNum,                                         // @nSeriesNum
-                    $docNum,                                            // @nDocNum
-                    $userId                                             // @nUserId
-                ]);
-                $stmt->closeCursor();
-            } catch (\Exception $e) {
-                throw new \Exception("SP_ZDOC_SaveRegisterNumber failed: " . $e->getMessage());
-            }
+            // ✅ DocNum SUDAH di-reserve saat generateDocNo()
+            // TIDAK perlu call SP_ZDOC_SaveRegisterNumber lagi
+            // (DocNum sudah tersimpan di ZDOC_RegisterNumber oleh generateDocNo)
+            
+            \Log::info('✅ DocNum already reserved during generateDocNo()', [
+                'docNo' => $docNo,
+                'docNum' => $docNum,
+                'series' => $seriesNum
+            ]);
 
             DB::commit();
 
@@ -1368,6 +1382,20 @@ class ReceivedController extends Controller
                 'userId' => $userId,
                 'itemCount' => count($request->input('items'))
             ]);
+            
+            // ✅ AUTO LOG: Write log to ZLOG_Tran for new Material Received
+            // Correct columns: TRX_UID, IdAction, UserId, DateTimeAction, MAC
+            try {
+                DB::insert(
+                    "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
+                    [$trxUid, 1, $userId, null]  // IdAction 1 = Open Data
+                );
+            } catch (\Exception $logError) {
+                Log::warning('Failed to write create log', [
+                    'error' => $logError->getMessage(),
+                    'trx_uid' => $trxUid
+                ]);
+            }
 
             return response()->json([
                 'success' => true,
@@ -1547,6 +1575,20 @@ class ReceivedController extends Controller
                 'userId' => $userId,
                 'itemCount' => count($request->input('items'))
             ]);
+            
+            // ✅ AUTO LOG: Write log to ZLOG_Tran for update Material Received
+            // Correct columns: TRX_UID, IdAction, UserId, DateTimeAction, MAC
+            try {
+                DB::insert(
+                    "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
+                    [$trxUid, 1, $userId, null]  // IdAction 1 = Open Data (Update)
+                );
+            } catch (\Exception $logError) {
+                Log::warning('Failed to write update log', [
+                    'error' => $logError->getMessage(),
+                    'trx_uid' => $trxUid
+                ]);
+            }
 
             return response()->json([
                 'success' => true,
@@ -1584,71 +1626,6 @@ class ReceivedController extends Controller
     /**
      * ✅ DELETE - Delete Material Received document
      */
-    public function destroy($trxUid)
-    {
-        // Check DELETE permission
-        if (!can_perform_action(self::MODULE_ID, 'DELETE')) {
-            return response()->json([
-                'success' => false,
-                'message' => 'You do not have permission to delete documents',
-                'code' => 'PERMISSION_DENIED'
-            ], 403);
-        }
-
-        try {
-            DB::beginTransaction();
-
-            // Check if document exists
-            $document = DB::selectOne(
-                "SELECT DocNo FROM INV_MR_Receive WHERE TRX_UID = ?",
-                [$trxUid]
-            );
-
-            if (!$document) {
-                DB::rollBack();
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Document not found'
-                ], 404);
-            }
-
-            // Delete detail items first (foreign key constraint)
-            DB::delete("DELETE FROM INV_MR_ReceiveDetail WHERE TRX_UID = ?", [$trxUid]);
-
-            // Delete header
-            DB::delete("DELETE FROM INV_MR_Receive WHERE TRX_UID = ?", [$trxUid]);
-
-            DB::commit();
-
-            Log::info('Material Received document deleted', [
-                'trxUid' => $trxUid,
-                'docNo' => $document->DocNo,
-                'userId' => Session::get('user')['UserId'] ?? null
-            ]);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Document deleted successfully',
-                'data' => [
-                    'trx_uid' => $trxUid,
-                    'doc_no' => $document->DocNo
-                ]
-            ]);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            Log::error('Failed to delete Material Received document', [
-                'trxUid' => $trxUid,
-                'error' => $e->getMessage()
-            ]);
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to delete document: ' . $e->getMessage()
-            ], 500);
-        }
-    }
-
     /**
      * Get transaction log/history status for Material Received document
      * Menampilkan log perubahan status dokumen (Open Data, Dept Verified, Printed, dll)
@@ -1740,30 +1717,41 @@ class ReceivedController extends Controller
                 ], 404);
             }
 
-            // Update LastDocStatus to 2 (Printed) and Editable to 0
-            DB::update(
-                "UPDATE dbo.$sourceTable SET LastDocStatus = 2, Editable = 0 WHERE TRX_UID = ?",
-                [$trxUid]
-            );
-
-            // Log the action
-            try {
-                DB::insert(
-                    "INSERT INTO dbo.ZLOG_Tran (TRX_UID, LogStatus, UserId, LogDate, Remarks) VALUES (?, ?, ?, GETDATE(), ?)",
-                    [$trxUid, 2, $userId, 'Print Document']
+            // ✅ ALLOW RE-PRINTING: Tidak ada validasi status
+            // Document dapat di-print berulang kali tanpa mengubah status jika sudah printed
+            
+            // Cek apakah dokumen sudah pernah di-print (LastDocStatus >= 2)
+            $alreadyPrinted = ($document->LastDocStatus >= 2);
+            
+            // Hanya update status jika belum pernah di-print
+            if (!$alreadyPrinted) {
+                // Update LastDocStatus to 2 (Printed) and Editable to 0 - HANYA untuk pertama kali
+                DB::update(
+                    "UPDATE dbo.$sourceTable SET LastDocStatus = 2, Editable = 0 WHERE TRX_UID = ?",
+                    [$trxUid]
                 );
-            } catch (\Exception $logError) {
-                Log::warning('Failed to log print action', [
-                    'error' => $logError->getMessage(),
-                    'trx_uid' => $trxUid
-                ]);
+
+                // Log the action - hanya untuk print pertama kali
+                try {
+                    DB::insert(
+                        "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
+                        [$trxUid, 2, $userId, null]  // IdAction 2 = Printed
+                    );
+                } catch (\Exception $logError) {
+                    Log::warning('Failed to log print action', [
+                        'error' => $logError->getMessage(),
+                        'trx_uid' => $trxUid
+                    ]);
+                }
             }
 
             Log::info('📄 Document printed', [
                 'trxUid' => $trxUid,
                 'docNo' => $document->DocNo,
                 'sourceTable' => $sourceTable,
-                'userId' => $userId
+                'userId' => $userId,
+                'alreadyPrinted' => $alreadyPrinted,
+                'statusUpdated' => !$alreadyPrinted
             ]);
 
             return response()->json([
@@ -1870,8 +1858,8 @@ class ReceivedController extends Controller
             // Log the action
             try {
                 DB::insert(
-                    "INSERT INTO dbo.ZLOG_Tran (TRX_UID, LogStatus, UserId, LogDate, Remarks) VALUES (?, ?, ?, GETDATE(), ?)",
-                    [$trxUid, 3, $userId, 'Dept Approval']
+                    "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
+                    [$trxUid, 3, $userId, null]  // IdAction 3 = Dept Verified
                 );
             } catch (\Exception $logError) {
                 Log::warning('Failed to log approval action', [
@@ -1924,12 +1912,30 @@ class ReceivedController extends Controller
             $docStatus = $request->input('doc_status', 1);
             
             // Try to call SP for dynamic actions
+            // SP signature: SP_ZMODULE_ListActionGET @nModuleId, @nUserId
             try {
-                $actions = DB::select('EXEC SP_ZMODULE_ListActionGET ?, ?, ?', [
+                $actions = DB::select('EXEC SP_ZMODULE_ListActionGET ?, ?', [
                     self::MODULE_ID,
-                    $userId,
-                    $docStatus
+                    $userId
                 ]);
+                
+                // ✅ OVERRIDE Print action - always enabled untuk allow re-print
+                if (is_array($actions) || is_object($actions)) {
+                    foreach ($actions as $action) {
+                        // Check if action has 'name' property or other property names
+                        $actionName = $action->name ?? $action->Name ?? $action->ActionName ?? null;
+                        
+                        if ($actionName && strtolower($actionName) === 'print') {
+                            // Set both possible property names
+                            if (property_exists($action, 'enabled')) {
+                                $action->enabled = true;
+                            }
+                            if (property_exists($action, 'Enabled')) {
+                                $action->Enabled = true;
+                            }
+                        }
+                    }
+                }
                 
                 return response()->json([
                     'success' => true,
@@ -1961,7 +1967,7 @@ class ReceivedController extends Controller
     {
         return [
             ['name' => 'Open', 'enabled' => true, 'visible' => true],
-            ['name' => 'Print', 'enabled' => $docStatus == 1, 'visible' => true],
+            ['name' => 'Print', 'enabled' => true, 'visible' => true], // ✅ ALWAYS ENABLED - dapat print berulang kali
             ['name' => 'AppDept', 'enabled' => $docStatus == 2, 'visible' => true],
             ['name' => 'Cancel', 'enabled' => $docStatus == 1, 'visible' => true],
         ];

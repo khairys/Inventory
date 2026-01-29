@@ -171,14 +171,14 @@
                 </section>
 
                 <!-- Item Keluar Terbanyak -->
-                <section class="bg-white rounded-xl border border-gray-200 shadow-md lg:col-span-2">
+                <section class="bg-white rounded-xl border border-gray-200 shadow-md lg:col-span-2 flex flex-col overflow-hidden">
                     <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between">
                         <h4 class="text-sm font-semibold text-gray-800">Most Outgoing Item ({{ date('F Y') }})</h4>
                         <div class="flex items-center gap-2">
                             <span class="px-2.5 py-1 bg-green-100 text-green-800 rounded-full text-xs font-semibold">{{ count($mostIssuedItems) }} Items</span>
                         </div>
                     </div>
-                    <div class="flex-1 overflow-auto p-4 sm:p-6">
+                    <div class="flex-1 overflow-auto">
                         <table class="w-full text-xs sm:text-sm">
                             <thead class="bg-gray-100 sticky top-0 z-10">
                                 <tr>
@@ -186,7 +186,7 @@
                                     <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap">Item</th>
                                     <th class="px-2 sm:px-3 py-2.5 text-right font-semibold text-gray-700 whitespace-nowrap">Total Qty</th>
                                     <th class="px-2 sm:px-3 py-2.5 text-right font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Transactions</th>
-                                    <th class="px-2 sm:px-3 py-2.5 text-centerx` font-semibold text-gray-700 whitespace-nowrap" style="width: 250px;">Percentage</th>
+                                    <th class="px-2 sm:px-3 py-2.5 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 250px;">Percentage</th>
                                 </tr>
                             </thead>
                             <tbody>

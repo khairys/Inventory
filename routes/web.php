@@ -33,6 +33,7 @@ Route::middleware(['user.session'])->group(function () {
             Route::post('/generate-docno', [IssuedController::class, 'generateDocNo'])->name('generate-docno');
             Route::get('/detail-items/{trxUid}', [IssuedController::class, 'getDetailItems'])->name('detail-items');
             Route::get('/units', [IssuedController::class, 'getUnits'])->name('units');
+            Route::get('/transaction-log/{trxUid}', [IssuedController::class, 'getTransactionLog'])->name('transaction-log');
             Route::get('/{docNo}', [IssuedController::class, 'show'])->name('show');
             
             // Action Routes
@@ -59,7 +60,6 @@ Route::middleware(['user.session'])->group(function () {
             Route::get('/document-series', [ReceivedController::class, 'getDocumentSeries'])->name('document-series');
             Route::get('/search-items', [ReceivedController::class, 'searchItems'])->name('search-items');
             Route::get('/generate-docno', [ReceivedController::class, 'generateDocNo'])->name('generate-docno');
-            Route::post('/get-next-refnumber', [ReceivedController::class, 'getNextRefNumber'])->name('get-next-refnumber');
             Route::get('/suppliers', [ReceivedController::class, 'getSuppliers'])->name('suppliers');
             Route::get('/get-item-popr', [ReceivedController::class, 'getItemPOPR'])->name('get-item-popr');
             Route::get('/periods', [ReceivedController::class, 'getPeriods'])->name('periods');
@@ -78,9 +78,7 @@ Route::middleware(['user.session'])->group(function () {
             // CRUD Routes
             Route::post('/store', [ReceivedController::class, 'store'])->name('store');
             Route::put('/update/{trxUid}', [ReceivedController::class, 'update'])->name('update');
-            Route::delete('/destroy/{trxUid}', [ReceivedController::class, 'destroy'])->name('destroy');
-        });
-    
+
     // Material Stock - Module 85 - PROTECTED
     Route::prefix('material/stock')
         ->middleware(['module.access:85'])
