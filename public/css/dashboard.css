@@ -261,6 +261,11 @@
     color: #374151;
 }
 
+/* Remove border from empty state rows */
+.data-table tr.border-0 td {
+    border-bottom: none !important;
+}
+
 .data-table .hover-row:hover {
     background: rgba(59, 130, 246, 0.05);
 }
