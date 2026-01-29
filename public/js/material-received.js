@@ -688,20 +688,50 @@
                 }
                 currentDocStatus = 1; // Default: Draft/Open
                 
-                // ✅ CHANGED: Doc Ref (DocNo) akan kosong saat create
-                // Nanti akan ada fungsi tambahan yang handle Doc Ref generation
-                const docNoInput = document.getElementById('docNoInput');
-                if (docNoInput) {
-                    docNoInput.value = ''; // Kosongkan Doc Ref
-                    docNoInput.disabled = false; // Enable manual input
-                    docNoInput.placeholder = 'Doc Ref will be generated automatically on save';
-                    docNoInput.classList.remove('bg-gray-100', 'cursor-not-allowed');
-                    docNoInput.classList.add('bg-white');
-                    docNoInput.readOnly = true; // Read-only but not disabled (styling purposes)
-                    console.log('✅ Doc Ref set to empty for new document - will be generated on save');
-                }
-                
+                // Populate form first (sets default date)
                 populateForm();
+                
+                // ✅ AUTO-GENERATE DocNo saat modal dibuka (CRITICAL FIX!)
+                // DocNo akan ter-reserve di database dan tidak bisa diubah
+                console.log('🔄 Auto-generating DocNo for new document...');
+                
+                // Get the document type code for generateNewDocNo
+                const docTypeCode = selectedDocType.code || selectedDocType.id;
+                
+                try {
+                    // Call generateNewDocNo dengan document type yang dipilih
+                    await generateNewDocNo(docTypeCode);
+                    
+                    // Verify DocNo ter-generate
+                    const docNoInput = document.getElementById('docNoInput');
+                    if (docNoInput && docNoInput.value && docNoInput.value.trim() !== '') {
+                        console.log('✅ DocNo generated successfully:', docNoInput.value);
+                        
+                        // Lock DocNo - tidak boleh diubah manual
+                        docNoInput.disabled = true;
+                        docNoInput.classList.add('bg-gray-100', 'cursor-not-allowed');
+                        docNoInput.classList.remove('bg-white');
+                        
+                        // ✅ DYNAMIC DocNo: Regenerate when date changes
+                        const docDateInput = document.getElementById('docDateInput');
+                        if (docDateInput) {
+                            docDateInput.addEventListener('change', async function() {
+                                console.log('📅 Date changed - regenerating DocNo...');
+                                
+                                // Regenerate DocNo with new date
+                                await generateNewDocNo(docTypeCode);
+                            });
+                        }
+                    } else {
+                        console.warn('⚠️ DocNo not generated - manual input required');
+                    }
+                } catch (error) {
+                    console.error('❌ Error auto-generating DocNo:', error);
+                    await customAlert(
+                        'Failed to auto-generate DocNo. You may need to enter it manually or try creating the document again.',
+                        'Error'
+                    );
+                }
             }
             
             // Load departments
@@ -752,9 +782,8 @@
                 // Populate items table
                 populateItemsTable();
                 
-                // Use saved RefNumber from database
-                const savedRefNo = currentDocument.RefNumber || '';
-                document.getElementById('refNumberInput').value = savedRefNo;
+                // RefNumber will be loaded from currentDocument if exists
+                document.getElementById('refNumberInput').value = currentDocument.RefNumber || '';
             } else {
                 // New document - set defaults
                 document.getElementById('docDateInput').value = new Date().toISOString().split('T')[0];
@@ -834,7 +863,7 @@
                         <span class="text-xs text-gray-600">${item.Brand || ''}</span>
                     </td>
                     <td class="px-3 py-2.5 text-center border-r border-gray-200">
-                        <input type="number" class="w-20 px-2 py-1 border border-gray-300 rounded text-right text-xs qty-receive" value="${item.QtyTotal || 0}" step="0.01" min="0" onclick="event.stopPropagation()" onchange="updateItemQty(${index}, this.value)" title="Received Quantity">
+                        <input type="number" class="w-20 px-2 py-1 border border-gray-300 rounded text-right text-xs qty-receive" value="${item.QtyTotal || 1}" step="1.00" min="0" onclick="event.stopPropagation()" onchange="updateItemQty(${index}, this.value)" title="Received Quantity">
                     </td>
                     <td class="px-3 py-2.5 text-center border-r border-gray-200">
                         <span class="text-xs text-orange-600 font-medium">${item.OutReceive || 0}</span>
@@ -869,9 +898,13 @@
             badge.textContent = 'Status: ' + status;
         }
 
-        // Generate new document number
         /**
          * ✅ Generate DocNo untuk Material Received
+         * 
+         * CRITICAL: DocNo harus di-generate SEBELUM user input data!
+         * - Auto-called saat modal "New Document" dibuka
+         * - DocNo langsung di-reserve di database (transaction lock)
+         * - DocNo tidak boleh diubah setelah ter-generate
          * 
          * Hanya 2 series yang auto-generate:
          * - MEI-PO (234): Bukti Penerimaan Barang Pembelian
@@ -880,9 +913,16 @@
          * Series lainnya: Manual input (belum ada konfigurasi)
          */
         async function generateNewDocNo(docTypeCode = null) {
+            const docNoInput = document.getElementById('docNoInput');
+            
             try {
+                // Show loading state
+                docNoInput.value = 'Generating...';
+                docNoInput.disabled = true;
+                docNoInput.classList.add('bg-gray-100', 'cursor-not-allowed');
+                docNoInput.classList.remove('bg-white');
+                
                 const date = document.getElementById('docDateInput').value || new Date().toISOString().split('T')[0];
-                const docNoInput = document.getElementById('docNoInput');
                 
                 // Build URL with optional type parameter
                 let url = `${window.APP_ROUTES.materialReceivedGenerateDocNo}?date=${date}`;
@@ -890,8 +930,16 @@
                     url += `&type=${docTypeCode}`;
                 }
                 
+                console.log('🔄 Calling generateDocNo API:', {
+                    url: url,
+                    docType: docTypeCode,
+                    date: date
+                });
+                
                 const response = await fetch(url);
                 const data = await response.json();
+                
+                console.log('📥 API Response:', data);
                 
                 if (data.success) {
                     // Check jika perlu manual input
@@ -899,33 +947,29 @@
                         // Series belum tersedia - enable manual input
                         docNoInput.value = '';
                         docNoInput.disabled = false;
-                        docNoInput.placeholder = 'Enter DocNo manually (series not configured)';
+                        docNoInput.placeholder = 'Enter DocNo manually';
                         docNoInput.classList.remove('bg-gray-100', 'cursor-not-allowed');
                         docNoInput.classList.add('bg-white');
                         docNoInput.style.backgroundColor = '#ffffff';
                         docNoInput.style.cursor = 'text';
                         
-                        console.log('⚠️ Series not configured - Manual input required:', {
+                        console.log('⚠️ Series not configured - Manual input enabled:', {
                             docType: docTypeCode,
                             message: data.message
                         });
-                        
-                        // Show info message to user
-                        await customAlert(
-                            data.message || 'Document series not configured yet. Please enter DocNo manually.',
-                            'Manual Input Required'
-                        );
                     } else {
-                        // Auto-generated DocNo
+                        // ✅ Auto-generated DocNo SUCCESS
                         docNoInput.value = data.docNo;
                         docNoInput.disabled = true;
                         docNoInput.classList.add('bg-gray-100', 'cursor-not-allowed');
                         docNoInput.classList.remove('bg-white');
                         
-                        console.log('✅ DocNo auto-generated:', {
+                        console.log('✅ DocNo generated:', {
                             docNo: data.docNo,
+                            docNum: data.docNum,
                             series: data.series,
-                            docType: docTypeCode
+                            docType: docTypeCode,
+                            reserved: data.reserved
                         });
                     }
                     
@@ -935,26 +979,36 @@
                         console.log('Series:', selectedDocType.series);
                     }
                 } else {
-                    // Error from server
+                    // ❌ Error from server
+                    console.error('❌ API returned error:', data.message);
+                    
                     docNoInput.value = '';
                     docNoInput.disabled = false;
-                    docNoInput.placeholder = 'Enter DocNo manually';
+                    docNoInput.placeholder = 'Enter DocNo manually (auto-generate failed)';
+                    docNoInput.classList.remove('bg-gray-100', 'cursor-not-allowed');
+                    docNoInput.classList.add('bg-white');
                     
                     await customAlert(
-                        'Failed to generate document number: ' + (data.message || 'Unknown error'),
+                        'Failed to generate document number: ' + (data.message || 'Unknown error') + '\n\n' +
+                        'You can enter DocNo manually or try creating a new document again.',
                         'Error'
                     );
                 }
             } catch (error) {
-                console.error('❌ Error generating doc number:', error);
+                console.error('❌ Exception in generateNewDocNo:', error);
                 
                 // On error, allow manual input
-                const docNoInput = document.getElementById('docNoInput');
                 docNoInput.value = '';
                 docNoInput.disabled = false;
-                docNoInput.placeholder = 'Enter DocNo manually (auto-generate failed)';
+                docNoInput.placeholder = 'Enter DocNo manually (connection error)';
                 docNoInput.classList.remove('bg-gray-100', 'cursor-not-allowed');
                 docNoInput.classList.add('bg-white');
+                
+                await customAlert(
+                    'Error generating DocNo: ' + error.message + '\n\n' +
+                    'Please check your connection and try again, or enter DocNo manually.',
+                    'Connection Error'
+                );
             }
         }
 
@@ -1411,10 +1465,7 @@
                 return;
             }
             
-            // Set reference number to first selected item code
-            // Or combine multiple item codes
-            const refNo = selectedItems.map(item => item.code).join(', ');
-            document.getElementById('refNumberInput').value = refNo;
+            // RefNumber: Leave empty - no auto-fill from item codes
             
             // Optionally add selected items to the table
             // addItemsToTable(selectedItems);
@@ -1731,26 +1782,7 @@
             }
             
             // Auto-generate RefNumber when department or date changes
-            const deptSelect = document.getElementById('toDeptSelect');
-            const dateInput = document.getElementById('docDateInput');
-            
-            if (deptSelect) {
-                deptSelect.addEventListener('change', function() {
-                    // Only auto-generate for new documents
-                    if (!isEditMode) {
-                        generateRefNumber();
-                    }
-                });
-            }
-            
-            if (dateInput) {
-                dateInput.addEventListener('change', function() {
-                    // Only auto-generate for new documents
-                    if (!isEditMode) {
-                        generateRefNumber();
-                    }
-                });
-            }
+            // RefNumber: No auto-generate - leave empty for manual input
         });
 
         // ===== Item POPR Lookup Functions =====
@@ -2061,44 +2093,6 @@
             }
         }
         
-        // Auto-generate RefNumber with format: NNNN/DEPT/MONTH/YEAR
-        async function generateRefNumber() {
-            const deptId = document.getElementById('toDeptSelect')?.value;
-            const trxDate = document.getElementById('docDateInput')?.value;
-            
-            if (!deptId || !trxDate) {
-                console.log('⚠️ Cannot generate RefNumber: Department or date missing');
-                return;
-            }
-            
-            try {
-                const response = await fetch(window.APP_ROUTES.materialReceivedGetNextRefNumber, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                    },
-                    body: JSON.stringify({
-                        dept_id: deptId,
-                        trx_date: trxDate
-                    })
-                });
-                
-                const data = await response.json();
-                
-                if (data.success) {
-                    document.getElementById('refNumberInput').value = data.refNumber;
-                    console.log('✅ RefNumber generated:', data.refNumber, data.components);
-                } else {
-                    console.error('❌ Failed to generate RefNumber:', data.message);
-                    await customAlert('Failed to generate Ref Number: ' + data.message, 'Error');
-                }
-            } catch (error) {
-                console.error('❌ Error generating RefNumber:', error);
-                await customAlert('Error generating Ref Number', 'Error');
-            }
-        }
-        
         // Add Selected Items to Detail Table with duplicate prevention
         function addSelectedItemPOPR() {
             if (selectedItemPOPR.size === 0) {
@@ -2182,7 +2176,7 @@
                             <span class="text-xs text-gray-600">${item.Brand || ''}</span>
                         </td>
                         <td class="px-3 py-2.5 text-center border-r border-gray-200">
-                            <input type="number" class="w-20 px-2 py-1 border border-gray-300 rounded text-right text-xs qty-receive" value="${parseFloat(item.Outstanding || 0).toFixed(2)}" step="0.01" min="0" onclick="event.stopPropagation()" onchange="updateItemQty(${currentItems.length - 1}, this.value)" title="Received Quantity">
+                            <input type="number" class="w-20 px-2 py-1 border border-gray-300 rounded text-right text-xs qty-receive" value="1.00" step="1.00" min="0" onclick="event.stopPropagation()" onchange="updateItemQty(${currentItems.length - 1}, this.value)" title="Received Quantity">
                         </td>
                         <td class="px-3 py-2.5 text-center border-r border-gray-200">
                             <span class="text-xs text-orange-600 font-medium">${parseFloat(item.Outstanding || 0).toFixed(2)}</span>
