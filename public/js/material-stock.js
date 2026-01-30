@@ -100,7 +100,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (stocks.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="12" style="text-align: center; padding: 30px; color: #888;">
+                        <td colspan="9" style="text-align: center; padding: 30px; color: #888;">
                             No stock data available
                         </td>
                     </tr>
@@ -136,9 +136,6 @@ document.addEventListener('DOMContentLoaded', function() {
                         <td style="text-align: center;"></td>
                         <td style="text-align: center; background-color: #e3f2fd;"></td>
                         <td style="text-align: center; background-color: #e8f5e9;"></td>
-                        <td style="text-align: center;">${formatNumber(stock.Subtotal)}</td>
-                        <td style="text-align: center;">${formatNumber(stock.PPN)}</td>
-                        <td style="text-align: center; font-weight: 600;">${formatNumber(stock.Total)}</td>
                     </tr>
                 `;
             });
@@ -146,11 +143,9 @@ document.addEventListener('DOMContentLoaded', function() {
             tbody.innerHTML = html;
         }
         
-        // Update total
+        // Update total - REMOVED (no longer needed)
         function updateTotals(totals) {
-            document.getElementById('footerSubtotal').textContent = formatNumber(totals.subtotal);
-            document.getElementById('footerPPN').textContent = formatNumber(totals.ppn);
-            document.getElementById('footerTotal').textContent = formatNumber(totals.total);
+            // Totals section removed from UI
         }
         
         // Update header
@@ -185,7 +180,7 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('errorMessage').classList.add('show');
             document.getElementById('tableBody').innerHTML = `
                 <tr>
-                    <td colspan="12" style="text-align: center; padding: 30px; color: #ff6b6b;">
+                    <td colspan="9" style="text-align: center; padding: 30px; color: #ff6b6b;">
                         Error loading data. Please try again.
                     </td>
                 </tr>

@@ -776,7 +776,7 @@
                         <span class="inline-flex items-center px-2.5 py-1 bg-linear-to-r from-emerald-50 to-green-50 text-emerald-700 border border-emerald-300 rounded text-xs font-medium shadow-sm">
                             <span style="font-size: 14px; margin-right: 4px;">${selectedDocType.icon}</span>
                             <span class="font-semibold">${selectedDocType.name}</span>
-                            <span class="mx-1.5 text-emerald-400">•</span>
+                            <span class="mx-1.5 text-emerald-400">ï¿½</span>
                             <span class="text-[10px] opacity-75">Series: ${selectedDocType.series}</span>
                         </span>
                     `;
@@ -1275,7 +1275,6 @@
             searchSuppliers();
         }
 
-        // Open reference number lookup (for future implementation)
         // Item Lookup Modal Functions (Ref No)
         let selectedItems = [];
         

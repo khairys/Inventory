@@ -41,20 +41,20 @@
         <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-1 pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0 lg:overflow-y-auto">
             
             <!-- Header -->
-            <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2 shadow-md shrink-0">
-                <div class="flex justify-between items-start gap-3">
-                    <div class="flex-1 min-w-0">
-                        <h3 class="text-sm sm:text-base font-semibold text-gray-800 page-title">
+            <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2.5 sm:py-3 shadow-md shrink-0">
+                <div class="flex flex-wrap justify-between items-center gap-3">
+                    <div class="flex-1 min-w-0 max-w-[60%] sm:max-w-none">
+                        <h3 class="text-sm sm:text-base font-semibold text-gray-800 page-title truncate">
                             Material Stock Monitoring - IM MEI
                         </h3>
-                        <p class="text-xs text-gray-500">Monitoring Posisi Stok Material - Inventory Management</p>
+                        <p class="text-xs text-gray-500 truncate">Monitoring Posisi Stok Material - Inventory Management</p>
                     </div>
-                    <div class="flex items-center gap-3 shrink-0">
-                        <div class="hidden sm:flex flex-col items-end">
-                            <span class="text-sm font-semibold text-gray-800">{{ $user['NamaUser'] ?? 'User' }}</span>
-                           
+                    <div class="flex items-center gap-2 sm:gap-3 shrink-0 min-w-[150px]">
+                        <div class="hidden sm:flex flex-col items-end min-w-0">
+                            <span class="text-sm font-semibold text-gray-800 truncate max-w-[150px]">{{ $user['NamaUser'] ?? 'User' }}</span>
+                            <span class="text-xs text-gray-500 truncate max-w-[150px]">{{ $user['DeptName'] ?? 'No Department' }}</span>
                         </div>
-                        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-linear-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs font-semibold shadow-md">
+                        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-linear-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs sm:text-sm font-semibold shadow-md shrink-0">
                             {{ strtoupper(substr($user['NamaUser'] ?? 'US', 0, 2)) }}
                         </div>
                     </div>
@@ -234,26 +234,15 @@
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;">Last PO</th>
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;" id="headerEndUntil">End Until: {{ date('d-M-y', strtotime($dateFrom)) }}</th>
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;" id="headerEndFor">End For: {{ date('d-M-y', strtotime($dateTo)) }}</th>
-                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 120px;">Subtotal</th>
-                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 100px;">PPN </th>
-                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 120px;">Total</th>
                             </tr>
                         </thead>
                         <tbody id="tableBody" class="divide-y divide-gray-100">
                             <tr>
-                                <td colspan="12" class="px-2 py-12 text-center text-gray-400">
+                                <td colspan="9" class="px-2 py-12 text-center text-gray-400">
                                     <div class="text-sm">Loading data...</div>
                                 </td>
                             </tr>
                         </tbody>
-                        <tfoot class="bg-linear-to-r from-blue-900 to-blue-700 sticky bottom-0 z-10">
-                            <tr>
-                                <td colspan="9" class="px-2 py-2 text-center text-white font-bold text-xs">Grand Total:</td>
-                                <td class="px-2 py-2 text-center text-yellow-300 font-bold text-xs" id="footerSubtotal">0.00</td>
-                                <td class="px-2 py-2 text-center text-yellow-300 font-bold text-xs" id="footerPPN">0.00</td>
-                                <td class="px-2 py-2 text-center text-green-300 font-bold text-sm" id="footerTotal">0.00</td>
-                            </tr>
-                        </tfoot>
                     </table>
                 </div>
             </section>

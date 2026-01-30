@@ -66,20 +66,20 @@
         <main class="flex-1 flex flex-col gap-2 sm:gap-3 lg:gap-1 pt-16 lg:pt-0 px-2 sm:px-3 lg:px-0 pb-2 sm:pb-3 lg:pb-0 overflow-y-auto">
             
             <!-- Header -->
-            <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2 shadow-md shrink-0">
-                <div class="flex justify-between items-start gap-3">
-                    <div class="flex-1 min-w-0">
-                        <h3 class="text-sm sm:text-base font-semibold text-gray-800 page-title">
+            <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2.5 sm:py-3 shadow-md shrink-0">
+                <div class="flex flex-wrap justify-between items-center gap-3">
+                    <div class="flex-1 min-w-0 max-w-[60%] sm:max-w-none">
+                        <h3 class="text-sm sm:text-base font-semibold text-gray-800 page-title truncate">
                             Material Received - IM MEI
                         </h3>
-                        <p class="text-xs text-gray-500">Penerimaan Material Masuk - Inventory Management</p>
+                        <p class="text-xs text-gray-500 truncate">Penerimaan Material Masuk - Inventory Management</p>
                     </div>
-                    <div class="flex items-center gap-3 shrink-0">
-                        <div class="hidden sm:flex flex-col items-end">
-                            <span class="text-sm font-semibold text-gray-800">{{ $user['NamaUser'] ?? 'User' }}</span>
-                           
+                    <div class="flex items-center gap-2 sm:gap-3 shrink-0 min-w-[150px]">
+                        <div class="hidden sm:flex flex-col items-end min-w-0">
+                            <span class="text-sm font-semibold text-gray-800 truncate max-w-[150px]">{{ $user['NamaUser'] ?? 'User' }}</span>
+                            <span class="text-xs text-gray-500 truncate max-w-[150px]">{{ $user['DeptName'] ?? 'No Department' }}</span>
                         </div>
-                        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-linear-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs font-semibold shadow-md">
+                        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-linear-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs sm:text-sm font-semibold shadow-md shrink-0">
                             {{ strtoupper(substr($user['NamaUser'] ?? 'US', 0, 2)) }}
                         </div>
                     </div>
