@@ -54,7 +54,7 @@
                         <div class="text-7xl font-bold text-gray-300 mb-6">XX</div>
                         <h2 class="text-2xl font-bold text-gray-800 mb-3">Module Under Construction</h2>
                         <p class="text-gray-600 mb-4">
-                            Page masih dalam tahap pengembangan. Silakan kembali nanti atau hubungi administrator untuk informasi lebih lanjut.
+                            Page masih dalam tahap pengembangan, silakan kembali nanti.
                         </p>
 
                     </div>
