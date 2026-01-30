@@ -246,14 +246,6 @@
                                 </td>
                             </tr>
                         </tbody>
-                        <tfoot class="bg-linear-to-r from-blue-900 to-blue-700 sticky bottom-0 z-10">
-                            <tr>
-                                <td colspan="9" class="px-2 py-2 text-center text-white font-bold text-xs">Grand Total:</td>
-                                <td class="px-2 py-2 text-center text-yellow-300 font-bold text-xs" id="footerSubtotal">0.00</td>
-                                <td class="px-2 py-2 text-center text-yellow-300 font-bold text-xs" id="footerPPN">0.00</td>
-                                <td class="px-2 py-2 text-center text-green-300 font-bold text-sm" id="footerTotal">0.00</td>
-                            </tr>
-                        </tfoot>
                     </table>
                 </div>
             </section>
@@ -266,9 +258,9 @@
     </div>
 
     <!-- Stock Card Modal -->
-    <div id="stockCardModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
+    <div id="stockCardModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4" style="display: none; z-index: 9000;">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-6xl min-h-125 max-h-[90vh] flex flex-col">
-            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-linear-to-r from-gray-600 to-gray-700 rounded-t-xl">
+            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
                 <h3 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> 
                     Stock Card Details
@@ -351,9 +343,9 @@
     </div>
 
     <!-- Price History Modal -->
-    <div id="priceHistoryModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
+    <div id="priceHistoryModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4" style="display: none; z-index: 9100;">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-6xl min-h-125 max-h-[90vh] flex flex-col">
-            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-linear-to-r from-gray-600 to-gray-700 rounded-t-xl">
+            <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-gradient-to-r from-gray-600 to-gray-700 rounded-t-xl">
                 <h3 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> 
                     Price History

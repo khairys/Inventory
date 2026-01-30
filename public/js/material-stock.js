@@ -67,7 +67,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     if (data.success) {
                         currentData = data.data;
                         renderTable(data.data);
-                        updateTotals(data.totals);
                         updateHeaders(data.dateFrom, data.dateTo);
                         document.getElementById('entryCount').textContent = `Showing ${data.totals.count} entries`;
                         
@@ -144,13 +143,6 @@ document.addEventListener('DOMContentLoaded', function() {
             });
             
             tbody.innerHTML = html;
-        }
-        
-        // Update total
-        function updateTotals(totals) {
-            document.getElementById('footerSubtotal').textContent = formatNumber(totals.subtotal);
-            document.getElementById('footerPPN').textContent = formatNumber(totals.ppn);
-            document.getElementById('footerTotal').textContent = formatNumber(totals.total);
         }
         
         // Update header

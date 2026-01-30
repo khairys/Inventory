@@ -181,3 +181,13 @@
         background-color: transparent;
     }
 }
+
+/* Expand button animation */
+.icon-expand {
+    display: inline-block;
+    transition: transform 0.2s ease;
+}
+
+button.expanded .icon-expand {
+    transform: rotate(90deg);
+}

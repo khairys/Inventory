@@ -1,4 +1,4 @@
-
+ï»¿
         // Variabel global
         let receivedDocumentTypes = [];
         let currentDocSeries = null;
@@ -287,7 +287,12 @@
         async function toggleDetails(trxUid) {
             const detailRow = document.getElementById(`detail-${trxUid}`);
             const masterRow = document.querySelector(`tr[data-trx-uid="${trxUid}"]`);
-            const expandBtn = masterRow.querySelector('button');
+            const expandBtn = masterRow ? masterRow.querySelector('button .icon-expand')?.parentElement : null;
+            
+            if (!detailRow || !expandBtn) {
+                console.error('Detail row or expand button not found for TRX_UID:', trxUid);
+                return;
+            }
             
             if (detailRow.style.display === 'none' || detailRow.style.display === '') {
                 detailRow.style.display = 'table-row';
@@ -776,7 +781,7 @@
                         <span class="inline-flex items-center px-2.5 py-1 bg-linear-to-r from-emerald-50 to-green-50 text-emerald-700 border border-emerald-300 rounded text-xs font-medium shadow-sm">
                             <span style="font-size: 14px; margin-right: 4px;">${selectedDocType.icon}</span>
                             <span class="font-semibold">${selectedDocType.name}</span>
-                            <span class="mx-1.5 text-emerald-400">•</span>
+                            <span class="mx-1.5 text-emerald-400">ï¿½</span>
                             <span class="text-[10px] opacity-75">Series: ${selectedDocType.series}</span>
                         </span>
                     `;

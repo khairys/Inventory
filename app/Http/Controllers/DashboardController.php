@@ -14,10 +14,13 @@ class DashboardController extends Controller
     {
         $user = Session::get('user');
         $deptId = $user['DeptId'] ?? 14;
+        $currentPeriod = (int)date('Ym'); // e.g., 202601
 
+        // FIXED: Menggunakan SP_Gridutama_RMIN (Module 83) yang benar
+        // Module 68 (SP_Gridutama_FGIN) adalah legacy dan tidak konsisten dengan sistem
         $allDocuments = collect(DB::select(
-            'EXEC SP_Gridutama_FGIN @nGrid=?, @nModuleId=?, @cLocation=?, @nDept=?, @nPeriode=?, @nDateFrom=?, @nDateTo=?',
-            [1, 68, 'SKI', $deptId, 0, '2020-01-01', '2030-12-31']
+            'EXEC SP_Gridutama_RMIN @nGrid=?, @nModuleId=?, @cLocation=?, @nPeriode=?, @nDeptId=?, @nDateFrom=?, @nDateTo=?',
+            [1, 83, 'SKI', $currentPeriod, $deptId, date('Y-m-01'), date('Y-m-d')]
         ));
         
         $pendingDocs = $allDocuments->filter(function($item) {

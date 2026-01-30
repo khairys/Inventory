@@ -11,7 +11,7 @@
     <div class="max-w-2xl w-full">
         <div class="bg-white rounded-2xl shadow-2xl overflow-hidden">
             <!-- Header -->
-            <div class="bg-linear-to-r from-red-500 to-red-600 px-6 py-8 text-center">
+            <div class="bg-gradient-to-r from-red-500 to-red-600 px-6 py-8 text-center">
                 <div class="inline-flex items-center justify-center w-20 h-20 bg-white/20 rounded-full mb-4">
                     <svg class="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
@@ -95,3 +95,4 @@
     </div>
 </body>
 </html>
+

@@ -61,50 +61,65 @@
                         <table class="data-table">
                             <thead>
                                 <tr>
-                                    <th>Date</th>
                                     <th>Doc No</th>
-                                    <th>Reference</th>
-                                    <th>Type</th>
+                                    <th>Doc Series</th>
+                                    <th>Doc Reference</th>
                                     <th>From Dept</th>
                                     <th>To Dept</th>
-                                    <th>Operator</th>
-                                    <th class="text-right">Qty Items</th>
-                                    <th class="text-right">Total Value</th>
+                                    <th>Created By</th>
+                                    <th>Created Date</th>
+                                    <th>Payment Due</th>
                                     <th class="text-center">Status</th>
-                                    <th class="text-right">Days</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @forelse($pendingApprovals as $doc)
                                 @php
-                                    $daysPending = now()->diffInDays($doc->TRX_Date);
-                                    $statusClass = $doc->LastDocStatus == 1 ? 'bg-yellow-100 text-yellow-800 border-yellow-200' : 'bg-blue-100 text-blue-800 border-blue-200';
-                                    $statusText = $doc->LastDocStatus == 1 ? 'Draft' : 'Verified';
-                                    $urgencyClass = $daysPending > 7 ? 'text-red-600 font-bold' : ($daysPending > 3 ? 'text-yellow-600 font-semibold' : 'text-gray-700');
+                                    $statusText = $doc->DataStatus ?? 'Unknown';
+                                    
+                                    // Map status berdasarkan LastDocStatus (sama seperti Material Received)
+                                    // 1 = Open Data (hijau), 3 = Dept Verified (biru)
+                                    if ($doc->LastDocStatus == 1) {
+                                        $statusClass = 'bg-green-100 text-green-800 border-green-200';
+                                    } elseif ($doc->LastDocStatus == 3) {
+                                        $statusClass = 'bg-blue-100 text-blue-800 border-blue-200';
+                                    } else {
+                                        // Fallback untuk status lain
+                                        $statusClass = 'bg-gray-100 text-gray-800 border-gray-200';
+                                    }
+                                    
+                                    // Payment Due: hide jika NULL atau invalid date (1900-01-01)
+                                    $paymentDue = '-';
+                                    if (isset($doc->PaymentDue)) {
+                                        $paymentDate = strtotime($doc->PaymentDue);
+                                        $year = date('Y', $paymentDate);
+                                        // Hide jika tahun 1900 (default invalid) atau sebelum 2000
+                                        if ($year >= 2000) {
+                                            $paymentDue = date('d/m/Y', $paymentDate);
+                                        }
+                                    }
                                 @endphp
                                 <tr class="hover:bg-blue-50 border-b border-gray-100 transition-colors">
-                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700">{{ date('d/m/y', strtotime($doc->TRX_Date)) }}</td>
                                     <td class="px-2 sm:px-3 py-2.5">
                                         <span class="font-semibold text-blue-600">{{ $doc->DocNo }}</span>
                                     </td>
-                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden md:table-cell">{{ $doc->DocReff ?? '-' }}</td>
-                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden lg:table-cell">{{ $doc->DocType ?? 'FGIN' }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 text-xs hidden md:table-cell">{{ $doc->DocSeriesName ?? '-' }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden md:table-cell">{{ $doc->RefNumber ?? '-' }}</td>
                                     <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden lg:table-cell">{{ $doc->DeptFrom ?? 'N/A' }}</td>
                                     <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden lg:table-cell">{{ $doc->DeptTo ?? 'N/A' }}</td>
-                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden xl:table-cell">{{ $doc->Operator ?? '-' }}</td>
-                                    <td class="px-2 sm:px-3 py-2.5 text-right text-gray-700 hidden xl:table-cell">{{ isset($doc->QtyItems) ? number_format($doc->QtyItems) : '-' }}</td>
-                                    <td class="px-2 sm:px-3 py-2.5 text-right font-semibold text-gray-900 hidden lg:table-cell">{{ isset($doc->TotalValue) ? 'Rp ' . number_format($doc->TotalValue, 0) : '-' }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden xl:table-cell">{{ $doc->CreatedBy ?? '-' }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 text-xs hidden xl:table-cell">{{ isset($doc->CreatedDate) ? date('d/m/Y H:i', strtotime($doc->CreatedDate)) : '-' }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden xl:table-cell">{{ $paymentDue }}</td>
                                     <td class="px-2 sm:px-3 py-2.5 text-center">
                                         <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border {{ $statusClass }}">
                                             {{ $statusText }}
                                         </span>
                                     </td>
-                                    <td class="px-2 sm:px-3 py-2.5 text-right {{ $urgencyClass }}">{{ $daysPending }}d</td>
                                 </tr>
                                 @empty
                                 <tr class="border-0">
-                                    <td colspan="11" class="px-4 py-12 text-center border-0">
-                                        <div class="flex flex-col items-center gap-3">
+                                    <td colspan="9" class="px-4 py-12 text-center border-0">
+                                        <div class="flex flex-col items-center justify-center gap-3 min-h-[200px]">
                                             <svg class="w-16 h-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                                             </svg>
@@ -221,7 +236,7 @@
                                     <td class="px-2 sm:px-3 py-2.5">
                                         <div class="flex items-center gap-3">
                                             <div class="flex-1 bg-gray-200 rounded-full h-2.5 overflow-hidden">
-                                                <div class="bg-linear-to-r {{ $barColorClass }} h-full rounded-full transition-all duration-500" style="width: {{ $percentage }}%"></div>
+                                                <div class="bg-gradient-to-r {{ $barColorClass }} h-full rounded-full transition-all duration-500" style="width: {{ $percentage }}%"></div>
                                             </div>
                                             <span class="text-xs font-semibold text-gray-700 min-w-12 text-right">{{ number_format($percentage, 1) }}%</span>
                                         </div>
@@ -254,3 +269,4 @@
 
 </body>
 </html>
+
