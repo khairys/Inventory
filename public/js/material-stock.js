@@ -616,3 +616,115 @@ document.addEventListener('DOMContentLoaded', function() {
                 return response;
             });
         };
+
+        // Export Stock Card to Excel
+        function exportStockCard() {
+            if (!stockCardData || stockCardData.length === 0) {
+                alert('No data to export');
+                return;
+            }
+
+            const itemCode = document.getElementById('stockCardItemCode').textContent;
+            const itemName = document.getElementById('stockCardItemName').textContent;
+            const period = document.getElementById('stockCardPeriod').textContent;
+            const totalIn = document.getElementById('totalQtyIn').textContent.replace(/,/g, '');
+            const totalOut = document.getElementById('totalQtyOut').textContent.replace(/,/g, '');
+
+            // Prepare data for Excel
+            const excelData = [];
+            
+            // Add header information
+            excelData.push(['Stock Card Report']);
+            excelData.push(['Item Code:', itemCode]);
+            excelData.push(['Item Name:', itemName]);
+            excelData.push(['Period:', period]);
+            excelData.push(['Export Date:', new Date().toLocaleString()]);
+            excelData.push([]); // Empty row
+            
+            // Add table headers
+            excelData.push(['Doc No', 'Doc Date', 'Qty IN', 'Qty OUT', 'Balance', 'Cut Off In', 'Cut Off Out']);
+            
+            // Add data rows
+            stockCardData.forEach(item => {
+                const docNo = item.DocNo || '-';
+                const docDate = item.TglEntry ? formatDateOnly(item.TglEntry) : (item.DocDate ? formatDateOnly(item.DocDate) : '-');
+                const qtyIn = item.QtyIN || item.QtyIn || 0;
+                const qtyOut = item.QtyOUT || item.QtyOut || 0;
+                const balance = item.Balance || 0;
+                const cutOffIn = item.CutOffIn || '-';
+                const cutOffOut = item.CutOffOut || '-';
+                
+                excelData.push([docNo, docDate, qtyIn, qtyOut, balance, cutOffIn, cutOffOut]);
+            });
+            
+            // Add totals
+            excelData.push([]);
+            excelData.push(['TOTAL', '', totalIn, totalOut, '', '', '']);
+            
+            // Create workbook and worksheet
+            const ws = XLSX.utils.aoa_to_sheet(excelData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Stock Card');
+            
+            // Generate and download Excel file
+            XLSX.writeFile(wb, `Stock_Card_${itemCode}_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
+        // Export Price History to Excel
+        function exportPriceHistory() {
+            if (!priceHistoryData || priceHistoryData.length === 0) {
+                alert('No data to export');
+                return;
+            }
+
+            const itemCode = document.getElementById('priceHistoryItemCode').textContent;
+            const itemName = document.getElementById('priceHistoryItemName').textContent;
+            const totalQty = document.getElementById('totalQtyPO').textContent.replace(/,/g, '');
+            const totalPrice = document.getElementById('totalItemPrice').textContent.replace(/,/g, '');
+            const totalAmount = document.getElementById('totalSubTotalFinal').textContent.replace(/,/g, '');
+
+            // Prepare data for Excel
+            const excelData = [];
+            
+            // Add header information
+            excelData.push(['Price History Report']);
+            excelData.push(['Item Code:', itemCode]);
+            excelData.push(['Item Name:', itemName]);
+            excelData.push(['Export Date:', new Date().toLocaleString()]);
+            excelData.push([]); // Empty row
+            
+            // Add table headers
+            excelData.push(['Doc No', 'TRX Date', 'Item Code', 'Item Name', 'Item Price', 'Qty PO', 'UOM', 'Sub Total Final', 'Vendor']);
+            
+            // Add data rows
+            priceHistoryData.forEach(item => {
+                const docNo = item.DocNo || '-';
+                const trxDate = item.TRX_Date ? formatDateOnly(item.TRX_Date) : '-';
+                const itmCode = item.ItemCode || '-';
+                const itmName = item.ItemName || '-';
+                const itemPrice = item.ItemPrice || 0;
+                const qtyPO = item.QtyPO || 0;
+                const uom = item.Uom || 'PCS';
+                const subTotal = item.SubTotalFinal || 0;
+                const vendor = item.Vendor || '-';
+                
+                excelData.push([docNo, trxDate, itmCode, itmName, itemPrice, qtyPO, uom, subTotal, vendor]);
+            });
+            
+            // Add totals
+            excelData.push([]);
+            excelData.push(['TOTAL', '', '', '', totalPrice, totalQty, '', totalAmount, '']);
+            
+            // Create workbook and worksheet
+            const ws = XLSX.utils.aoa_to_sheet(excelData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Price History');
+            
+            // Generate and download Excel file
+            XLSX.writeFile(wb, `Price_History_${itemCode}_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
+        // Make functions globally accessible
+        window.exportStockCard = exportStockCard;
+        window.exportPriceHistory = exportPriceHistory;
+

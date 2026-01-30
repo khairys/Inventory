@@ -778,7 +778,7 @@
                 if (selectedDocType) {
                     const docTypeInfo = document.getElementById('docTypeInfo');
                     docTypeInfo.innerHTML = `
-                        <span class="inline-flex items-center px-2.5 py-1 bg-linear-to-r from-emerald-50 to-green-50 text-emerald-700 border border-emerald-300 rounded text-xs font-medium shadow-sm">
+                        <span class="inline-flex items-center px-2.5 py-1 bg-gradient-to-r from-emerald-50 to-green-50 text-emerald-700 border border-emerald-300 rounded text-xs font-medium shadow-sm">
                             <span style="font-size: 14px; margin-right: 4px;">${selectedDocType.icon}</span>
                             <span class="font-semibold">${selectedDocType.name}</span>
                             <span class="mx-1.5 text-emerald-400">�</span>
@@ -1506,7 +1506,7 @@
             if (sortOrder) currentSortOrder = sortOrder;
             
             const tbody = document.getElementById('periodTableBody');
-            tbody.innerHTML = '<tr><td colspan="3" class="px-4 py-4 text-center text-gray-400">Loading...</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="3" class="px-4 py-4 text-center text-gray-400 border border-gray-300">Loading...</td></tr>';
             
             try {
                 const url = `${window.APP_ROUTES.materialReceivedPeriods}?sort_by=${currentSortColumn}&sort_order=${currentSortOrder}`;
@@ -1570,7 +1570,7 @@
             if (!periods || periods.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="3" class="px-4 py-12 text-center">
+                        <td colspan="3" class="px-4 py-12 text-center border border-gray-300">
                             <div class="flex flex-col items-center gap-3">
                                 <svg class="w-12 h-12 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
@@ -1589,23 +1589,23 @@
                 
                 row.className = isCurrentPeriod 
                     ? 'selected-period cursor-pointer transition-all' 
-                    : 'cursor-pointer transition-all hover:shadow-sm';
+                    : 'cursor-pointer transition-all hover:bg-gray-50';
                 row.onclick = () => selectPeriod(period);
                 
                 // Check if Posted is 1, '1', true, or 'Yes'
                 const isPosted = period.Posted === 1 || period.Posted === '1' || period.Posted === true || period.Posted === 'Yes';
                 
                 row.innerHTML = `
-                    <td class="px-4 py-3 text-sm border-r border-gray-100">
+                    <td class="px-4 py-3 text-sm border border-gray-300">
                         <div class="flex items-center gap-2">
                             ${isCurrentPeriod ? '<span class="w-1.5 h-1.5 bg-blue-600 rounded-full animate-pulse"></span>' : ''}
                             <span class="${isCurrentPeriod ? 'font-semibold text-blue-700' : 'text-gray-700'}">${period.JournalPeriod || ''}</span>
                         </div>
                     </td>
-                    <td class="px-4 py-3 text-sm border-r border-gray-100">
+                    <td class="px-4 py-3 text-sm border border-gray-300">
                         <span class="${isCurrentPeriod ? 'font-semibold text-blue-700' : 'text-gray-700'}">${period.PeriodCode || ''}</span>
                     </td>
-                    <td class="px-4 py-3 text-sm text-center">
+                    <td class="px-4 py-3 text-sm text-center border border-gray-300">
                         ${isPosted 
                             ? '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700"><svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>Posted</span>' 
                             : '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-500">-</span>'}

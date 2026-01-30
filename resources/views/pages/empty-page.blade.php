@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
 </head>
-<body class="bg-linear-to-br from-gray-100 via-gray-50 to-blue-50">
+<body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
 
     <div class="lg:p-4 p-0 min-h-screen flex flex-col lg:flex-row gap-0 lg:gap-4 lg:h-screen">
         
@@ -40,7 +40,7 @@
                         <div class="hidden sm:flex flex-col items-end">
                             <span class="text-sm font-semibold text-gray-800">{{ session('user')['NamaUser'] ?? 'User' }}</span>
                         </div>
-                        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-linear-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs sm:text-sm font-semibold shadow-md">
+                        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs sm:text-sm font-semibold shadow-md">
                             {{ strtoupper(substr(session('user')['NamaUser'] ?? 'US', 0, 2)) }}
                         </div>
                     </div>

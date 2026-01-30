@@ -32,7 +32,7 @@
         };
     </script>
 </head>
-<body class="bg-linear-to-br from-gray-100 via-gray-50 to-blue-50">
+<body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
 
     <div class="lg:p-4 p-0 min-h-screen flex flex-col lg:flex-row gap-0 lg:gap-4 lg:h-screen">
         
@@ -54,7 +54,7 @@
                             <span class="text-sm font-semibold text-gray-800">{{ $user['NamaUser'] ?? 'User' }}</span>
                            
                         </div>
-                        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-linear-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs font-semibold shadow-md">
+                        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs font-semibold shadow-md">
                             {{ strtoupper(substr($user['NamaUser'] ?? 'US', 0, 2)) }}
                         </div>
                     </div>
@@ -418,11 +418,17 @@
                         <span>Total Item Price: <strong class="text-indigo-600" id="totalItemPrice">0.00</strong></span>
                         <span>Total Amount: <strong class="text-green-600" id="totalSubTotalFinal">0.00</strong></span>
                     </div>
+                    <button class="px-3 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="exportPriceHistory()">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> To Excel
+                    </button>
                 </div>
             </div>
         </div>
     </div>
 
+    <!-- SheetJS library for Excel export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
     <!-- Material Stock JavaScript -->
     <script src="{{ asset('js/material-stock.js') }}?v={{ time() }}"></script>
     

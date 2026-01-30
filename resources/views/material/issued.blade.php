@@ -47,7 +47,7 @@
         };
     </script>
 </head>
-<body class="bg-linear-to-br from-gray-100 via-gray-50 to-blue-50">
+<body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50">
     <div class="lg:p-4 p-0 min-h-screen flex flex-col lg:flex-row gap-0 lg:gap-4 lg:h-screen">
         
         @include('components.sidebar')
@@ -68,7 +68,7 @@
                             <span class="text-sm font-semibold text-gray-800">{{ $user['NamaUser'] ?? 'User' }}</span>
                             
                         </div>
-                        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-linear-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs font-semibold shadow-md">
+                        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs font-semibold shadow-md">
                             {{ strtoupper(substr($user['NamaUser'] ?? 'US', 0, 2)) }}
                         </div>
                     </div>
@@ -331,13 +331,13 @@
                                 <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->Remarks ?? '' }}</td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-center">
                                     @if($doc->DataStatus == 'Open Data')
-                                        <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border bg-green-100 text-green-800 border-green-200 cursor-pointer"
+                                        <span class="status-badge inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border bg-green-100 text-green-800 border-green-200 cursor-pointer"
                                               onclick="event.stopPropagation(); showTransactionLog('{{ $doc->TRX_UID }}', '{{ $doc->DocNo }}')" title="Log Status">{{ $doc->DataStatus }}</span>
                                     @elseif($doc->DataStatus == 'Dept Verified')
-                                        <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border bg-blue-100 text-blue-800 border-blue-200 cursor-pointer"
+                                        <span class="status-badge inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border bg-blue-100 text-blue-800 border-blue-200 cursor-pointer"
                                               onclick="event.stopPropagation(); showTransactionLog('{{ $doc->TRX_UID }}', '{{ $doc->DocNo }}')" title="Log Status">{{ $doc->DataStatus }}</span>
                                     @else
-                                        <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border bg-gray-100 text-gray-800 border-gray-200 cursor-pointer"
+                                        <span class="status-badge inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border bg-gray-100 text-gray-800 border-gray-200 cursor-pointer"
                                               onclick="event.stopPropagation(); showTransactionLog('{{ $doc->TRX_UID }}', '{{ $doc->DocNo }}')" title="Log Status">{{ $doc->DataStatus }}</span>
                                     @endif
                                 </td>

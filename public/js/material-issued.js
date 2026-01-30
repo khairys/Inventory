@@ -266,7 +266,7 @@ async function openDetailWithDocType(docType = null) {
         if (docType) {
             const docTypeInfo = document.getElementById('docTypeInfo');
             docTypeInfo.innerHTML = `
-                <span class="inline-flex items-center px-2.5 py-1 bg-linear-to-r from-blue-50 to-indigo-50 text-blue-700 border border-blue-300 rounded text-xs font-medium shadow-sm">
+                <span class="inline-flex items-center px-2.5 py-1 bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 border border-blue-300 rounded text-xs font-medium shadow-sm">
                     <span style="font-size: 14px; margin-right: 4px;">${docType.icon}</span>
                     <span class="font-semibold">${docType.name}</span>
                     <span class="mx-1.5 text-blue-400">•</span>
@@ -825,7 +825,7 @@ function doSearch() {
                         const docTypeInfo = document.getElementById('docTypeInfo');
                         if (docTypeInfo) {
                             docTypeInfo.innerHTML = `
-                                <span class="inline-flex items-center px-2.5 py-1 bg-linear-to-r from-blue-50 to-indigo-50 text-blue-700 border border-blue-300 rounded text-xs font-medium shadow-sm">
+                                <span class="inline-flex items-center px-2.5 py-1 bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 border border-blue-300 rounded text-xs font-medium shadow-sm">
                                     <span class="font-semibold">${currentDocType.name}</span>
                                     <span class="mx-1.5 text-blue-400">•</span>
                                     <span class="text-[10px] opacity-75">Series: ${currentDocType.series}</span>
@@ -1632,9 +1632,9 @@ function doSearch() {
                             
                             if (result.success && result.items.length > 0) {
                             let tableHtml = `
-                                <div class="overflow-x-auto">
+                                <div class="overflow-x-auto border border-gray-300 rounded-lg">
                                 <table class="w-full text-xs border-collapse" id="detailTable-${trxUid}">
-                                    <thead class="bg-gray-100">
+                                    <thead class="bg-gray-100 border-b-2 border-gray-300">
                                         <tr class="border-b border-gray-300">
                                             <th class="px-2 py-2 text-left font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap">TRX_UID</th>
                                             <th class="px-2 py-2 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap">TRX_Date</th>

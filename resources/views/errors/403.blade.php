@@ -7,7 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body class="bg-linear-to-br from-gray-100 via-gray-50 to-blue-50 min-h-screen flex items-center justify-center p-4">
+<body class="bg-gradient-to-br from-gray-100 via-gray-50 to-blue-50 min-h-screen flex items-center justify-center p-4">
     <div class="max-w-2xl w-full">
         <div class="bg-white rounded-2xl shadow-2xl overflow-hidden">
             <!-- Header -->
@@ -55,7 +55,7 @@
                 @if(Session::has('user'))
                 <div class="bg-gray-50 rounded-lg p-4 mb-6">
                     <div class="flex items-center gap-3">
-                        <div class="w-12 h-12 rounded-full bg-linear-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-sm font-semibold">
+                        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-sm font-semibold">
                             {{ strtoupper(substr(Session::get('user')['NamaUser'] ?? 'US', 0, 2)) }}
                         </div>
                         <div>

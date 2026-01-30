@@ -1025,3 +1025,13 @@ select.input-white:not(:disabled):focus {
         max-width: 100%; 
     }
 }
+
+/* Status Badge Hover Effect - Simple & Fast */
+.status-badge {
+    transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.status-badge:hover {
+    filter: brightness(0.95);
+    transform: scale(1.02);
+}
