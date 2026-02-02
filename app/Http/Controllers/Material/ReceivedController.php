@@ -1746,7 +1746,7 @@ return response()->json([
             
             // Check if document is inter-warehouse transfer (from INV_MR_Issued)
             $document = DB::selectOne(
-                "SELECT TRX_UID, DocNo, DeptIdFrom, DeptIdTo, LastDocStatus, SeriesNum 
+                "SELECT TRX_UID, DocNo, DeptIdFrom, DeptIdTo, LastDocStatus, SeriesNum, SeriesNumProcess 
                  FROM INV_MR_Issued WHERE TRX_UID = ?",
                 [$trxUid]
             );
@@ -1775,8 +1775,10 @@ return response()->json([
             // Generate new TRX_UID and DocNo for receiving document
             $newTrxUid = strtoupper(\Illuminate\Support\Str::uuid()->toString());
             
-            // Get next DocNum for receiving series
-            $seriesNumTerima = 238; // Default receiving series
+            // Get SeriesNumProcess from issued document for receiving series
+
+            $seriesNumTerima = $document->SeriesNumProcess ?? 238; // Fallback ke 238 jika null
+            
             $nextDocNum = DB::selectOne(
                 "SELECT ISNULL(MAX(DocNum), 0) + 1 as NextNum FROM INV_MR_Receive WHERE SeriesNum = ?",
                 [$seriesNumTerima]
@@ -1787,17 +1789,28 @@ return response()->json([
             $year = date('y');
             $docNoTerima = sprintf("RMIN.%s-%04d", $year, $docNumTerima);
             
-            // Call SP_Save_ApproveRMIN
+            // Call SP_Save_ApproveRMIN with 9 parameters
+            // SP Parameters:
+            // 1. UserId - User yang approve
+            // 2. SeriesNumProcess - Series number dari dokumen issued untuk receive
+            // 3. TRX_UID Serah - TRX_UID dokumen issued
+            // 4. DocSerah - Nomor dokumen issued
+            // 5. TRX_UID Terima - TRX_UID baru untuk receive
+            // 6. DocTerima - Nomor dokumen receive (baru)
+            // 7. DocNumTerima - DocNum untuk receive
+            // 8. DeptIdTo - Departemen penerima (tujuan)
+            // 9. DeptIdFrom - Departemen pengirim (asal)
             try {
-                $result = DB::select("EXEC SP_Save_ApproveRMIN ?, ?, ?, ?, ?, ?, ?, ?", [
-                    $userId,
-                    $seriesNumTerima,
-                    $trxUid,  // TRX_UID Serah (Issued)
-                    $document->DocNo,  // DocSerah
-                    $newTrxUid,  // TRX_UID Terima (new)
-                    $docNoTerima,  // DocTerima (new)
-                    $docNumTerima,
-                    $document->DeptIdTo  // DeptId penerima
+                $result = DB::select("EXEC SP_Save_ApproveRMIN ?, ?, ?, ?, ?, ?, ?, ?, ?", [
+                    $userId,                                // Param 1: UserId
+                    $document->SeriesNumProcess ?? 238,     // Param 2: SeriesNumProcess 
+                    $trxUid,                                // Param 3: TRX_UID Serah (Issued)
+                    $document->DocNo,                       // Param 4: DocSerah
+                    $newTrxUid,                             // Param 5: TRX_UID Terima (new)
+                    $docNoTerima,                           // Param 6: DocTerima (new)
+                    $docNumTerima,                          // Param 7: DocNumTerima
+                    $document->DeptIdTo,                    // Param 8: DeptId penerima (tujuan)
+                    $document->DeptIdFrom                   // Param 9: DeptId pengirim (asal)
                 ]);
                 
                 return response()->json([
