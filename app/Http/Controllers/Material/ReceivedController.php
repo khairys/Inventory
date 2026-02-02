@@ -1777,7 +1777,7 @@ return response()->json([
             
             // Get SeriesNumProcess from issued document for receiving series
 
-            $seriesNumTerima = $document->SeriesNumProcess ?? 238; // Fallback ke 238 jika null
+            $seriesNumTerima = $document->SeriesNumProcess; 
             
             $nextDocNum = DB::selectOne(
                 "SELECT ISNULL(MAX(DocNum), 0) + 1 as NextNum FROM INV_MR_Receive WHERE SeriesNum = ?",
@@ -1793,7 +1793,7 @@ return response()->json([
             try {
                 $result = DB::select("EXEC SP_Save_ApproveRMIN ?, ?, ?, ?, ?, ?, ?, ?, ?", [
                     $userId,                                // Param 1: UserId
-                    $document->SeriesNumProcess ?? 238,     // Param 2: SeriesNumProcess 
+                    $document->SeriesNumProcess,     // Param 2: SeriesNumProcess 
                     $trxUid,                                // Param 3: TRX_UID Serah (Issued)
                     $document->DocNo,                       // Param 4: DocSerah
                     $newTrxUid,                             // Param 5: TRX_UID Terima (new)
