@@ -1789,17 +1789,7 @@ return response()->json([
             $year = date('y');
             $docNoTerima = sprintf("RMIN.%s-%04d", $year, $docNumTerima);
             
-            // Call SP_Save_ApproveRMIN with 9 parameters
-            // SP Parameters:
-            // 1. UserId - User yang approve
-            // 2. SeriesNumProcess - Series number dari dokumen issued untuk receive
-            // 3. TRX_UID Serah - TRX_UID dokumen issued
-            // 4. DocSerah - Nomor dokumen issued
-            // 5. TRX_UID Terima - TRX_UID baru untuk receive
-            // 6. DocTerima - Nomor dokumen receive (baru)
-            // 7. DocNumTerima - DocNum untuk receive
-            // 8. DeptIdTo - Departemen penerima (tujuan)
-            // 9. DeptIdFrom - Departemen pengirim (asal)
+
             try {
                 $result = DB::select("EXEC SP_Save_ApproveRMIN ?, ?, ?, ?, ?, ?, ?, ?, ?", [
                     $userId,                                // Param 1: UserId
