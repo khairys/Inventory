@@ -1789,7 +1789,7 @@ return response()->json([
             $year = date('y');
             $docNoTerima = sprintf("RMIN.%s-%04d", $year, $docNumTerima);
             
-            // Call SP_Save_ApproveRMIN with 9 parameters
+            // Panggil SP_Save_ApproveRMIN with 9 parameters
             // SP Parameters:
             // 1. UserId - User yang approve
             // 2. SeriesNumProcess - Series number dari dokumen issued untuk receive

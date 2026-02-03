@@ -207,3 +207,24 @@
 button.expanded .icon-expand {
     transform: rotate(90deg);
 }
+
+/* Empty State Styles - Center vertically on desktop */
+@media (min-width: 1024px) {
+    /* Desktop: Make empty state centered */
+    .table-wrapper-scroll {
+        min-height: 400px;
+    }
+    
+    .empty-state-row td {
+        height: 400px;
+        vertical-align: middle;
+    }
+}
+
+/* Mobile: Keep normal padding */
+@media (max-width: 1023px) {
+    .empty-state-row td {
+        padding-top: 3rem;
+        padding-bottom: 3rem;
+    }
+}
