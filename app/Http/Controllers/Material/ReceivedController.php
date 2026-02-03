@@ -1746,7 +1746,7 @@ return response()->json([
             
             // Check if document is inter-warehouse transfer (from INV_MR_Issued)
             $document = DB::selectOne(
-                "SELECT TRX_UID, DocNo, DeptIdFrom, DeptIdTo, LastDocStatus, SeriesNum, SeriesNumProcess 
+                "SELECT TRX_UID, DocNo, DeptIdFrom, DeptIdTo, LastDocStatus, SeriesNum 
                  FROM INV_MR_Issued WHERE TRX_UID = ?",
                 [$trxUid]
             );
@@ -1772,35 +1772,57 @@ return response()->json([
                 ], 400);
             }
             
-            // Generate new TRX_UID and DocNo for receiving document
-            $newTrxUid = strtoupper(\Illuminate\Support\Str::uuid()->toString());
-            
-            // Get SeriesNumProcess from issued document for receiving series
 
-            $seriesNumTerima = $document->SeriesNumProcess; 
+            $seriesNumTerima = 238; 
+            $currentDate = date('Y-m-d'); 
             
-            $nextDocNum = DB::selectOne(
-                "SELECT ISNULL(MAX(DocNum), 0) + 1 as NextNum FROM INV_MR_Receive WHERE SeriesNum = ?",
-                [$seriesNumTerima]
-            );
-            $docNumTerima = $nextDocNum->NextNum ?? 1;
-            
-            // Generate DocNo for receiving
-            $year = date('y');
-            $docNoTerima = sprintf("RMIN.%s-%04d", $year, $docNumTerima);
-            
-
             try {
-                $result = DB::select("EXEC SP_Save_ApproveRMIN ?, ?, ?, ?, ?, ?, ?, ?, ?", [
-                    $userId,                                // Param 1: UserId
-                    $document->SeriesNumProcess,     // Param 2: SeriesNumProcess 
-                    $trxUid,                                // Param 3: TRX_UID Serah (Issued)
-                    $document->DocNo,                       // Param 4: DocSerah
-                    $newTrxUid,                             // Param 5: TRX_UID Terima (new)
-                    $docNoTerima,                           // Param 6: DocTerima (new)
-                    $docNumTerima,                          // Param 7: DocNumTerima
-                    $document->DeptIdTo,                    // Param 8: DeptId penerima (tujuan)
-                    $document->DeptIdFrom                   // Param 9: DeptId pengirim (asal)
+                // Call SP_ZDocNumbering 
+                $docNumberResult = DB::select("EXEC SP_ZDocNumbering ?, ?", [
+                    $currentDate,        
+                    $seriesNumTerima     
+                ]);
+                
+                if (empty($docNumberResult)) {
+                    throw new \Exception('SP_ZDocNumbering returned empty result');
+                }
+                
+                $docData = $docNumberResult[0];
+                
+                // Extract generated values from SP result
+                $newTrxUid = $docData->NoUnik ?? null;        // NoUnik → TRX_UID Terima 
+                $docNoTerima = $docData->DocNo ?? null;       // DocNo → DocTerima 
+                $docNumTerima = $docData->DocNum ?? null;     // DocNum  → DocNum Terima
+                
+                // Validate generated values
+                if (!$newTrxUid || !$docNoTerima || !$docNumTerima) {
+                    throw new \Exception('SP_ZDocNumbering did not return required values: ' . json_encode($docData));
+                }
+                
+            } catch (\Exception $docNumError) {
+                Log::error('SP_ZDocNumbering failed', [
+                    'error' => $docNumError->getMessage(),
+                    'series' => $seriesNumTerima,
+                    'date' => $currentDate
+                ]);
+                
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Failed to generate document number: ' . $docNumError->getMessage()
+                ], 500);
+            }
+
+            // Call SP_Save_ApproveRMIN
+            try {
+                $result = DB::select("EXEC SP_Save_ApproveRMIN ?, ?, ?, ?, ?, ?, ?, ?", [
+                    $userId,
+                    $seriesNumTerima,
+                    $trxUid,  // TRX_UID Serah (Issued)
+                    $document->DocNo,  // DocSerah
+                    $newTrxUid,  // TRX_UID Terima (new)
+                    $docNoTerima,  // DocTerima (new)
+                    $docNumTerima,
+                    $document->DeptIdTo  // DeptId penerima
                 ]);
                 
                 return response()->json([
