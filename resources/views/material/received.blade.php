@@ -344,7 +344,7 @@
                                     </td>
                                     <td class="px-2 py-1.5 text-center">
                                         <button class="w-5 h-5 flex items-center justify-center text-gray-600 hover:text-blue-600 transition-colors mx-auto" onclick="event.stopPropagation(); toggleDetails('{{ $item->TRX_UID }}')">
-                                            <span class="icon-expand">?</span>
+                                            <span class="icon-expand">▶</span>
                                         </button>
                                     </td>
                                     <td class="px-2 py-1.5 text-center text-gray-700">{{ date('d/m/Y', strtotime($item->TRX_Date)) }}</td>

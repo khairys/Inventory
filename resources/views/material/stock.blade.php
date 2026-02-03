@@ -246,14 +246,6 @@
                                 </td>
                             </tr>
                         </tbody>
-                        <tfoot class="bg-linear-to-r from-blue-900 to-blue-700 sticky bottom-0 z-10">
-                            <tr>
-                                <td colspan="9" class="px-2 py-2 text-center text-white font-bold text-xs">Grand Total:</td>
-                                <td class="px-2 py-2 text-center text-yellow-300 font-bold text-xs" id="footerSubtotal">0.00</td>
-                                <td class="px-2 py-2 text-center text-yellow-300 font-bold text-xs" id="footerPPN">0.00</td>
-                                <td class="px-2 py-2 text-center text-green-300 font-bold text-sm" id="footerTotal">0.00</td>
-                            </tr>
-                        </tfoot>
                     </table>
                 </div>
             </section>

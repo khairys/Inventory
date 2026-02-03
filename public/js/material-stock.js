@@ -148,9 +148,8 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Update total
         function updateTotals(totals) {
-            document.getElementById('footerSubtotal').textContent = formatNumber(totals.subtotal);
-            document.getElementById('footerPPN').textContent = formatNumber(totals.ppn);
-            document.getElementById('footerTotal').textContent = formatNumber(totals.total);
+            // Grand Total footer has been removed
+            // No need to update footer elements
         }
         
         // Update header
