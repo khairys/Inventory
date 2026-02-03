@@ -246,22 +246,22 @@
 
                 <!-- Wadah Tabel -->
                 <div class="table-wrapper-scroll">
-                    <table class="w-full text-xs">
+                    <table class="w-full text-xs" style="min-width: 1400px;">
                         <thead class="bg-gray-100 sticky top-0 z-1">
                             <tr>
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 50px;">Actions</th>
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 30px;"></th>
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Date</th>
-                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Document Series</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Document Series</th>
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Doc No</th>
-                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Reff No</th>
-                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept From</th>
-                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept To</th>
-                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Vehicle No</th>
-                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Driver</th>
-                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Ship To</th>
-                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Plant Location</th>
-                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Remark</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Reff No</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Dept From</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Dept To</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Vehicle No</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Driver</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Ship To</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Plant Location</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Remark</th>
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Status</th>
                             </tr>
                         </thead>
@@ -319,16 +319,16 @@
                                     </button>
                                 </td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ date('d/m/Y', strtotime($doc->TRX_Date)) }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden lg:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DocSeriesName }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DocSeriesName }}</td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-center font-medium text-blue-600 cursor-pointer hover:text-blue-800 hover:underline" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DocNo }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden md:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->ReffNo ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-700 hidden lg:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DeptFrom ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-700 hidden lg:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DeptTo ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->VehicleNo ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DriverName ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->ShipTo ?? '' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->Location ?? 'SKI' }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 hidden xl:table-cell cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->Remarks ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->ReffNo ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-700 cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DeptFrom ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-700 cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DeptTo ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->VehicleNo ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DriverName ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->ShipTo ?? '' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->Location ?? 'SKI' }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->Remarks ?? '' }}</td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-center">
                                     @if($doc->DataStatus == 'Open Data')
                                         <span class="status-badge inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border bg-green-100 text-green-800 border-green-200 cursor-pointer"
