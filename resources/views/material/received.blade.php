@@ -260,7 +260,7 @@
                         </div>
                     </div>
                     <div class="table-wrapper-scroll">
-                        <table class="w-full text-xs">
+                        <table class="w-full text-xs" style="min-width: 1400px;">
                             <thead class="bg-gray-100 sticky top-0 z-10">
                                 <tr>
                                     <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 50px;">Actions</th>
@@ -324,7 +324,7 @@
                                                         </span>
                                                     </a>
                                                     <!-- Approve Inter-Warehouse -->
-                                                    @if(isset($item->DeptIdFrom) && !empty($item->DeptIdFrom) && $item->LastDocStatus == 1)
+                                                    @if(isset($item->DeptIdFrom) && !empty($item->DeptIdFrom) && $item->DeptIdFrom != '0' && $item->LastDocStatus == 2)
                                                     <a href="#" class="block px-4 py-2 text-xs text-green-600 hover:bg-green-50 transition-colors" onclick="event.preventDefault(); event.stopPropagation(); handleAction('approve', '{{ $item->TRX_UID }}', '{{ $item->DocNo }}')">
                                                         <span class="flex items-center gap-2">
                                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
