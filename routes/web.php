@@ -68,7 +68,6 @@ Route::middleware(['user.session'])->group(function () {
             
             // Dynamic Actions & Approval Routes
             Route::get('/available-actions', [ReceivedController::class, 'getAvailableActions'])->name('available-actions');
-            Route::post('/approve/{trxUid}', [ReceivedController::class, 'approve'])->name('approve');
             Route::get('/approval-history/{trxUid}', [ReceivedController::class, 'getApprovalHistory'])->name('approval-history');
             
             // Action Routes

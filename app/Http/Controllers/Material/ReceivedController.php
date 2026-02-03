@@ -1550,14 +1550,14 @@ return response()->json([
             
             // First, try to find document in INV_MR_Receive
             $document = DB::selectOne(
-                "SELECT TRX_UID, DocNo, LastDocStatus, Editable FROM dbo.INV_MR_Receive WHERE TRX_UID = ?",
+                "SELECT TRX_UID, DocNo, LastDocStatus, Editable, DeptIdFrom, DeptIdTo FROM dbo.INV_MR_Receive WHERE TRX_UID = ?",
                 [$trxUid]
             );
 
             // If not found, check in INV_MR_Issued (inter-warehouse transfer)
             if (!$document) {
                 $document = DB::selectOne(
-                    "SELECT TRX_UID, DocNo, LastDocStatus, Editable FROM dbo.INV_MR_Issued WHERE TRX_UID = ?",
+                    "SELECT TRX_UID, DocNo, LastDocStatus, Editable, DeptIdFrom, DeptIdTo, SeriesNum FROM dbo.INV_MR_Issued WHERE TRX_UID = ?",
                     [$trxUid]
                 );
                 
@@ -1588,36 +1588,163 @@ return response()->json([
                 ], 400);
             }
 
-            // Update LastDocStatus to 3 (Approved) and Editable to 0
-            DB::update(
-                "UPDATE dbo.$sourceTable SET LastDocStatus = 3, Editable = 0 WHERE TRX_UID = ?",
-                [$trxUid]
-            );
+            // Check if this is inter-warehouse transfer (DeptIdFrom != 0)
+            $isInterWarehouse = ($sourceTable === 'INV_MR_Issued' && 
+                                 isset($document->DeptIdFrom) && 
+                                 $document->DeptIdFrom != 0 && 
+                                 $document->DeptIdFrom !== null);
 
-            // Log aktivitas approval ke ZLOG_Tran
-            try {
-                DB::insert(
-                    "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
-                    [$trxUid, 3, $userId, null]  // IdAction 3 = Dept Verified
-                );
-            } catch (\Exception $logError) {
-                Log::warning('Gagal log aktivitas approval', [
-                    'error' => $logError->getMessage(),
-                    'trx_uid' => $trxUid
-                ]);
-            }
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Document approved successfully.',
-                'data' => [
+            if ($isInterWarehouse) {
+                // INTER-WAREHOUSE: Use SP_Save_ApproveRMIN
+                Log::info('Processing inter-warehouse approval via SP_Save_ApproveRMIN', [
                     'trx_uid' => $trxUid,
                     'doc_no' => $document->DocNo,
-                    'last_doc_status' => 3,
-                    'editable' => 0,
+                    'dept_from' => $document->DeptIdFrom,
+                    'dept_to' => $document->DeptIdTo
+                ]);
+
+                $seriesNumTerima = 238; // Series untuk Material Received
+                $currentDate = date('Y-m-d');
+                
+                try {
+                    // Step 1: Generate document number for Receive
+                    $docNumberResult = DB::select("EXEC SP_ZDocNumbering ?, ?", [
+                        $currentDate,
+                        $seriesNumTerima
+                    ]);
+                    
+                    if (empty($docNumberResult)) {
+                        throw new \Exception('SP_ZDocNumbering returned empty result');
+                    }
+                    
+                    $docData = $docNumberResult[0];
+                    $newTrxUid = $docData->NoUnik ?? null;
+                    $docNoTerima = $docData->DocNo ?? null;
+                    $docNumTerima = $docData->DocNum ?? null;
+                    
+                    if (!$newTrxUid || !$docNoTerima || !$docNumTerima) {
+                        throw new \Exception('SP_ZDocNumbering did not return required values');
+                    }
+
+                    Log::info('Generated receive document number', [
+                        'new_trx_uid' => $newTrxUid,
+                        'doc_no_terima' => $docNoTerima,
+                        'doc_num_terima' => $docNumTerima
+                    ]);
+                    
+                } catch (\Exception $docNumError) {
+                    Log::error('SP_ZDocNumbering failed', [
+                        'error' => $docNumError->getMessage(),
+                        'series' => $seriesNumTerima,
+                        'date' => $currentDate
+                    ]);
+                    
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Failed to generate document number: ' . $docNumError->getMessage()
+                    ], 500);
+                }
+
+                // Step 2: Call SP_Save_ApproveRMIN
+                try {
+                    // SP returns a result set with RecStat and Info columns
+                    $result = DB::select("EXEC SP_Save_ApproveRMIN ?, ?, ?, ?, ?, ?, ?, ?", [
+                        $userId,              // @nUserId
+                        $seriesNumTerima,     // @nSeriesNumTerima (238)
+                        $trxUid,              // @cTRX_UID_Serah
+                        $document->DocNo,     // @cDocSerah
+                        $newTrxUid,           // @cTRX_UID_Terima
+                        $docNoTerima,         // @cDocTerima
+                        $docNumTerima,        // @nDocNum_Terima
+                        $document->DeptIdTo   // @nDeptId
+                    ]);
+
+                    // Check SP result
+                    $spResult = !empty($result) ? $result[0] : null;
+                    $recStat = $spResult->RecStat ?? 'UNKNOWN';
+                    $infoMsg = $spResult->Info ?? 'No message returned';
+
+                    Log::info('SP_Save_ApproveRMIN executed', [
+                        'issued_trx_uid' => $trxUid,
+                        'issued_doc_no' => $document->DocNo,
+                        'receive_trx_uid' => $newTrxUid,
+                        'receive_doc_no' => $docNoTerima,
+                        'sp_result' => $spResult,
+                        'rec_stat' => $recStat,
+                        'info_msg' => $infoMsg
+                    ]);
+
+                    // Check if SP succeeded
+                    if ($recStat !== 'YES') {
+                        throw new \Exception("SP returned failure: $infoMsg");
+                    }
+                    
+                    return response()->json([
+                        'success' => true,
+                        'message' => 'Inter-warehouse transfer approved successfully. Receive document created.',
+                        'data' => [
+                            'trx_uid' => $trxUid,
+                            'doc_no' => $document->DocNo,
+                            'receive_trx_uid' => $newTrxUid,
+                            'receive_doc_no' => $docNoTerima,
+                            'last_doc_status' => 3,
+                            'editable' => 0,
+                            'source_table' => $sourceTable,
+                            'approved_by' => $user['UserName'] ?? 'Unknown'
+                        ]
+                    ]);
+                    
+                } catch (\Exception $spError) {
+                    Log::error('SP_Save_ApproveRMIN failed', [
+                        'error' => $spError->getMessage(),
+                        'trxUid' => $trxUid,
+                        'trace' => $spError->getTraceAsString()
+                    ]);
+                    
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Failed to approve via SP: ' . $spError->getMessage()
+                    ], 500);
+                }
+
+            } else {
+                // NON-INTER-WAREHOUSE: Simple status update
+                Log::info('Processing non-inter-warehouse approval via direct UPDATE', [
+                    'trx_uid' => $trxUid,
+                    'doc_no' => $document->DocNo,
                     'source_table' => $sourceTable
-                ]
-            ]);
+                ]);
+
+                DB::update(
+                    "UPDATE dbo.$sourceTable SET LastDocStatus = 3, Editable = 0 WHERE TRX_UID = ?",
+                    [$trxUid]
+                );
+
+                // Log aktivitas approval ke ZLOG_Tran
+                try {
+                    DB::insert(
+                        "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
+                        [$trxUid, 3, $userId, null]
+                    );
+                } catch (\Exception $logError) {
+                    Log::warning('Failed to log approval activity', [
+                        'error' => $logError->getMessage(),
+                        'trx_uid' => $trxUid
+                    ]);
+                }
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Document approved successfully.',
+                    'data' => [
+                        'trx_uid' => $trxUid,
+                        'doc_no' => $document->DocNo,
+                        'last_doc_status' => 3,
+                        'editable' => 0,
+                        'source_table' => $sourceTable
+                    ]
+                ]);
+            }
 
         } catch (\Exception $e) {
             Log::error('Error approving document', [
@@ -1721,140 +1848,6 @@ return response()->json([
                 'history' => $logs
             ]);
         } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage()
-            ], 500);
-        }
-    }
-    
-    /**
-     * Approve inter-warehouse transfer using SP_Save_ApproveRMIN
-     */
-    public function approve(Request $request, $trxUid)
-    {
-        try {
-            $user = Session::get('user');
-            $userId = $user['UserId'] ?? null;
-            
-            if (!$userId) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'User not authenticated'
-                ], 401);
-            }
-            
-            // Check if document is inter-warehouse transfer (from INV_MR_Issued)
-            $document = DB::selectOne(
-                "SELECT TRX_UID, DocNo, DeptIdFrom, DeptIdTo, LastDocStatus, SeriesNum 
-                 FROM INV_MR_Issued WHERE TRX_UID = ?",
-                [$trxUid]
-            );
-            
-            if (!$document) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Document not found or not an inter-warehouse transfer'
-                ], 404);
-            }
-            
-            if ($document->DeptIdFrom == 0 || $document->DeptIdFrom === null) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'This document is not an inter-warehouse transfer'
-                ], 400);
-            }
-            
-            if ($document->LastDocStatus >= 3) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Document has already been approved'
-                ], 400);
-            }
-            
-
-            $seriesNumTerima = 238; 
-            $currentDate = date('Y-m-d'); 
-            
-            try {
-                // Call SP_ZDocNumbering 
-                $docNumberResult = DB::select("EXEC SP_ZDocNumbering ?, ?", [
-                    $currentDate,        
-                    $seriesNumTerima     
-                ]);
-                
-                if (empty($docNumberResult)) {
-                    throw new \Exception('SP_ZDocNumbering returned empty result');
-                }
-                
-                $docData = $docNumberResult[0];
-                
-                // Extract generated values from SP result
-                $newTrxUid = $docData->NoUnik ?? null;        // NoUnik → TRX_UID Terima 
-                $docNoTerima = $docData->DocNo ?? null;       // DocNo → DocTerima 
-                $docNumTerima = $docData->DocNum ?? null;     // DocNum  → DocNum Terima
-                
-                // Validate generated values
-                if (!$newTrxUid || !$docNoTerima || !$docNumTerima) {
-                    throw new \Exception('SP_ZDocNumbering did not return required values: ' . json_encode($docData));
-                }
-                
-            } catch (\Exception $docNumError) {
-                Log::error('SP_ZDocNumbering failed', [
-                    'error' => $docNumError->getMessage(),
-                    'series' => $seriesNumTerima,
-                    'date' => $currentDate
-                ]);
-                
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Failed to generate document number: ' . $docNumError->getMessage()
-                ], 500);
-            }
-
-            // Call SP_Save_ApproveRMIN
-            try {
-                $result = DB::select("EXEC SP_Save_ApproveRMIN ?, ?, ?, ?, ?, ?, ?, ?", [
-                    $userId,
-                    $seriesNumTerima,
-                    $trxUid,  // TRX_UID Serah (Issued)
-                    $document->DocNo,  // DocSerah
-                    $newTrxUid,  // TRX_UID Terima (new)
-                    $docNoTerima,  // DocTerima (new)
-                    $docNumTerima,
-                    $document->DeptIdTo  // DeptId penerima
-                ]);
-                
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Inter-warehouse transfer approved successfully',
-                    'data' => [
-                        'issued_trx_uid' => $trxUid,
-                        'issued_doc_no' => $document->DocNo,
-                        'receive_trx_uid' => $newTrxUid,
-                        'receive_doc_no' => $docNoTerima,
-                        'approved_by' => $user['UserName'] ?? 'Unknown'
-                    ]
-                ]);
-                
-            } catch (\Exception $spError) {
-                Log::error('SP_Save_ApproveRMIN failed', [
-                    'error' => $spError->getMessage(),
-                    'trxUid' => $trxUid
-                ]);
-                
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Failed to approve: ' . $spError->getMessage()
-                ], 500);
-            }
-            
-        } catch (\Exception $e) {
-            Log::error('Error in approve', [
-                'error' => $e->getMessage(),
-                'trxUid' => $trxUid
-            ]);
-            
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage()

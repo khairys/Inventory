@@ -44,7 +44,6 @@
             materialReceivedActionAppDept: '{{ route("material.received.action.app-dept", ["trxUid" => "__TRXUID__"]) }}',
             // Dynamic Actions & Approval Routes
             materialReceivedAvailableActions: '{{ route("material.received.available-actions") }}',
-            materialReceivedApprove: '{{ route("material.received.approve", ["trxUid" => "__TRXUID__"]) }}',
             materialReceivedApprovalHistory: '{{ route("material.received.approval-history", ["trxUid" => "__TRXUID__"]) }}'
         };
         
@@ -323,15 +322,6 @@
                                                             AppDept
                                                         </span>
                                                     </a>
-                                                    <!-- Approve Inter-Warehouse -->
-                                                    @if(isset($item->DeptIdFrom) && !empty($item->DeptIdFrom) && $item->DeptIdFrom != '0' && $item->LastDocStatus == 2)
-                                                    <a href="#" class="block px-4 py-2 text-xs text-green-600 hover:bg-green-50 transition-colors" onclick="event.preventDefault(); event.stopPropagation(); handleAction('approve', '{{ $item->TRX_UID }}', '{{ $item->DocNo }}')">
-                                                        <span class="flex items-center gap-2">
-                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                                                            Approve
-                                                        </span>
-                                                    </a>
-                                                    @endif
                                                     <a href="#" class="block px-4 py-2 text-xs text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors" onclick="event.preventDefault(); event.stopPropagation(); handleAction('print', '{{ $item->TRX_UID }}', '{{ $item->DocNo }}')">
                                                         <span class="flex items-center gap-2">
                                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
@@ -359,7 +349,13 @@
                                     <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->Remarks ?? '' }}</td>
                                     <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->Operator ?? 'N/A' }}</td>
                                     <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->CreatedDate ? date('d/m/Y', strtotime($item->CreatedDate)) : '-' }}</td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->PaymentDue ? date('d/m/Y', strtotime($item->PaymentDue)) : '-' }}</td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700">
+                                        @if($item->PaymentDue && $item->PaymentDue != '1900-01-01')
+                                            {{ date('d/m/Y', strtotime($item->PaymentDue)) }}
+                                        @else
+                                            <span class="text-gray-400" title="Not applicable for internal transfer">N/A</span>
+                                        @endif
+                                    </td>
                                     <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->BPName ?? '-' }}</td>
                                     <td class="px-2 py-1.5 text-center">
                                         @php
@@ -1246,7 +1242,7 @@
 
         // Handle App Dept Action
         window.handleAppDept = async function(trxUid, docNo) {
-            const confirmed = await customConfirm(`Approve document ${docNo} by department?`, 'Department Approval');
+            const confirmed = await customConfirm(`Approve document ${docNo}?`, 'Department Approval');
             if (!confirmed) return;
 
             const url = window.APP_ROUTES.materialReceivedActionAppDept.replace('__TRXUID__', trxUid);
@@ -1273,7 +1269,23 @@
                 const data = await response.json();
                 
                 if (data.success) {
-                    await customAlert(data.message, 'Success');
+                    // Check if it's inter-warehouse (has receive_doc_no)
+                    if (data.data && data.data.receive_doc_no) {
+                        await customAlert(
+                            `<div class="text-center">
+                                <div class="text-5xl mb-3">✓</div>
+                                <div class="text-lg font-semibold mb-2">Inter-Warehouse Transfer Approved</div>
+                                <div class="text-sm text-gray-600">
+                                    <strong>Issued Doc:</strong> ${data.data.doc_no}<br>
+                                    <strong>Receive Doc:</strong> ${data.data.receive_doc_no}<br>
+                                    <strong>Approved by:</strong> ${data.data.approved_by || 'System'}
+                                </div>
+                            </div>`,
+                            'Success'
+                        );
+                    } else {
+                        await customAlert(data.message, 'Success');
+                    }
                     window.location.reload();
                 } else {
                     await customAlert('Error: ' + data.message, 'Error');
@@ -1436,67 +1448,6 @@
             await customAlert('App CEO feature will be implemented soon for document: ' + docNo, 'Feature Not Available');
         };
 
-        // Handle Approve Inter-Warehouse Transfer
-        window.handleApprove = async function(trxUid, docNo) {
-            const confirmed = await customConfirm(
-                `<div class="text-left">
-                    <p class="mb-3">Approve inter-warehouse transfer for document:</p>
-                    <div class="bg-blue-50 border border-blue-200 rounded p-3 text-sm">
-                        <strong>Doc No:</strong> ${docNo}
-                    </div>
-                    <p class="mt-3 text-xs text-gray-600">This action will approve the transfer from source warehouse to destination warehouse.</p>
-                </div>`,
-                'Approve Document'
-            );
-            
-            if (!confirmed) return;
-
-            const url = window.APP_ROUTES.materialReceivedApprove.replace('__TRXUID__', trxUid);
-            
-            try {
-                const response = await fetch(url, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        remarks: '' // Optional remarks bisa ditambahkan nanti
-                    })
-                });
-
-                const contentType = response.headers.get('content-type');
-                if (!contentType || !contentType.includes('application/json')) {
-                    const text = await response.text();
-                    console.error('Non-JSON response:', text);
-                    await customAlert('Server returned an invalid response. Please check console for details.', 'Error');
-                    return;
-                }
-
-                const data = await response.json();
-                
-                if (data.success) {
-                    await customAlert(
-                        `<div class="text-center">
-                            <div class="text-5xl mb-3">?</div>
-                            <div class="text-lg font-semibold mb-2">Document Approved Successfully</div>
-                            <div class="text-sm text-gray-600">
-                                Doc No: <strong>${data.data.doc_no}</strong><br>
-                                Approved by: <strong>${data.data.approved_by}</strong>
-                            </div>
-                        </div>`,
-                        'Success'
-                    );
-                    window.location.reload();
-                } else {
-                    await customAlert('Error: ' + data.message, 'Error');
-                }
-            } catch (error) {
-                console.error('Error:', error);
-                await customAlert('An error occurred while approving the document: ' + error.message, 'Error');
-            }
-        };
     </script>
     
     <!-- Modal Not Permitted -->
