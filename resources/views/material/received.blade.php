@@ -260,23 +260,23 @@
                         </div>
                     </div>
                     <div class="table-wrapper-scroll">
-                        <table class="w-full text-xs">
+                        <table class="w-full text-xs" style="min-width: 1400px;">
                             <thead class="bg-gray-100 sticky top-0 z-10">
                                 <tr>
                                     <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 50px;">Actions</th>
                                     <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 40px;"></th>
-                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Doc Series</th>
-                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Doc Num</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Doc Series</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Doc Num</th>
                                     <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Doc No</th>
                                     <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Doc Date</th>
-                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Doc References</th>
-                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept From</th>
-                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Dept To</th>
-                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Remark</th>
-                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Created By</th>
-                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Created Date</th>
-                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Payment Due</th>
-                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap hidden xl:table-cell">Vendor</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Doc References</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Dept From</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Dept To</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Remark</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Created By</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Created Date</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Payment Due</th>
+                                    <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Vendor</th>
                                     <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap">Status</th>
                                 </tr>
                             </thead>
@@ -348,20 +348,20 @@
                                             <span class="icon-expand">▶</span>
                                         </button>
                                     </td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700 hidden md:table-cell">{{ $item->DocSeriesName ?? 'N/A' }}</td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700 hidden lg:table-cell">{{ $item->DocNum ?? '-' }}</td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->DocSeriesName ?? 'N/A' }}</td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->DocNum ?? '-' }}</td>
                                     <td class="px-2 py-1.5 text-center">
                                         <span class="font-semibold text-blue-600">{{ $item->DocNo }}</span>
                                     </td>
                                     <td class="px-2 py-1.5 text-center text-gray-700">{{ date('d/m/Y', strtotime($item->TRX_Date)) }}</td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700 hidden lg:table-cell">{{ $item->RefNumber }}</td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700 hidden lg:table-cell">{{ $item->DeptFrom ?? 'N/A' }}</td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700 hidden lg:table-cell">{{ $item->DeptTo ?? 'OFFICE' }}</td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700 hidden lg:table-cell">{{ $item->Remarks ?? '' }}</td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700 hidden xl:table-cell">{{ $item->Operator ?? 'N/A' }}</td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700 hidden xl:table-cell">{{ $item->CreatedDate ? date('d/m/Y', strtotime($item->CreatedDate)) : '-' }}</td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700 hidden xl:table-cell">{{ $item->PaymentDue ? date('d/m/Y', strtotime($item->PaymentDue)) : '-' }}</td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700 hidden xl:table-cell">{{ $item->BPName ?? '-' }}</td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->RefNumber }}</td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->DeptFrom ?? 'N/A' }}</td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->DeptTo ?? 'OFFICE' }}</td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->Remarks ?? '' }}</td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->Operator ?? 'N/A' }}</td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->CreatedDate ? date('d/m/Y', strtotime($item->CreatedDate)) : '-' }}</td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->PaymentDue ? date('d/m/Y', strtotime($item->PaymentDue)) : '-' }}</td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->BPName ?? '-' }}</td>
                                     <td class="px-2 py-1.5 text-center">
                                         @php
                                             $statusText = $item->DataStatus ?? 'Unknown';
