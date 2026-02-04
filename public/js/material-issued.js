@@ -453,6 +453,47 @@ function closeCustomAlert(result) {
     }
 }
 
+// Dynamic Loading Indicator
+function showDynamicLoading(message = 'Processing...') {
+    // Remove existing loading if any
+    hideDynamicLoading();
+    
+    const loadingHtml = `
+        <div id="dynamicLoading" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4" style="z-index: 10000;">
+            <div class="bg-white rounded-xl shadow-2xl p-6 max-w-sm w-full">
+                <div class="flex flex-col items-center justify-center gap-4">
+                    <svg class="animate-spin h-12 w-12 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 714 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <div class="text-center">
+                        <p class="text-gray-800 font-semibold text-lg" id="loadingMessage">${message}</p>
+                        <p class="text-gray-500 text-sm mt-1">Please wait, do not close this page...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.insertAdjacentHTML('beforeend', loadingHtml);
+    document.body.classList.add('modal-open');
+}
+
+function updateLoadingMessage(message) {
+    const loadingMsg = document.getElementById('loadingMessage');
+    if (loadingMsg) {
+        loadingMsg.textContent = message;
+    }
+}
+
+function hideDynamicLoading() {
+    const loading = document.getElementById('dynamicLoading');
+    if (loading) {
+        loading.remove();
+        document.body.classList.remove('modal-open');
+    }
+}
+
 // Date filter
 function filterByDate() {
     const dateFrom = document.getElementById('dateFrom').value;
@@ -697,9 +738,9 @@ function doSearch() {
                     : '/material/issued/store';
                 const method = isUpdate ? 'PUT' : 'POST';
 
-                // Show loading message
+                // Show dynamic loading (non-blocking)
                 const loadingMsg = isUpdate ? 'Updating document...' : 'Creating document...';
-                await customAlert(loadingMsg, 'Please Wait');
+                showDynamicLoading(loadingMsg);
 
                 // Send request
                 const response = await fetch(url, {
@@ -712,6 +753,9 @@ function doSearch() {
                 });
 
                 const result = await response.json();
+
+                // Hide loading
+                hideDynamicLoading();
 
                 if (result.success) {
                     await customAlert(result.message || 'Document saved successfully', 'Success');
@@ -737,6 +781,8 @@ function doSearch() {
                 }
                 
             } catch (error) {
+                // Hide loading on error
+                hideDynamicLoading();
                 console.error('Error saving document:', error);
                 await customAlert('Network error: ' + error.message, 'Error');
             }
@@ -1860,6 +1906,9 @@ window.openItemLookup = openItemLookup;
 window.closeItemLookup = closeItemLookup;
 window.closeItemModal = closeItemLookup; // Alias for ModalHistoryManager
 window.closeCustomAlert = closeCustomAlert;
+window.showDynamicLoading = showDynamicLoading;
+window.hideDynamicLoading = hideDynamicLoading;
+window.updateLoadingMessage = updateLoadingMessage;
 window.toggleDocTypeDropdown = toggleDocTypeDropdown;
 window.selectDocumentType = selectDocumentType;
 window.openDetailWithDocType = openDetailWithDocType;
