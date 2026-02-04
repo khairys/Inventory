@@ -1238,8 +1238,17 @@
 
         // Handle App Dept Action
         window.handleAppDept = async function(trxUid, docNo) {
+            // Check if already approving (prevent double submit)
+            if (window._isApproving) {
+                console.warn('Approval already in progress, ignoring duplicate request');
+                return;
+            }
+            
             const confirmed = await customConfirm(`Approve document ${docNo}?`, 'Department Approval');
             if (!confirmed) return;
+
+            // Set flag to prevent double submit
+            window._isApproving = true;
 
             const url = window.APP_ROUTES.materialReceivedActionAppDept.replace('__TRXUID__', trxUid);
             
@@ -1258,6 +1267,7 @@
                 if (!contentType || !contentType.includes('application/json')) {
                     const text = await response.text();
                     console.error('Non-JSON response:', text);
+                    window._isApproving = false; // Reset flag
                     await customAlert('Server returned an invalid response. Please check console for details.', 'Error');
                     return;
                 }
@@ -1265,29 +1275,16 @@
                 const data = await response.json();
                 
                 if (data.success) {
-                    // Check if it's inter-warehouse (has receive_doc_no)
-                    if (data.data && data.data.receive_doc_no) {
-                        await customAlert(
-                            `<div class="text-center">
-                                <div class="text-5xl mb-3">✓</div>
-                                <div class="text-lg font-semibold mb-2">Inter-Warehouse Transfer Approved</div>
-                                <div class="text-sm text-gray-600">
-                                    <strong>Issued Doc:</strong> ${data.data.doc_no}<br>
-                                    <strong>Receive Doc:</strong> ${data.data.receive_doc_no}<br>
-                                    <strong>Approved by:</strong> ${data.data.approved_by || 'System'}
-                                </div>
-                            </div>`,
-                            'Success'
-                        );
-                    } else {
-                        await customAlert(data.message, 'Success');
-                    }
+                    // Keep flag true until page reloads
+                    // Reload without showing modal notification
                     window.location.reload();
                 } else {
+                    window._isApproving = false; // Reset flag on error
                     await customAlert('Error: ' + data.message, 'Error');
                 }
             } catch (error) {
                 console.error('Error:', error);
+                window._isApproving = false; // Reset flag on error
                 await customAlert('An error occurred while approving the document: ' + error.message, 'Error');
             }
         };

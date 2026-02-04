@@ -147,6 +147,36 @@ class ReceivedController extends Controller
                 'EXEC SP_Gridutama_RMIN @nGrid=?, @nModuleId=?, @cLocation=?, @nPeriode=?, @nDeptId=?, @nDateFrom=?, @nDateTo=?',
                 [1, 83, 'SKI', $periodeParam, $deptId, $dateFrom, $dateTo]
             ));
+            
+            // SP_Gridutama_RMIN menampilkan 2 jenis data:
+            // 1. Data dari INV_MR_RECEIVE (ModuleId=83) - document yang dibuat langsung di Material Receive
+            // 2. Data dari INV_MR_ISSUED (ModuleId=84) - inter-warehouse yang menunggu approval
+            //
+            // Filter rule:
+            // - Jika ModuleId = 83 (dari INV_MR_RECEIVE): tampilkan SEMUA status (termasuk OPEN)
+            // - Jika ModuleId = 84 (dari INV_MR_ISSUED): hanya tampilkan yang sudah PRINTED (status >= 2)
+            //
+            // Ini memastikan:
+            // ✓ Document yang dibuat di Material Receive tetap tampil (status OPEN OK)
+            // ✓ Document dari Material Issued hanya tampil setelah di-print
+            $receivedItems = $receivedItems->filter(function($item) {
+                $moduleId = (int)($item->ModuleId ?? 0);
+                $lastDocStatus = (int)($item->LastDocStatus ?? 0);
+                
+                // Jika dari INV_MR_RECEIVE (ModuleId=83), tampilkan semua
+                if ($moduleId === 83) {
+                    return true;
+                }
+                
+                // Jika dari INV_MR_ISSUED (ModuleId=84), hanya tampilkan yang sudah printed
+                if ($moduleId === 84) {
+                    return $lastDocStatus >= 2;
+                }
+                
+                // Default: tampilkan (untuk data tanpa ModuleId)
+                return true;
+            });
+            
         } catch (\Exception $e) {
             Log::error('SP_Gridutama_RMIN Error/Timeout', [
                 'error' => $e->getMessage(),
@@ -1521,9 +1551,6 @@ return response()->json([
 
     /**
      * Approve Document by Department - Update LastDocStatus to 3 and Editable to 0
-     * 
-     * IMPORTANT: SP_Gridutama_RMIN returns data from BOTH INV_MR_Receive and INV_MR_Issued,
-     * so we need to check both tables when updating document status.
      */
     public function approveDept($trxUid)
     {
@@ -1573,6 +1600,59 @@ return response()->json([
                 ], 404);
             }
 
+            // Check if this is inter-warehouse transfer
+            $isInterWarehouse = ($sourceTable === 'INV_MR_Issued' && 
+                                 isset($document->DeptIdFrom) && 
+                                 $document->DeptIdFrom != 0 && 
+                                 $document->DeptIdFrom !== null);
+
+            // Pre-check: Prevent double submit for inter-warehouse transfers
+            if ($isInterWarehouse) {
+                $existingReceive = DB::selectOne(
+                    "SELECT DocNo FROM INV_MR_Receive WITH (NOLOCK) WHERE RefNumber = ?",
+                    [$document->DocNo]
+                );
+                
+                if ($existingReceive) {
+                    Log::info('[AppDept] Document already approved', [
+                        'path' => 'INTER_WAREHOUSE_DOUBLE_SUBMIT_PREVENTED',
+                        'issued_doc' => $document->DocNo,
+                        'receive_doc' => $existingReceive->DocNo
+                    ]);
+                    
+                    return response()->json([
+                        'success' => true,
+                        'message' => 'Document already approved.',
+                        'data' => [
+                            'trx_uid' => $trxUid,
+                            'doc_no' => $document->DocNo,
+                            'receive_doc' => $existingReceive->DocNo,
+                            'last_doc_status' => 3,
+                            'editable' => 0,
+                            'note' => 'Idempotent operation - document was already approved'
+                        ]
+                    ]);
+                }
+                
+                // Check if already approved
+                if ($document->LastDocStatus >= 3) {
+                    Log::info('[AppDept] Document already approved', [
+                        'path' => 'INTER_WAREHOUSE_STATUS_ALREADY_APPROVED',
+                        'issued_doc' => $document->DocNo
+                    ]);
+                    
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Document has already been approved.',
+                        'data' => [
+                            'trx_uid' => $trxUid,
+                            'doc_no' => $document->DocNo,
+                            'last_doc_status' => $document->LastDocStatus
+                        ]
+                    ], 400);
+                }
+            }
+
             // Validate document can be approved (must be Printed status = 2)
             if ($document->LastDocStatus < 2) {
                 return response()->json([
@@ -1587,12 +1667,6 @@ return response()->json([
                     'message' => 'Document has already been approved.'
                 ], 400);
             }
-
-            // Check if this is inter-warehouse transfer (DeptIdFrom != 0)
-            $isInterWarehouse = ($sourceTable === 'INV_MR_Issued' && 
-                                 isset($document->DeptIdFrom) && 
-                                 $document->DeptIdFrom != 0 && 
-                                 $document->DeptIdFrom !== null);
 
             if ($isInterWarehouse) {
                 // Inter-warehouse transfer: approve Issued document and create Receive document
@@ -1626,10 +1700,12 @@ return response()->json([
                     ], 500);
                 }
 
-                // Call SP to approve Issued and create Receive document
-                // SP handles: INSERT Receive header & detail, UPDATE Issued status, INSERT ZLOG_Tran
+                // Execute SP to approve and create Receive document
                 try {
-                    $result = DB::select("EXEC SP_Save_ApproveRMIN ?, ?, ?, ?, ?, ?, ?, ?", [
+                    $pdo = DB::connection()->getPdo();
+                    $stmt = $pdo->prepare("EXEC SP_Save_ApproveRMIN ?, ?, ?, ?, ?, ?, ?, ?");
+                    
+                    $params = [
                         $userId,
                         $seriesNumTerima,
                         $trxUid,
@@ -1638,19 +1714,57 @@ return response()->json([
                         $docNoTerima,
                         $docNumTerima,
                         $document->DeptIdTo
-                    ]);
+                    ];
+                    
+                    $stmt->execute($params);
+                    
+                    // Skip row count result sets, get final SELECT result
+                    $finalResult = null;
+                    do {
+                        $columnCount = $stmt->columnCount();
+                        
+                        if ($columnCount > 0) {
+                            $rows = $stmt->fetchAll(\PDO::FETCH_OBJ);
+                            
+                            if (!empty($rows) && isset($rows[0]->RecStat)) {
+                                $finalResult = $rows[0];
+                                break;
+                            }
+                        }
+                    } while ($stmt->nextRowset());
+                    
+                    // Validate SP result
+                    if (!$finalResult || !isset($finalResult->RecStat)) {
+                        throw new \Exception("SP did not return expected result set with RecStat");
+                    }
+                    
+                    $recStat = $finalResult->RecStat;
+                    $infoMsg = $finalResult->Info ?? 'No message returned';
 
-                    $spResult = !empty($result) ? $result[0] : null;
-                    $recStat = $spResult->RecStat ?? 'UNKNOWN';
-                    $infoMsg = $spResult->Info ?? 'No message returned';
-
-                    if ($recStat !== 'YES') {
+                    // Check if document already approved
+                    $alreadyApproved = (
+                        $recStat !== 'YES' && 
+                        (stripos($infoMsg, 'approved') !== false || stripos($infoMsg, 'has approved') !== false)
+                    );
+                    
+                    if ($alreadyApproved) {
+                        Log::info('[AppDept] Document already approved', [
+                            'path' => 'INTER_WAREHOUSE_IDEMPOTENT',
+                            'issued_doc' => $document->DocNo,
+                            'receive_doc' => $docNoTerima
+                        ]);
+                    } elseif ($recStat !== 'YES') {
                         throw new \Exception("SP returned failure: $infoMsg");
+                    } else {
+                        Log::info('[AppDept] Approval successful', [
+                            'path' => 'INTER_WAREHOUSE_SP_SUCCESS',
+                            'issued_doc' => $document->DocNo,
+                            'receive_doc' => $docNoTerima
+                        ]);
                     }
                     
                 } catch (\Exception $spError) {
-                    // SP may fail to return result set but still complete the transaction
-                    // Verify actual database state before returning error
+                    // Verify database state to detect successful transaction despite error
                     $verifyIssued = DB::selectOne(
                         "SELECT LastDocStatus, Editable FROM dbo.INV_MR_Issued WHERE TRX_UID = ?",
                         [$trxUid]
@@ -1670,15 +1784,24 @@ return response()->json([
                     );
                     
                     if (!$actuallySucceeded) {
+                        Log::error('[AppDept] Approval failed', [
+                            'path' => 'INTER_WAREHOUSE_FAILED',
+                            'issued_doc' => $document->DocNo
+                        ]);
                         return response()->json([
                             'success' => false,
                             'message' => 'Failed to approve via SP: ' . $spError->getMessage()
                         ], 500);
                     }
-                    // If succeeded, continue to register document number
+                    
+                    Log::warning('[AppDept] Error recovery successful', [
+                        'path' => 'INTER_WAREHOUSE_ERROR_RECOVERY',
+                        'issued_doc' => $document->DocNo,
+                        'receive_doc' => $docNoTerima
+                    ]);
                 }
                 
-                // Register document number to ZDOC_RegisterNumber for audit trail
+                // Register document number for audit trail
                 try {
                     DB::statement("EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?", [
                         date('Y'),
@@ -1687,7 +1810,7 @@ return response()->json([
                         $userId
                     ]);
                 } catch (\Exception $registerError) {
-                    // Continue even if registration fails - main approval already succeeded
+                    // Continue even if registration fails
                 }
                 
                 return response()->json([
@@ -1708,6 +1831,11 @@ return response()->json([
             } else {
                 // Non-inter-warehouse: manual status update (SP not used for this flow)
                 // We must manually UPDATE status and INSERT activity log
+                Log::info('[AppDept] Processing via manual UPDATE (non-inter-warehouse)', [
+                    'path' => 'NON_INTER_WAREHOUSE_MANUAL',
+                    'doc_no' => $document->DocNo,
+                    'source_table' => $sourceTable
+                ]);
 
                 DB::update(
                     "UPDATE dbo.$sourceTable SET LastDocStatus = 3, Editable = 0 WHERE TRX_UID = ?",
