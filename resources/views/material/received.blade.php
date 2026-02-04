@@ -32,6 +32,7 @@
             materialReceivedDetails: '{{ route("material.received.details", ["trxUid" => "__ID__"]) }}'.replace('/__ID__', ''),
             materialReceivedUpdateDetails: '{{ route("material.received.update-details") }}',
             materialReceivedExport: '{{ route("material.received.export") }}',
+            materialReceivedExportDetail: '{{ route("material.received.export-detail", ["docNo" => "__ID__"]) }}'.replace('/__ID__', ''),
             materialReceivedDepartments: '{{ route("material.received.departments") }}',
             materialReceivedDocumentSeries: '{{ route("material.received.document-series") }}',
             materialReceivedSearchItems: '{{ route("material.received.search-items") }}',
@@ -421,7 +422,7 @@
                             </button>
                             
                             @if(can_perform_action(83, 'EXPORT'))
-                            <a id="btnExcelDetail" href="{{ route('material.received.export', ['search' => $search ?? '', 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}" 
+                            <a id="btnExcelDetail" href="#" 
                                class="px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg hover:bg-emerald-100 hover:border-emerald-300 text-xs font-medium transition-all duration-300 flex items-center gap-1">
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> <span>To Excel</span>
                             </a>

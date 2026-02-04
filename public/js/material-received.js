@@ -666,6 +666,14 @@
                             };
                         }
                         
+                        // Update tombol "To Excel" untuk export detail dokumen ini
+                        const btnExcelDetail = document.getElementById('btnExcelDetail');
+                        if (btnExcelDetail && currentDocument.DocNo) {
+                            const exportUrl = `${window.APP_ROUTES.materialReceivedExportDetail}/${currentDocument.DocNo}`;
+                            btnExcelDetail.href = exportUrl;
+                            console.log('Updated export detail URL:', exportUrl);
+                        }
+                        
                         populateForm();
                     } else {
                         await customAlert('Failed to load document: ' + data.message, 'Error');

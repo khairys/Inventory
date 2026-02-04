@@ -56,6 +56,7 @@ Route::middleware(['user.session'])->group(function () {
             Route::get('/details/{trxUid}', [ReceivedController::class, 'getDetails'])->name('details');
             Route::post('/update-details', [ReceivedController::class, 'updateDetails'])->name('update-details');
             Route::get('/export', [ReceivedController::class, 'export'])->name('export');
+            Route::get('/export-detail/{docNo}', [ReceivedController::class, 'exportDetail'])->name('export-detail');
             Route::get('/departments', [ReceivedController::class, 'getDepartments'])->name('departments');
             Route::get('/document-series', [ReceivedController::class, 'getDocumentSeries'])->name('document-series');
             Route::get('/search-items', [ReceivedController::class, 'searchItems'])->name('search-items');

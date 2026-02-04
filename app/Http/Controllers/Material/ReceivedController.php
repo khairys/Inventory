@@ -356,17 +356,26 @@ return response()->json([
         
         $dateFromInput = $request->input('date_from');
         $dateToInput = $request->input('date_to');
-        $usingDateFilter = (!empty($dateFromInput) || !empty($dateToInput));
         
-        if ($usingDateFilter) {
+        // Generate date range dari periode untuk perbandingan
+        $year = (int) substr($periode, 0, 4);
+        $month = (int) substr($periode, 4, 2);
+        $periodeStartDate = sprintf('%04d-%02d-01', $year, $month);
+        $periodeEndDate = date('Y-m-t', strtotime($periodeStartDate));
+        
+        // Cek apakah user menggunakan date filter manual atau periode
+        // Jika date input sama persis dengan date dari periode, berarti pakai periode
+        $isUsingPeriode = ($dateFromInput === $periodeStartDate && $dateToInput === $periodeEndDate);
+        
+        if (!$isUsingPeriode && (!empty($dateFromInput) || !empty($dateToInput))) {
+            // User pakai date filter manual
             $dateFrom = $dateFromInput ?: date('Y-m-01');
             $dateTo = $dateToInput ?: date('Y-m-d');
             $periodeParam = 0;
         } else {
-            $year = (int) substr($periode, 0, 4);
-            $month = (int) substr($periode, 4, 2);
-            $dateFrom = sprintf('%04d-%02d-01', $year, $month);
-            $dateTo = date('Y-m-t', strtotime($dateFrom));
+            // User pakai periode
+            $dateFrom = $periodeStartDate;
+            $dateTo = $periodeEndDate;
             $periodeParam = $periode;
         }
         
@@ -377,6 +386,27 @@ return response()->json([
             'EXEC SP_Gridutama_RMIN @nGrid=?, @nModuleId=?, @cLocation=?, @nPeriode=?, @nDeptId=?, @nDateFrom=?, @nDateTo=?',
             [1, 83, 'SKI', $periodeParam, $deptId, $dateFrom, $dateTo]
         ));
+
+        // Filter rule sama seperti di index():
+        // - Jika ModuleId = 83 (dari INV_MR_RECEIVE): tampilkan SEMUA status (termasuk OPEN)
+        // - Jika ModuleId = 84 (dari INV_MR_ISSUED): hanya tampilkan yang sudah PRINTED (status >= 2)
+        $receivedItems = $receivedItems->filter(function($item) {
+            $moduleId = (int)($item->ModuleId ?? 0);
+            $lastDocStatus = (int)($item->LastDocStatus ?? 0);
+            
+            // Jika dari INV_MR_RECEIVE (ModuleId=83), tampilkan semua
+            if ($moduleId === 83) {
+                return true;
+            }
+            
+            // Jika dari INV_MR_ISSUED (ModuleId=84), hanya tampilkan yang sudah printed/approved
+            if ($moduleId === 84) {
+                return $lastDocStatus >= 2;
+            }
+            
+            // Default: tampilkan (untuk data tanpa ModuleId)
+            return true;
+        });
 
         if (!empty($search)) {
             $receivedItems = $receivedItems->filter(fn($item) => 
@@ -418,12 +448,16 @@ return response()->json([
                 $deptTo = $dept->Department ?? 'OFFICE';
             }
             
-            $status = match($item->LastDocStatus) {
-                1 => 'Draft',
-                2 => $item->DataStatus ?? 'Dept Verified',
-                3 => $item->DataStatus ?? 'Verified',
-                default => 'Unknown'
-            };
+            // Map status berdasarkan LastDocStatus (sama seperti di view)
+            $lastDocStatus = (int)($item->LastDocStatus ?? 0);
+            if ($lastDocStatus == 1) {
+                $status = 'Open Data';
+            } elseif ($lastDocStatus == 3) {
+                $status = 'Dept Verified';
+            } else {
+                // Fallback ke DataStatus dari database
+                $status = $item->DataStatus ?? 'Unknown';
+            }
             
             $sheet->setCellValue('A' . $row, date('d/m/Y', strtotime($item->TRX_Date)));
             $sheet->setCellValue('B' . $row, $item->DocSeriesName ?? 'N/A');
@@ -451,6 +485,203 @@ return response()->json([
         
         $writer->save('php://output');
         exit;
+    }
+
+    /** Export detail dokumen tertentu ke Excel */
+    public function exportDetail($docNo)
+    {
+        if (!can_perform_action(self::MODULE_ID, 'EXPORT')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to export document details'
+            ], 403);
+        }
+        
+        Log::info('Export detail called for DocNo: ' . $docNo);
+        
+        try {
+            $sourceTable = 'INV_MR_Receive';
+            $spName = 'SP_AddEdit_INV_RMIN';
+            
+            // Cari dokumen dari INV_MR_Receive
+            $document = DB::selectOne(
+                "SELECT *, 'INV_MR_Receive' as SourceTable FROM INV_MR_Receive WHERE DocNo = ?",
+                [$docNo]
+            );
+            
+            // Jika tidak ada, cek di INV_MR_Issued
+            if (!$document) {
+                $document = DB::selectOne(
+                    "SELECT *, 'INV_MR_Issued' as SourceTable FROM INV_MR_Issued WHERE DocNo = ?",
+                    [$docNo]
+                );
+                
+                if ($document) {
+                    $sourceTable = 'INV_MR_Issued';
+                    $spName = 'SP_AddEdit_INV_RMOUT';
+                }
+            }
+            
+            if (!$document) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Document not found'
+                ], 404);
+            }
+            
+            Log::info('Document found for export', ['docNo' => $docNo, 'trx_uid' => $document->TRX_UID, 'source' => $sourceTable]);
+            
+            // Ambil detail items
+            try {
+                $items = DB::select("EXEC $spName ?", [$document->TRX_UID]);
+                Log::info('Items from SP:', ['count' => count($items), 'sp' => $spName]);
+            } catch (\Exception $spError) {
+                Log::warning('SP failed, using fallback query', ['error' => $spError->getMessage()]);
+                // Fallback: query langsung
+                if ($sourceTable === 'INV_MR_Issued') {
+                    $items = DB::select("
+                        SELECT 
+                            d.*,
+                            i.ItemName,
+                            ISNULL(s.SpecDescription, '') as Brand,
+                            u.Uom as UnitContent,
+                            d.QtyOut as QtyTotal,
+                            d.UomOut as UomContent
+                        FROM INV_MR_IssuedDetail d
+                        LEFT JOIN FA_ItemMasterData i ON d.ItemCode = i.ItemCode
+                        LEFT JOIN FA_mSpec07 s ON i.Spec07 = s.Id
+                        LEFT JOIN INV_mUOM u ON d.UomOut = u.Id
+                        WHERE d.TRX_UID = ?
+                    ", [$document->TRX_UID]);
+                } else {
+                    $items = DB::select("
+                        SELECT 
+                            d.*,
+                            i.ItemName,
+                            ISNULL(s.SpecDescription, '') as Brand,
+                            u.Uom as UnitContent,
+                            d.QtyTotal,
+                            d.UomContent
+                        FROM INV_MR_ReceiveDetail d
+                        LEFT JOIN FA_ItemMasterData i ON d.ItemCode = i.ItemCode
+                        LEFT JOIN FA_mSpec07 s ON i.Spec07 = s.Id
+                        LEFT JOIN INV_mUOM u ON d.UomContent = u.Id
+                        WHERE d.TRX_UID = ?
+                    ", [$document->TRX_UID]);
+                }
+            }
+
+            // Get department names
+            $deptFrom = 'N/A';
+            $deptTo = 'OFFICE';
+            
+            if ($document->DeptIdFrom ?? null) {
+                $dept = DB::selectOne("SELECT Department FROM V_HR_mOrganization WHERE Id = ?", [$document->DeptIdFrom]);
+                $deptFrom = $dept->Department ?? 'N/A';
+            }
+            
+            if ($document->DeptIdTo ?? null) {
+                $dept = DB::selectOne("SELECT Department FROM V_HR_mOrganization WHERE Id = ?", [$document->DeptIdTo]);
+                $deptTo = $dept->Department ?? 'OFFICE';
+            }
+
+            // Map status
+            $lastDocStatus = (int)($document->LastDocStatus ?? 0);
+            if ($lastDocStatus == 1) {
+                $status = 'Open Data';
+            } elseif ($lastDocStatus == 3) {
+                $status = 'Dept Verified';
+            } else {
+                $status = $document->DataStatus ?? 'Unknown';
+            }
+
+            $spreadsheet = new Spreadsheet();
+            $sheet = $spreadsheet->getActiveSheet();
+            $spreadsheet->getProperties()
+                ->setCreator("IMAP Inventory")
+                ->setTitle("Material Received Detail - " . $docNo);
+
+            // Header title
+            $sheet->mergeCells('A1:H1');
+            $sheet->setCellValue('A1', 'MATERIAL RECEIVED DETAIL');
+            $sheet->getStyle('A1')->applyFromArray([
+                'font' => ['bold' => true, 'size' => 14],
+                'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER]
+            ]);
+
+            // Document information
+            $row = 3;
+            $sheet->setCellValue('A' . $row, 'Doc No:');
+            $sheet->setCellValue('B' . $row, $document->DocNo);
+            $sheet->setCellValue('D' . $row, 'Date:');
+            $sheet->setCellValue('E' . $row, date('d/m/Y', strtotime($document->TRX_Date ?? now())));
+            $row++;
+            
+            $sheet->setCellValue('A' . $row, 'From Dept:');
+            $sheet->setCellValue('B' . $row, $deptFrom);
+            $sheet->setCellValue('D' . $row, 'To Dept:');
+            $sheet->setCellValue('E' . $row, $deptTo);
+            $row++;
+            
+            $sheet->setCellValue('A' . $row, 'Ship To:');
+            $sheet->setCellValue('B' . $row, '');
+            $sheet->setCellValue('D' . $row, 'Vehicle:');
+            $sheet->setCellValue('E' . $row, '');
+            $row++;
+            
+            $sheet->setCellValue('A' . $row, 'Driver:');
+            $sheet->setCellValue('B' . $row, '');
+            $sheet->setCellValue('D' . $row, 'Status:');
+            $sheet->setCellValue('E' . $row, $status);
+            $row += 2;
+
+            // Table headers
+            $headers = ['PO No', 'Item Code', 'Item Name', 'Brand', 'Received Qty', 'Receive Remain', 'Unit Received', 'Item Remark'];
+            $col = 0;
+            foreach ($headers as $header) {
+                $sheet->setCellValue(chr(65 + $col) . $row, $header);
+                $col++;
+            }
+
+            $sheet->getStyle('A' . $row . ':H' . $row)->applyFromArray([
+                'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+                'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '4472C4']],
+                'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
+                'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN]]
+            ]);
+
+            // Detail items
+            $row++;
+            foreach ($items as $item) {
+                $sheet->setCellValue('A' . $row, $item->DocPurchase ?? '');
+                $sheet->setCellValue('B' . $row, $item->ItemCode ?? '');
+                $sheet->setCellValue('C' . $row, $item->ItemName ?? '');
+                $sheet->setCellValue('D' . $row, $item->Brand ?? '--');
+                $sheet->setCellValue('E' . $row, $item->QtyTotal ?? 0);
+                $sheet->setCellValue('F' . $row, $item->ReceiveRemain ?? 0);
+                $sheet->setCellValue('G' . $row, $item->UnitContent ?? 'Pcs');
+                $sheet->setCellValue('H' . $row, $item->LineRemark ?? '');
+                $row++;
+            }
+
+            foreach (range('A', 'H') as $col) {
+                $sheet->getColumnDimension($col)->setAutoSize(true);
+            }
+
+            $writer = new Xlsx($spreadsheet);
+            header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            header('Content-Disposition: attachment;filename="Material_Received_Detail_' . $docNo . '_' . date('Ymd_His') . '.xlsx"');
+            header('Cache-Control: max-age=0');
+            
+            $writer->save('php://output');
+            exit;
+        } catch (\Exception $e) {
+            Log::error('Error exporting received detail', [
+                'docNo' => $docNo,
+                'error' => $e->getMessage()
+            ]);
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
     }
 
     /** Tampilkan detail dokumen */
