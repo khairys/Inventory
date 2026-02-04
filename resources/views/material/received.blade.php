@@ -316,12 +316,14 @@
                                                             Cancel
                                                         </span>
                                                     </a>
+                                                    @if($item->LastDocStatus < 3)
                                                     <a href="#" class="block px-4 py-2 text-xs text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors" onclick="event.preventDefault(); event.stopPropagation(); handleAction('appDept', '{{ $item->TRX_UID }}', '{{ $item->DocNo }}')">
                                                         <span class="flex items-center gap-2">
                                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                                             AppDept
                                                         </span>
                                                     </a>
+                                                    @endif
                                                     <a href="#" class="block px-4 py-2 text-xs text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors" onclick="event.preventDefault(); event.stopPropagation(); handleAction('print', '{{ $item->TRX_UID }}', '{{ $item->DocNo }}')">
                                                         <span class="flex items-center gap-2">
                                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
@@ -349,13 +351,7 @@
                                     <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->Remarks ?? '' }}</td>
                                     <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->Operator ?? 'N/A' }}</td>
                                     <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->CreatedDate ? date('d/m/Y', strtotime($item->CreatedDate)) : '-' }}</td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700">
-                                        @if($item->PaymentDue && $item->PaymentDue != '1900-01-01')
-                                            {{ date('d/m/Y', strtotime($item->PaymentDue)) }}
-                                        @else
-                                            <span class="text-gray-400" title="Not applicable for internal transfer">N/A</span>
-                                        @endif
-                                    </td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->PaymentDue ? date('d/m/Y', strtotime($item->PaymentDue)) : '-' }}</td>
                                     <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->BPName ?? '-' }}</td>
                                     <td class="px-2 py-1.5 text-center">
                                         @php

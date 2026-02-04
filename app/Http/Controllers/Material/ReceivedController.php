@@ -1595,19 +1595,12 @@ return response()->json([
                                  $document->DeptIdFrom !== null);
 
             if ($isInterWarehouse) {
-                // INTER-WAREHOUSE: Use SP_Save_ApproveRMIN
-                Log::info('Processing inter-warehouse approval via SP_Save_ApproveRMIN', [
-                    'trx_uid' => $trxUid,
-                    'doc_no' => $document->DocNo,
-                    'dept_from' => $document->DeptIdFrom,
-                    'dept_to' => $document->DeptIdTo
-                ]);
-
+                // Inter-warehouse transfer: approve Issued document and create Receive document
                 $seriesNumTerima = 238; // Series untuk Material Received
                 $currentDate = date('Y-m-d');
                 
                 try {
-                    // Step 1: Generate document number for Receive
+                    // Generate document number for new Receive document
                     $docNumberResult = DB::select("EXEC SP_ZDocNumbering ?, ?", [
                         $currentDate,
                         $seriesNumTerima
@@ -1625,112 +1618,110 @@ return response()->json([
                     if (!$newTrxUid || !$docNoTerima || !$docNumTerima) {
                         throw new \Exception('SP_ZDocNumbering did not return required values');
                     }
-
-                    Log::info('Generated receive document number', [
-                        'new_trx_uid' => $newTrxUid,
-                        'doc_no_terima' => $docNoTerima,
-                        'doc_num_terima' => $docNumTerima
-                    ]);
                     
                 } catch (\Exception $docNumError) {
-                    Log::error('SP_ZDocNumbering failed', [
-                        'error' => $docNumError->getMessage(),
-                        'series' => $seriesNumTerima,
-                        'date' => $currentDate
-                    ]);
-                    
                     return response()->json([
                         'success' => false,
                         'message' => 'Failed to generate document number: ' . $docNumError->getMessage()
                     ], 500);
                 }
 
-                // Step 2: Call SP_Save_ApproveRMIN
+                // Call SP to approve Issued and create Receive document
+                // SP handles: INSERT Receive header & detail, UPDATE Issued status, INSERT ZLOG_Tran
                 try {
-                    // SP returns a result set with RecStat and Info columns
                     $result = DB::select("EXEC SP_Save_ApproveRMIN ?, ?, ?, ?, ?, ?, ?, ?", [
-                        $userId,              // @nUserId
-                        $seriesNumTerima,     // @nSeriesNumTerima (238)
-                        $trxUid,              // @cTRX_UID_Serah
-                        $document->DocNo,     // @cDocSerah
-                        $newTrxUid,           // @cTRX_UID_Terima
-                        $docNoTerima,         // @cDocTerima
-                        $docNumTerima,        // @nDocNum_Terima
-                        $document->DeptIdTo   // @nDeptId
+                        $userId,
+                        $seriesNumTerima,
+                        $trxUid,
+                        $document->DocNo,
+                        $newTrxUid,
+                        $docNoTerima,
+                        $docNumTerima,
+                        $document->DeptIdTo
                     ]);
 
-                    // Check SP result
                     $spResult = !empty($result) ? $result[0] : null;
                     $recStat = $spResult->RecStat ?? 'UNKNOWN';
                     $infoMsg = $spResult->Info ?? 'No message returned';
 
-                    Log::info('SP_Save_ApproveRMIN executed', [
-                        'issued_trx_uid' => $trxUid,
-                        'issued_doc_no' => $document->DocNo,
-                        'receive_trx_uid' => $newTrxUid,
-                        'receive_doc_no' => $docNoTerima,
-                        'sp_result' => $spResult,
-                        'rec_stat' => $recStat,
-                        'info_msg' => $infoMsg
-                    ]);
-
-                    // Check if SP succeeded
                     if ($recStat !== 'YES') {
                         throw new \Exception("SP returned failure: $infoMsg");
                     }
                     
-                    return response()->json([
-                        'success' => true,
-                        'message' => 'Inter-warehouse transfer approved successfully. Receive document created.',
-                        'data' => [
-                            'trx_uid' => $trxUid,
-                            'doc_no' => $document->DocNo,
-                            'receive_trx_uid' => $newTrxUid,
-                            'receive_doc_no' => $docNoTerima,
-                            'last_doc_status' => 3,
-                            'editable' => 0,
-                            'source_table' => $sourceTable,
-                            'approved_by' => $user['UserName'] ?? 'Unknown'
-                        ]
-                    ]);
-                    
                 } catch (\Exception $spError) {
-                    Log::error('SP_Save_ApproveRMIN failed', [
-                        'error' => $spError->getMessage(),
-                        'trxUid' => $trxUid,
-                        'trace' => $spError->getTraceAsString()
-                    ]);
+                    // SP may fail to return result set but still complete the transaction
+                    // Verify actual database state before returning error
+                    $verifyIssued = DB::selectOne(
+                        "SELECT LastDocStatus, Editable FROM dbo.INV_MR_Issued WHERE TRX_UID = ?",
+                        [$trxUid]
+                    );
                     
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Failed to approve via SP: ' . $spError->getMessage()
-                    ], 500);
+                    $verifyReceive = DB::selectOne(
+                        "SELECT TRX_UID, LastDocStatus FROM dbo.INV_MR_Receive WHERE TRX_UID = ?",
+                        [$newTrxUid]
+                    );
+                    
+                    $actuallySucceeded = (
+                        $verifyIssued && 
+                        $verifyIssued->LastDocStatus == 3 && 
+                        $verifyIssued->Editable == 0 &&
+                        $verifyReceive &&
+                        $verifyReceive->LastDocStatus == 3
+                    );
+                    
+                    if (!$actuallySucceeded) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Failed to approve via SP: ' . $spError->getMessage()
+                        ], 500);
+                    }
+                    // If succeeded, continue to register document number
                 }
+                
+                // Register document number to ZDOC_RegisterNumber for audit trail
+                try {
+                    DB::statement("EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?", [
+                        date('Y'),
+                        $seriesNumTerima,
+                        $docNumTerima,
+                        $userId
+                    ]);
+                } catch (\Exception $registerError) {
+                    // Continue even if registration fails - main approval already succeeded
+                }
+                
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Inter-warehouse transfer approved successfully. Receive document created.',
+                    'data' => [
+                        'trx_uid' => $trxUid,
+                        'doc_no' => $document->DocNo,
+                        'receive_trx_uid' => $newTrxUid,
+                        'receive_doc_no' => $docNoTerima,
+                        'last_doc_status' => 3,
+                        'editable' => 0,
+                        'source_table' => $sourceTable,
+                        'approved_by' => $user['UserName'] ?? 'Unknown'
+                    ]
+                ]);
 
             } else {
-                // NON-INTER-WAREHOUSE: Simple status update
-                Log::info('Processing non-inter-warehouse approval via direct UPDATE', [
-                    'trx_uid' => $trxUid,
-                    'doc_no' => $document->DocNo,
-                    'source_table' => $sourceTable
-                ]);
+                // Non-inter-warehouse: manual status update (SP not used for this flow)
+                // We must manually UPDATE status and INSERT activity log
 
                 DB::update(
                     "UPDATE dbo.$sourceTable SET LastDocStatus = 3, Editable = 0 WHERE TRX_UID = ?",
                     [$trxUid]
                 );
 
-                // Log aktivitas approval ke ZLOG_Tran
+                // Log approval activity
                 try {
                     DB::insert(
                         "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
                         [$trxUid, 3, $userId, null]
                     );
                 } catch (\Exception $logError) {
-                    Log::warning('Failed to log approval activity', [
-                        'error' => $logError->getMessage(),
-                        'trx_uid' => $trxUid
-                    ]);
+                    // Continue even if activity logging fails
                 }
 
                 return response()->json([
@@ -1747,12 +1738,6 @@ return response()->json([
             }
 
         } catch (\Exception $e) {
-            Log::error('Error approving document', [
-                'error' => $e->getMessage(),
-                'trx_uid' => $trxUid,
-                'trace' => $e->getTraceAsString()
-            ]);
-
             return response()->json([
                 'success' => false,
                 'message' => 'Error approving document: ' . $e->getMessage()
