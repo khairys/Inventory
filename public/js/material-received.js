@@ -1,4 +1,4 @@
-﻿
+
         // Variabel global
         let receivedDocumentTypes = [];
         let currentDocSeries = null;
@@ -8,6 +8,9 @@
         let alertCallback = null;
         let hasFormChanged = false;
         let originalFormData = {};
+        
+        // Use Modal History Manager
+        const ModalHistory = window.ModalHistoryManager;
         
         // Fungsi Custom Alert
         function customAlert(message, title = 'Alert') {
@@ -23,6 +26,7 @@
                 document.getElementById('alertBtnOk').textContent = 'OK';
                 document.getElementById('customAlert').style.display = 'flex';
                 document.body.classList.add('modal-open');
+                ModalHistory.pushModalState('customAlert', 'modal');
                 alertCallback = () => {
                     resolve(true);
                 };
@@ -42,6 +46,7 @@
                 document.getElementById('alertBtnOk').textContent = 'Yes';
                 document.getElementById('customAlert').style.display = 'flex';
                 document.body.classList.add('modal-open');
+                ModalHistory.pushModalState('customAlert', 'modal');
                 alertCallback = (result) => {
                     resolve(result);
                 };
@@ -51,6 +56,7 @@
         function closeCustomAlert(result) {
             document.getElementById('customAlert').style.display = 'none';
             document.body.classList.remove('modal-open');
+            ModalHistory.removeFromStack('customAlert');
             if (alertCallback) {
                 alertCallback(result);
                 alertCallback = null;
@@ -217,12 +223,14 @@
             document.getElementById('confirmModalTitle').textContent = title;
             document.getElementById('confirmModalMessage').textContent = message;
             document.getElementById('confirmModal').style.display = 'flex';
+            ModalHistory.pushModalState('confirmModal', 'modal');
         }
 
         // Tutup modal konfirmasi
         function closeConfirmModal() {
             document.getElementById('confirmModal').style.display = 'none';
             confirmModalCallback = null;
+            ModalHistory.removeFromStack('confirmModal');
         }
 
         // Konfirmasi aksi modal
@@ -620,6 +628,12 @@
             isEditMode = docNo !== null;
             selectedDocType = docType;
             
+            // Set callback untuk close detail view (hanya UI, state sudah di-handle popstate)
+            ModalHistory.setDetailViewCloseCallback(closeDetailViewUI);
+            
+            // Push state untuk detail view dan mark as open
+            ModalHistory.openDetailView();
+            
             // Hide list view and filter, show detail view
             document.getElementById('filter-section').style.display = 'none';
             document.getElementById('view-list').style.display = 'none';
@@ -781,7 +795,7 @@
                         <span class="inline-flex items-center px-2.5 py-1 bg-gradient-to-r from-emerald-50 to-green-50 text-emerald-700 border border-emerald-300 rounded text-xs font-medium shadow-sm">
                             <span style="font-size: 14px; margin-right: 4px;">${selectedDocType.icon}</span>
                             <span class="font-semibold">${selectedDocType.name}</span>
-                            <span class="mx-1.5 text-emerald-400">�</span>
+                            <span class="mx-1.5 text-emerald-400">?</span>
                             <span class="text-[10px] opacity-75">Series: ${selectedDocType.series}</span>
                         </span>
                     `;
@@ -1003,9 +1017,21 @@
             // Only show confirmation if form has been changed
             if (hasFormChanged) {
                 const confirmed = await customConfirm('Are you sure you want to go back? Unsaved changes will be lost.', 'Confirm Back');
-                if (!confirmed) return;
+                if (!confirmed) {
+                    // User cancelled, restore history state
+                    ModalHistory.restoreState();
+                    return;
+                }
             }
             
+            // Close via ModalHistory first (this will trigger popstate)
+            // But we need to close immediately without waiting for popstate
+            ModalHistory.closeDetailView();
+            closeDetailViewUI();
+        }
+        
+        // Close detail view UI (called from both button click and popstate)
+        function closeDetailViewUI() {
             document.getElementById('view-detail').style.display = 'none';
             document.getElementById('filter-section').style.display = 'block';
             document.getElementById('view-list').style.display = 'flex';
@@ -1180,6 +1206,7 @@
         // Add new item
         function addNewItem() {
             document.getElementById('itemModal').style.display = 'flex';
+            ModalHistory.pushModalState('itemModal', 'modal');
             searchItems();
         }
 
@@ -1272,11 +1299,13 @@
         // Close item modal
         function closeItemModal() {
             document.getElementById('itemModal').style.display = 'none';
+            ModalHistory.removeFromStack('itemModal');
         }
 
         // Open supplier lookup
         function openSupplierLookup() {
             document.getElementById('supplierModal').style.display = 'flex';
+            ModalHistory.pushModalState('supplierModal', 'modal');
             searchSuppliers();
         }
 
@@ -1299,6 +1328,7 @@
             
             // Show modal
             document.getElementById('itemLookupModal').style.display = 'flex';
+            ModalHistory.pushModalState('itemLookupModal', 'modal');
             
             // Focus search input
             setTimeout(() => {
@@ -1429,6 +1459,7 @@
         function closeItemLookupModal() {
             document.getElementById('itemLookupModal').style.display = 'none';
             selectedItems = [];
+            ModalHistory.removeFromStack('itemLookupModal');
         }
         
         function exportItemsToExcel() {
@@ -1483,6 +1514,7 @@
         // Close supplier modal
         function closeSupplierModal() {
             document.getElementById('supplierModal').style.display = 'none';
+            ModalHistory.removeFromStack('supplierModal');
         }
 
         // Period Modal Functions
@@ -1493,6 +1525,7 @@
         // Open period modal
         async function openPeriodModal() {
             document.getElementById('periodModal').style.display = 'flex';
+            ModalHistory.pushModalState('periodModal', 'modal');
             await loadPeriods();
         }
 
@@ -1712,6 +1745,7 @@
         // Close period modal
         function closePeriodModal() {
             document.getElementById('periodModal').style.display = 'none';
+            ModalHistory.removeFromStack('periodModal');
         }
 
         // Search on Enter key
@@ -1748,6 +1782,7 @@
             }
             
             modal.style.display = 'flex';
+            ModalHistory.pushModalState('itemPOPRModal', 'modal');
             selectedItemPOPR.clear();
             updateItemPOPRSelectedCount();
             updateToggleButtonState();
@@ -1766,6 +1801,7 @@
                 selectedItemPOPR.clear();
                 updateItemPOPRSelectedCount();
                 updateToggleButtonState();
+                ModalHistory.removeFromStack('itemPOPRModal');
             }
         }
 
@@ -2302,6 +2338,7 @@
                 // Show modal with loading state
                 document.getElementById('transactionLogModal').style.display = 'flex';
                 document.body.classList.add('modal-open');
+                ModalHistory.pushModalState('transactionLogModal', 'modal');
 
                 // Set loading state
                 const tbody = document.getElementById('transactionLogBody');
@@ -2429,6 +2466,7 @@
             document.body.classList.remove('modal-open');
             document.getElementById('logSearchInput').value = '';
             transactionLogData = [];
+            ModalHistory.removeFromStack('transactionLogModal');
         }
         
         // Export all required functions to global scope
@@ -2457,4 +2495,11 @@
         // window.searchTransactionLog = searchTransactionLog;
         // window.clearLogSearch = clearLogSearch;
         // window.closeTransactionLogModal = closeTransactionLogModal;
+
+        // ModalHistoryManager already auto-initialized
+        // All modal functions are ready to use
+        
+        // Expose closeCustomAlert untuk ModalHistoryManager
+        window.closeCustomAlert = closeCustomAlert;
+
 

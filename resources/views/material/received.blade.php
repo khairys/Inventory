@@ -21,6 +21,9 @@
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
     <link rel="stylesheet" href="{{ asset('css/material-received.css') }}?v={{ time() }}">
     
+    <!-- Modal History Manager - Must load before other JS -->
+    <script src="{{ asset('js/modal-history-manager.js') }}?v={{ time() }}"></script>
+    
     <!-- Konfigurasi Routes dan Data untuk JavaScript -->
     <script>
         window.APP_ROUTES = {

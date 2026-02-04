@@ -423,6 +423,9 @@
         </div>
     </div>
 
+    <!-- Modal History Manager (must load before material-stock.js) -->
+    <script src="{{ asset('js/modal-history-manager.js') }}?v={{ time() }}"></script>
+    
     <!-- Material Stock JavaScript -->
     <script src="{{ asset('js/material-stock.js') }}?v={{ time() }}"></script>
     

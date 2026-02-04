@@ -280,6 +280,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             // Show modal
             document.getElementById('stockCardModal').style.display = 'flex';
+            ModalHistory.pushModalState('stockCardModal', 'modal');
 
             // Load stock card data
             loadStockCardData(itemCode, dateFrom, dateTo);
@@ -409,6 +410,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         function closeStockCardModal() {
             document.getElementById('stockCardModal').style.display = 'none';
+            ModalHistory.removeFromStack('stockCardModal');
             document.getElementById('stockCardSearch').value = '';
             stockCardData = [];
         }
@@ -476,6 +478,7 @@ document.addEventListener('DOMContentLoaded', function() {
             
             // Show modal
             document.getElementById('priceHistoryModal').style.display = 'flex';
+            ModalHistory.pushModalState('priceHistoryModal', 'modal');
             
             // Load price history data
             loadPriceHistoryData(itemCode, dateFrom, dateTo);
@@ -597,6 +600,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         function closePriceHistoryModal() {
             document.getElementById('priceHistoryModal').style.display = 'none';
+            ModalHistory.removeFromStack('priceHistoryModal');
             document.getElementById('priceHistorySearchField').value = '';
             document.getElementById('priceHistorySearch').value = '';
             priceHistoryData = [];
@@ -608,6 +612,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 closePriceHistoryModal();
             }
         });
+        
+        // Expose close functions to window for ModalHistoryManager
+        window.closeStockCardModal = closeStockCardModal;
+        window.closePriceHistoryModal = closePriceHistoryModal;
         
         // Global fetch handler untuk 403 errors
         const originalFetch = window.fetch;

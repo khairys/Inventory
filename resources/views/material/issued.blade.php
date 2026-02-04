@@ -320,7 +320,7 @@
                                 </td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ date('d/m/Y', strtotime($doc->TRX_Date)) }}</td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DocSeriesName }}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap text-center font-medium text-blue-600 cursor-pointer hover:text-blue-800 hover:underline" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DocNo }}</td>
+                                <td class="px-2 py-1.5 whitespace-nowrap text-center font-medium text-blue-600 cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DocNo }}</td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-600 cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->ReffNo ?? '' }}</td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-700 cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DeptFrom ?? '' }}</td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-center text-gray-700 cursor-pointer" ondblclick="openDetailWithStatusCheck('{{ $doc->DocNo }}', '{{ $doc->DataStatus }}')">{{ $doc->DeptTo ?? '' }}</td>
@@ -835,6 +835,9 @@
         </div>
     </div>
 
+    <!-- Modal History Manager (must load before material-issued.js) -->
+    <script src="{{ asset('js/modal-history-manager.js') }}?v={{ time() }}"></script>
+    
     <!-- Material Issued JavaScript -->
     <script src="{{ asset('js/material-issued.js') }}?v={{ time() }}"></script>
     

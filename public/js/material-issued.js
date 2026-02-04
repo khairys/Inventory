@@ -248,6 +248,12 @@ async function openDetailWithDocType(docType = null) {
             return;
         }
         
+        // Set callback for detail view close
+        ModalHistory.setDetailViewCloseCallback(closeDetailViewUI);
+        
+        // Push state and mark as open
+        ModalHistory.openDetailView();
+        
         viewList.style.display = 'none';
         viewDetail.style.display = 'flex';
         filterSection.style.display = 'none';
@@ -414,6 +420,7 @@ function customAlert(message, title = 'Alert') {
         document.getElementById('alertBtnCancel').style.display = 'none';
         document.getElementById('alertBtnOk').textContent = 'OK';
         document.getElementById('customAlert').style.display = 'flex';
+        ModalHistory.pushModalState('customAlert', 'modal');
         document.body.classList.add('modal-open');
         alertCallback = () => {
             resolve(true);
@@ -428,6 +435,7 @@ function customConfirm(message, title = 'Confirmation') {
         document.getElementById('alertBtnCancel').style.display = 'inline-block';
         document.getElementById('alertBtnOk').textContent = 'Yes';
         document.getElementById('customAlert').style.display = 'flex';
+        ModalHistory.pushModalState('customAlert', 'modal');
         document.body.classList.add('modal-open');
         alertCallback = (result) => {
             resolve(result);
@@ -437,6 +445,7 @@ function customConfirm(message, title = 'Confirmation') {
 
 function closeCustomAlert(result) {
     document.getElementById('customAlert').style.display = 'none';
+    ModalHistory.removeFromStack('customAlert');
     document.body.classList.remove('modal-open');
     if (alertCallback) {
         alertCallback(result);
@@ -553,10 +562,10 @@ function doSearch() {
                     '⚠️ Unsaved Changes'
                 );
                 if (confirmed) {
-                    closeDetail();
+                    handleCloseDetail();
                 }
             } else {
-                closeDetail();
+                handleCloseDetail();
             }
         }
 
@@ -760,6 +769,12 @@ function doSearch() {
                     toggleDocTypeDropdown();
                     return;
                 }
+                
+                // Set callback for detail view close
+                ModalHistory.setDetailViewCloseCallback(closeDetailViewUI);
+                
+                // Push state and mark as open
+                ModalHistory.openDetailView();
                 
                 const viewList = document.getElementById('view-list');
                 const viewDetail = document.getElementById('view-detail');
@@ -992,16 +1007,30 @@ function doSearch() {
                     
                 } else {
                     await customAlert('Failed to load document: ' + result.message, '⚠️ Error');
-                    closeDetail();
+                    closeDetailViewUI();
                 }
             } catch (error) {
                 console.error('Error loading document:', error);
                 await customAlert('Failed to load document data.', '⚠️ Error');
-                closeDetail();
+                closeDetailViewUI();
             }
         }
 
-        function closeDetail() {
+        async function handleCloseDetail() {
+            // Check if form has changes
+            if (formChanged) {
+                const confirmed = await customConfirm('Are you sure you want to go back? Unsaved changes will be lost.', 'Confirm Back');
+                if (!confirmed) {
+                    ModalHistory.restoreState();
+                    return;
+                }
+            }
+            
+            ModalHistory.closeDetailView();
+            closeDetailViewUI();
+        }
+        
+        function closeDetailViewUI() {
             document.getElementById('view-detail').style.display = 'none';
             document.getElementById('view-list').style.display = 'flex';
             document.getElementById('filter-search-section').style.display = 'block';
@@ -1120,6 +1149,7 @@ function doSearch() {
         // Customer Lookup Modal
         async function openCustomerLookup() {
             document.getElementById('customerModal').style.display = 'flex';
+            ModalHistory.pushModalState('customerModal', 'modal');
             document.getElementById('customerSearch').focus();
             document.body.classList.add('modal-open');
             
@@ -1160,6 +1190,7 @@ function doSearch() {
 
         function closeCustomerLookup() {
             document.getElementById('customerModal').style.display = 'none';
+            ModalHistory.removeFromStack('customerModal');
             clearSearch();
             document.body.classList.remove('modal-open');
         }
@@ -1232,6 +1263,7 @@ function doSearch() {
         // ========== VEHICLE LOOKUP ==========
         async function openVehicleLookup() {
             document.getElementById('vehicleModal').style.display = 'flex';
+            ModalHistory.pushModalState('vehicleModal', 'modal');
             document.getElementById('vehicleSearch').focus();
             document.body.classList.add('modal-open');
             
@@ -1271,6 +1303,7 @@ function doSearch() {
 
         function closeVehicleLookup() {
             document.getElementById('vehicleModal').style.display = 'none';
+            ModalHistory.removeFromStack('vehicleModal');
             clearVehicleSearch();
             document.body.classList.remove('modal-open');
         }
@@ -1319,6 +1352,7 @@ function doSearch() {
         // ========== DRIVER LOOKUP ==========
         async function openDriverLookup() {
             document.getElementById('driverModal').style.display = 'flex';
+            ModalHistory.pushModalState('driverModal', 'modal');
             document.getElementById('driverSearch').focus();
             document.body.classList.add('modal-open');
             
@@ -1358,6 +1392,7 @@ function doSearch() {
 
         function closeDriverLookup() {
             document.getElementById('driverModal').style.display = 'none';
+            ModalHistory.removeFromStack('driverModal');
             clearDriverSearch();
             document.body.classList.remove('modal-open');
         }
@@ -1406,6 +1441,7 @@ function doSearch() {
         // ========== ITEM LOOKUP ==========
         function openItemLookup() {
             document.getElementById('itemModal').style.display = 'flex';
+            ModalHistory.pushModalState('itemModal', 'modal');
             document.getElementById('itemSearch').focus();
             updateSelectedCount();
             document.body.classList.add('modal-open');
@@ -1413,6 +1449,7 @@ function doSearch() {
 
         function closeItemLookup() {
             document.getElementById('itemModal').style.display = 'none';
+            ModalHistory.removeFromStack('itemModal');
             clearItemSearch();
             // Uncheck all checkboxes
             const checkboxes = document.querySelectorAll('.item-checkbox');
@@ -1811,8 +1848,17 @@ window.handleBack = handleBack;
 window.handleSave = handleSave;
 window.handleCancel = handleCancel;
 window.openCustomerLookup = openCustomerLookup;
+window.closeCustomerLookup = closeCustomerLookup;
+window.closeCustomerModal = closeCustomerLookup; // Alias for ModalHistoryManager
 window.openVehicleLookup = openVehicleLookup;
+window.closeVehicleLookup = closeVehicleLookup;
+window.closeVehicleModal = closeVehicleLookup; // Alias for ModalHistoryManager
 window.openDriverLookup = openDriverLookup;
+window.closeDriverLookup = closeDriverLookup;
+window.closeDriverModal = closeDriverLookup; // Alias for ModalHistoryManager
+window.openItemLookup = openItemLookup;
+window.closeItemLookup = closeItemLookup;
+window.closeItemModal = closeItemLookup; // Alias for ModalHistoryManager
 window.closeCustomAlert = closeCustomAlert;
 window.toggleDocTypeDropdown = toggleDocTypeDropdown;
 window.selectDocumentType = selectDocumentType;
@@ -1876,6 +1922,7 @@ async function openStockRMLookup() {
     }
     
     modal.style.display = 'flex';
+    ModalHistory.pushModalState('stockRMModal', 'modal');
     selectedStockRMItems.clear();
     updateStockRMSelectedCount();
     
@@ -1888,6 +1935,7 @@ function closeStockRMLookup() {
     const modal = document.getElementById('stockRMModal');
     if (modal) {
         modal.style.display = 'none';
+        ModalHistory.removeFromStack('stockRMModal');
         selectedStockRMItems.clear();
         updateStockRMSelectedCount();
     }
@@ -2209,6 +2257,7 @@ function sortStockRMTable(columnIndex) {
 // Tambahkan fungsi Stock RM ke global scope
 window.openStockRMLookup = openStockRMLookup;
 window.closeStockRMLookup = closeStockRMLookup;
+window.closeStockRMModal = closeStockRMLookup; // Alias for ModalHistoryManager
 window.filterStockRM = filterStockRM;
 window.clearStockRMSearch = clearStockRMSearch;
 window.selectRow = selectRow;
@@ -2241,6 +2290,7 @@ async function showTransactionLog(trxUid, docNo) {
     try {
         // Show modal with loading state
         document.getElementById('transactionLogModal').style.display = 'flex';
+        ModalHistory.pushModalState('transactionLogModal', 'modal');
         document.body.classList.add('modal-open');
 
         // Set loading state
@@ -2366,6 +2416,7 @@ function clearLogSearch() {
  */
 function closeTransactionLogModal() {
     document.getElementById('transactionLogModal').style.display = 'none';
+    ModalHistory.removeFromStack('transactionLogModal');
     document.body.classList.remove('modal-open');
     document.getElementById('logSearchInput').value = '';
     transactionLogData = [];
