@@ -1683,6 +1683,9 @@
         function selectPeriod(period) {
             selectedPeriod = period;
             
+            // Close period modal first before showing confirmation
+            closePeriodModal();
+            
             // Use custom confirmation modal instead of browser default
             showConfirmModal(
                 'Change Period',
@@ -1716,8 +1719,6 @@
                 const data = await response.json();
                 
                 if (data.success) {
-                    closePeriodModal();
-                    
                     // Show loading overlay
                     const overlay = document.createElement('div');
                     overlay.id = 'period-loading-overlay';
