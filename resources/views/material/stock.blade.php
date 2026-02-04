@@ -258,7 +258,7 @@
     </div>
 
     <!-- Stock Card Modal -->
-    <div id="stockCardModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
+    <div id="stockCardModal" class="fixed inset-0 bg-black bg-opacity-70 z-9999 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-6xl min-h-125 max-h-[90vh] flex flex-col">
             <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-linear-to-r from-gray-600 to-gray-700 rounded-t-xl">
                 <h3 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
@@ -343,7 +343,7 @@
     </div>
 
     <!-- Price History Modal -->
-    <div id="priceHistoryModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="display: none;">
+    <div id="priceHistoryModal" class="fixed inset-0 bg-black bg-opacity-70 z-9999 flex items-center justify-center p-4" style="display: none;">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-6xl min-h-125 max-h-[90vh] flex flex-col">
             <div class="px-3 sm:px-4 py-2 border-b border-gray-300 bg-linear-to-r from-gray-600 to-gray-700 rounded-t-xl">
                 <h3 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2">

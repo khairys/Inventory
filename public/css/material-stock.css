@@ -683,3 +683,25 @@ select.input-white:focus {
     0%, 100% { opacity: 0; }
     10%, 90% { opacity: 1; }
 }
+/* ===== Z-Index Management for Material Stock ===== */
+/* Ensure sticky table header stays within its container */
+.table-wrapper-scroll thead.sticky {
+    z-index: 5 !important;
+}
+
+/* Ensure buttons and other elements don't overlay modals */
+section, header, .bg-white {
+    position: relative;
+    z-index: 1;
+}
+
+/* Modal specific overrides */
+#stockCardModal,
+#priceHistoryModal {
+    z-index: 9999 !important;
+}
+
+/* Ensure action dropdowns work correctly but below modals */
+.action-dropdown {
+    z-index: 100 !important;
+}

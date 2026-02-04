@@ -1035,3 +1035,35 @@ select.input-white:not(:disabled):focus {
     filter: brightness(0.95);
     transform: scale(1.02);
 }
+/* ===== Z-Index Management for Material Issued ===== */
+/* Ensure sticky table header stays within its container */
+.table-wrapper-scroll thead.sticky {
+    z-index: 5 !important;
+}
+
+/* Ensure buttons and other elements don't overlay modals */
+section, header, .bg-white {
+    position: relative;
+    z-index: 1;
+}
+
+/* Modal specific overrides */
+#vehicleModal,
+#driverModal,
+#stockRMModal,
+#itemModal,
+#customerModal,
+#customAlert,
+#transactionLogModal {
+    z-index: 9999 !important;
+}
+
+/* Ensure action dropdowns work correctly but below modals */
+.action-dropdown {
+    z-index: 100 !important;
+}
+
+/* Ensure doc type dropdowns work but below modals */
+.doc-type-dropdown {
+    z-index: 50 !important;
+}

@@ -46,7 +46,7 @@ body.modal-open {
     border-radius: 12px; 
     color: var(--text-color);
     position: relative; 
-    z-index: 1;
+    z-index: auto;
 }
 
 /* 3. INPUT FIELDS */
@@ -176,12 +176,12 @@ body.modal-open {
 /* 8. MODAL */
 .modal {
     position: fixed;
-    z-index: 1000;
+    z-index: 9999;
     left: 0;
     top: 0;
     width: 100%;
     height: 100%;
-    background-color: rgba(0, 0, 0, 0.6);
+    background-color: rgba(0, 0, 0, 0.7);
     backdrop-filter: blur(5px);
     display: flex;
     align-items: center;
@@ -201,14 +201,14 @@ body.modal-open {
 
 .modal-header {
     padding: 24px 28px;
-    border-bottom: 1px solid #e5e7eb;
-    background: #fafbfc;
+    border-bottom: 1px solid #d1d5db;
+    background: linear-gradient(135deg, #1f2937 0%, #374151 100%);
 }
 
 .modal-header h3 {
     font-size: 1.35rem;
     margin: 0;
-    color: #111827;
+    color: #ffffff;
     font-weight: 700;
 }
 
@@ -252,7 +252,7 @@ body.modal-open {
 .modal-table thead {
     position: sticky;
     top: 0;
-    z-index: 10;
+    z-index: 100;
     background: #3b82f6;
 }
 
@@ -629,6 +629,71 @@ html, body {
 
 button.expanded .icon-expand {
     transform: rotate(90deg);
+}
+
+/* ===== Modal Header Custom Styling (Consistent across all modals) ===== */
+/* Custom classes untuk modal header yang digunakan di Blade files */
+.bg-linear-to-r {
+    background: linear-gradient(135deg, #374151 0%, #1f2937 100%) !important;
+}
+
+.from-gray-600 {
+    /* Already handled by bg-linear-to-r */
+}
+
+.to-gray-700 {
+    /* Already handled by bg-linear-to-r */
+}
+
+/* Ensure all modal headers have proper styling */
+[class*="bg-linear-to-r"] {
+    color: #ffffff !important;
+}
+
+[class*="bg-linear-to-r"] h3,
+[class*="bg-linear-to-r"] h4,
+[class*="bg-linear-to-r"] h5,
+[class*="bg-linear-to-r"] p,
+[class*="bg-linear-to-r"] span {
+    color: #ffffff !important;
+}
+
+/* Fix z-index for sticky elements inside modals */
+.sticky {
+    z-index: 100 !important;
+}
+
+/* Ensure modal overlay is on top of everything except other modals */
+#confirmModal,
+#customAlert,
+#periodModal,
+#transactionLogModal,
+#itemLookupModal,
+#itemModal,
+#supplierModal,
+#detailModal {
+    z-index: 9999 !important;
+}
+
+/* Make sure button "New" and table headers go below modal */
+.bg-white,
+.bg-gray-50,
+header,
+section {
+    z-index: auto !important;
+}
+
+/* Ensure table sticky headers stay within their container context */
+table thead.sticky {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+/* Modal-specific overrides */
+.modal table thead.sticky,
+[id*="Modal"] table thead.sticky {
+    z-index: 100;
 }
 
 
