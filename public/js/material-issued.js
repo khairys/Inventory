@@ -516,7 +516,7 @@ function doSearch() {
         // Load departments
         async function loadDepartments() {
             try {
-                const response = await fetch('/material/issued/departments');
+                const response = await fetch(window.APP_ROUTES.materialIssuedDepartments);
                 
                 if (!response.ok) {
                     throw new Error(`HTTP error! status: ${response.status}`);

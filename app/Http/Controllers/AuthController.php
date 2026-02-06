@@ -22,8 +22,8 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $request->validate([
-            'email' => 'required|string|max:10',
-            'password' => 'required|string|max:10',
+            'email' => 'required|string',
+            'password' => 'required|string',
         ]);
 
         $username = $request->input('email');
@@ -59,21 +59,13 @@ class AuthController extends Controller
                         ->with('success', 'Login berhasil! Selamat datang, ' . $user->NamaUser);
                 }
 
-                if (isset($user->LogonStatus) && $user->LogonStatus !== 'OK') {
-                    return back()->withErrors(['email' => 'Username tidak ditemukan.'])->onlyInput('email');
-                }
-                
-                if (isset($user->PasswordStatus) && $user->PasswordStatus !== 'OK') {
-                    return back()->withErrors(['email' => 'Password salah.'])->onlyInput('email');
-                }
-
-                return back()->withErrors(['email' => 'Username atau password salah.'])->onlyInput('email');
+                return back()->withErrors(['email' => 'Username atau password tidak tepat.'])->onlyInput('email');
             }
 
-            return back()->withErrors(['email' => 'Username atau password salah.'])->onlyInput('email');
+            return back()->withErrors(['email' => 'Username atau password tidak tepat.'])->onlyInput('email');
 
         } catch (\Exception $e) {
-            return back()->withErrors(['email' => ($e->getMessage())])
+            return back()->withErrors(['email' => 'Terjadi kesalahan sistem. Silakan coba lagi.'])
                 ->onlyInput('email');
         }
     }
