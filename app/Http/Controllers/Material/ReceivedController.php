@@ -29,7 +29,7 @@ class ReceivedController extends Controller
                 ], 401);
             }
             
-            $series = DB::select('EXEC dbo.SP_ZOpenDocSeries ?, ?', [
+            $series = DB::select('CALL SP_ZOpenDocSeries(?, ?)', [
                 $userId,
                 self::MODULE_ID_FOR_SERIES
             ]);
@@ -144,7 +144,7 @@ class ReceivedController extends Controller
             DB::statement('SET LOCK_TIMEOUT 60000');
             
             $receivedItems = collect(DB::select(
-                'EXEC SP_Gridutama_RMIN @nGrid=?, @nModuleId=?, @cLocation=?, @nPeriode=?, @nDeptId=?, @nDateFrom=?, @nDateTo=?',
+                'CALL SP_Gridutama_RMIN(?, ?, ?, ?, ?, ?, ?)',
                 [1, 83, 'SKI', $periodeParam, $deptId, $dateFrom, $dateTo]
             ));
             
@@ -245,7 +245,7 @@ return response()->json([
             
             // Panggil SP untuk load detail items
             try {
-                $details = DB::select("EXEC $spName ?", [$trxUid]);
+                $details = DB::select("CALL $spName(?)", [$trxUid]);
             } catch (\Exception $spError) {
                 Log::warning("SP $spName gagal, fallback ke direct query", [
                     'error' => $spError->getMessage()
@@ -258,8 +258,8 @@ return response()->json([
                             d.TRX_UID,
                             d.LineUID as LINE_UID,
                             d.ItemCode,
-                            ISNULL(i.ItemName, 'Unknown Item') as ItemName,
-                            ISNULL(CAST(i.Spec07 as VARCHAR), '') as Brand,
+                            IFNULL(i.ItemName, 'Unknown Item') as ItemName,
+                            IFNULL(CAST(i.Spec07 as VARCHAR), '') as Brand,
                             d.QtyOut as QtyTotal,
                             d.QtyPack,
                             d.QtyPerPack,
@@ -271,9 +271,9 @@ return response()->json([
                                 WHEN d.UomOut = 13 THEN 'SET'
                                 ELSE 'UNIT'
                             END as UnitContent,
-                            ISNULL(d.Price, 0) as Price,
-                            ISNULL(d.Cur, 0) as Cur,
-                            ISNULL(d.LineRemark, '') as LineRemark
+                            IFNULL(d.Price, 0) as Price,
+                            IFNULL(d.Cur, 0) as Cur,
+                            IFNULL(d.LineRemark, '') as LineRemark
                         FROM INV_MR_IssuedDetail d
                         LEFT JOIN FA_ItemMasterData i ON d.ItemCode = i.ItemCode
                         WHERE d.TRX_UID = ?
@@ -284,8 +284,8 @@ return response()->json([
                             d.TRX_UID,
                             d.LineUID as LINE_UID,
                             d.ItemCode,
-                            ISNULL(i.ItemName, 'Unknown Item') as ItemName,
-                            ISNULL(CAST(i.Spec07 as VARCHAR), '') as Brand,
+                            IFNULL(i.ItemName, 'Unknown Item') as ItemName,
+                            IFNULL(CAST(i.Spec07 as VARCHAR), '') as Brand,
                             d.QtyTotal,
                             d.QtyPack,
                             d.QtyPerPack,
@@ -297,10 +297,10 @@ return response()->json([
                                 WHEN d.UomContent = 13 THEN 'SET'
                                 ELSE 'UNIT'
                             END as UnitContent,
-                            ISNULL(d.Price, 0) as Price,
-                            ISNULL(d.Cur, 0) as Cur,
-                            ISNULL(d.DocNoApp, '') as DocNoApp,
-                            ISNULL(d.LineRemark, '') as LineRemark
+                            IFNULL(d.Price, 0) as Price,
+                            IFNULL(d.Cur, 0) as Cur,
+                            IFNULL(d.DocNoApp, '') as DocNoApp,
+                            IFNULL(d.LineRemark, '') as LineRemark
                         FROM INV_MR_ReceiveDetail d
                         LEFT JOIN FA_ItemMasterData i ON d.ItemCode = i.ItemCode
                         WHERE d.TRX_UID = ?
@@ -383,7 +383,7 @@ return response()->json([
         $deptId = $user['DeptId'] ?? 0;
         
         $receivedItems = collect(DB::select(
-            'EXEC SP_Gridutama_RMIN @nGrid=?, @nModuleId=?, @cLocation=?, @nPeriode=?, @nDeptId=?, @nDateFrom=?, @nDateTo=?',
+            'CALL SP_Gridutama_RMIN(?, ?, ?, ?, ?, ?, ?)',
             [1, 83, 'SKI', $periodeParam, $deptId, $dateFrom, $dateTo]
         ));
 
@@ -533,7 +533,7 @@ return response()->json([
             
             // Ambil detail items
             try {
-                $items = DB::select("EXEC $spName ?", [$document->TRX_UID]);
+                $items = DB::select("CALL $spName(?)", [$document->TRX_UID]);
                 Log::info('Items from SP:', ['count' => count($items), 'sp' => $spName]);
             } catch (\Exception $spError) {
                 Log::warning('SP failed, using fallback query', ['error' => $spError->getMessage()]);
@@ -543,7 +543,7 @@ return response()->json([
                         SELECT 
                             d.*,
                             i.ItemName,
-                            ISNULL(s.SpecDescription, '') as Brand,
+                            IFNULL(s.SpecDescription, '') as Brand,
                             u.Uom as UnitContent,
                             d.QtyOut as QtyTotal,
                             d.UomOut as UomContent
@@ -558,7 +558,7 @@ return response()->json([
                         SELECT 
                             d.*,
                             i.ItemName,
-                            ISNULL(s.SpecDescription, '') as Brand,
+                            IFNULL(s.SpecDescription, '') as Brand,
                             u.Uom as UnitContent,
                             d.QtyTotal,
                             d.UomContent
@@ -726,7 +726,7 @@ return response()->json([
             
             // Ambil detail items
             try {
-                $items = DB::select("EXEC $spName ?", [$document->TRX_UID]);
+                $items = DB::select("CALL $spName(?)", [$document->TRX_UID]);
             } catch (\Exception $spError) {
                 // Fallback: query langsung
                 if ($sourceTable === 'INV_MR_Issued') {
@@ -734,7 +734,7 @@ return response()->json([
                         SELECT 
                             d.*,
                             i.ItemName,
-                            ISNULL(s.SpecDescription, '') as Brand,
+                            IFNULL(s.SpecDescription, '') as Brand,
                             u.Uom as UnitContent,
                             d.QtyOut as QtyTotal,
                             d.UomOut as UomContent
@@ -749,7 +749,7 @@ return response()->json([
                         SELECT 
                             d.*,
                             i.ItemName,
-                            ISNULL(s.SpecDescription, '') as Brand,
+                            IFNULL(s.SpecDescription, '') as Brand,
                             u.Uom as UnitContent,
                             d.QtyTotal,
                             d.UomContent
@@ -824,7 +824,7 @@ return response()->json([
             $deptId = $user['DeptId'] ?? 0;
             $keyword = $request->input('search', '');
             
-            $items = DB::select('EXEC SP_Cari_ItemPOPR ?', [$deptId]);
+            $items = DB::select('CALL SP_Cari_ItemPOPR(?)', [$deptId]);
             
             if (!empty($keyword)) {
                 $items = array_filter($items, function($item) use ($keyword) {
@@ -878,7 +878,7 @@ return response()->json([
             }
             
             // Ambil series dari SP_ZOpenDocSeries
-            $allDocTypes = DB::select('EXEC dbo.SP_ZOpenDocSeries ?, ?', [
+            $allDocTypes = DB::select('CALL SP_ZOpenDocSeries(?, ?)', [
                 $userId,
                 self::MODULE_ID
             ]);
@@ -948,14 +948,15 @@ return response()->json([
                 // Lock ZDOC_RegisterNumber
                 $year = date('Y', strtotime($date));
                 $lockResult = DB::select("
-                    SELECT TOP 1 DocNum 
-                    FROM ZDOC_RegisterNumber WITH (UPDLOCK, HOLDLOCK)
+                    SELECT DocNum 
+                    FROM ZDOC_RegisterNumber
                     WHERE DocYear = ? AND DocSeries = ?
                     ORDER BY DocNum DESC
+                    LIMIT 1
                 ", [$year, $series]);
                 
                 // Generate DocNo
-                $docInfo = DB::selectOne("EXEC dbo.SP_ZDocNumbering ?, ?", [
+                $docInfo = DB::selectOne("CALL SP_ZDocNumbering(?, ?)", [
                     $date,
                     $series
                 ]);
@@ -995,7 +996,7 @@ return response()->json([
                 
                 // Reserve DocNum
                 $pdo = DB::connection()->getPdo();
-                $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?");
+                $stmt = $pdo->prepare("CALL SP_ZDOC_SaveRegisterNumber(?, ?, ?, ?)");
                 $stmt->execute([
                     $year,
                     $series,
@@ -1053,7 +1054,7 @@ return response()->json([
             $search = $request->input('search', '');
             
             $suppliers = DB::select(
-                'EXEC SP_Gridutama_BP @nGrid=?, @nModuleId=?, @cKeyword=?',
+                'CALL SP_Gridutama_BP(?, ?, ?)',
                 [1, 83, $search]
             );
             
@@ -1098,7 +1099,7 @@ return response()->json([
             // Gunakan dept 14 untuk tampilkan semua item
             $userDeptId = 14;
             
-            $items = DB::select('EXEC dbo.SP_Cari_ItemPOPR ?', [$userDeptId]);
+            $items = DB::select('CALL SP_Cari_ItemPOPR(?)', [$userDeptId]);
             // Filter by doc_series removed to show all items (2426 rows expected)
             
             // Filter by search if provided
@@ -1203,7 +1204,7 @@ return response()->json([
                     
                     $updateValues[] = $lineUid;
                     
-                    $sql = "UPDATE IM_RMIN_Detail SET " . implode(', ', $updateFields) . " WHERE LINE_UID = ?";
+                    $sql = "UPDATE INV_MR_ReceiveDetail SET " . implode(', ', $updateFields) . " WHERE LINE_UID = ?";
                     
                     DB::update($sql, $updateValues);
                     $updatedCount++;
@@ -1366,10 +1367,10 @@ return response()->json([
             }
 
             // Generate TRX_UID
-            $trxUid = DB::selectOne("SELECT NEWID() as uid")->uid;
+            $trxUid = DB::selectOne("SELECT UUID() as uid")->uid;
             
             // Get next DocNum
-            $docInfo = DB::selectOne("EXEC dbo.SP_ZDocNumbering ?, ?", [
+            $docInfo = DB::selectOne("CALL SP_ZDocNumbering(?, ?)", [
                 $request->input('trx_date'),
                 $seriesNum
             ]);
@@ -1383,7 +1384,7 @@ return response()->json([
             $pdo = DB::connection()->getPdo();
             
             try {
-                $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMIN ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+                $stmt = $pdo->prepare("CALL SP_Save_INV_RMIN(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
                 $stmt->execute([
                     $trxUid,                                  // @TRX_UID
                     $request->input('trx_date'),              // @TRX_Date
@@ -1409,9 +1410,9 @@ return response()->json([
             // Simpan detail items
             foreach ($request->input('items') as $index => $item) {
                 try {
-                    $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
+                    $lineUid = DB::selectOne("SELECT UUID() as uid")->uid;
 
-                    $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+                    $stmt = $pdo->prepare("CALL SP_Save_INV_RMIN_Detail(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
                     $stmt->execute([
                         $trxUid,                              // @TRX_UID
                         $lineUid,                             // @LineUID
@@ -1441,7 +1442,7 @@ return response()->json([
             // Tulis log ke ZLOG_Tran
             try {
                 DB::insert(
-                    "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
+                    "INSERT INTO ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, NOW(), ?)",
                     [$trxUid, 1, $userId, null]
                 );
             } catch (\Exception $logError) {
@@ -1547,7 +1548,7 @@ return response()->json([
             $pdo = DB::connection()->getPdo();
             
             try {
-                $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMIN ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+                $stmt = $pdo->prepare("CALL SP_Save_INV_RMIN(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
                 $stmt->execute([
                     $trxUid,                                  // @TRX_UID (existing)
                     $request->input('trx_date'),              // @TRX_Date
@@ -1573,9 +1574,9 @@ return response()->json([
             // Update detail items
             foreach ($request->input('items') as $index => $item) {
                 try {
-                    $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
+                    $lineUid = DB::selectOne("SELECT UUID() as uid")->uid;
 
-                    $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+                    $stmt = $pdo->prepare("CALL SP_Save_INV_RMIN_Detail(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
                     $stmt->execute([
                         $trxUid,                              // @TRX_UID
                         $lineUid,                             // @LineUID (new)
@@ -1605,7 +1606,7 @@ return response()->json([
             // Log aktivitas update ke ZLOG_Tran
             try {
                 DB::insert(
-                    "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
+                    "INSERT INTO ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, NOW(), ?)",
                     [$trxUid, 1, $userId, null]  // IdAction 1 = Open Data (Update)
                 );
             } catch (\Exception $logError) {
@@ -1654,7 +1655,7 @@ return response()->json([
     public function getTransactionLog($trxUid)
     {
         try {
-            $logs = DB::select('EXEC SP_ZTRX_LogStatus ?, ?', [$trxUid, 0]);
+            $logs = DB::select('CALL SP_ZTRX_LogStatus(?, ?)', [$trxUid, 0]);
 
             return response()->json([
                 'success' => true,
@@ -1706,14 +1707,14 @@ return response()->json([
             
             // First, try to find document in INV_MR_Receive
             $document = DB::selectOne(
-                "SELECT TRX_UID, DocNo, LastDocStatus, Editable FROM dbo.INV_MR_Receive WHERE TRX_UID = ?",
+                "SELECT TRX_UID, DocNo, LastDocStatus, Editable FROM INV_MR_Receive WHERE TRX_UID = ?",
                 [$trxUid]
             );
 
             // If not found, check in INV_MR_Issued (inter-warehouse transfer)
             if (!$document) {
                 $document = DB::selectOne(
-                    "SELECT TRX_UID, DocNo, LastDocStatus, Editable FROM dbo.INV_MR_Issued WHERE TRX_UID = ?",
+                    "SELECT TRX_UID, DocNo, LastDocStatus, Editable FROM INV_MR_Issued WHERE TRX_UID = ?",
                     [$trxUid]
                 );
                 
@@ -1736,14 +1737,14 @@ return response()->json([
             if (!$alreadyPrinted) {
                 // Update LastDocStatus to 2 (Printed) and Editable to 0
                 DB::update(
-                    "UPDATE dbo.$sourceTable SET LastDocStatus = 2, Editable = 0 WHERE TRX_UID = ?",
+                    "UPDATE $sourceTable SET LastDocStatus = 2, Editable = 0 WHERE TRX_UID = ?",
                     [$trxUid]
                 );
 
                 // Log aktivitas print ke ZLOG_Tran
                 try {
                     DB::insert(
-                        "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
+                        "INSERT INTO ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, NOW(), ?)",
                         [$trxUid, 2, $userId, null]  // IdAction 2 = Printed
                     );
                 } catch (\Exception $logError) {
@@ -1808,14 +1809,14 @@ return response()->json([
             
             // First, try to find document in INV_MR_Receive
             $document = DB::selectOne(
-                "SELECT TRX_UID, DocNo, LastDocStatus, Editable, DeptIdFrom, DeptIdTo FROM dbo.INV_MR_Receive WHERE TRX_UID = ?",
+                "SELECT TRX_UID, DocNo, LastDocStatus, Editable, DeptIdFrom, DeptIdTo FROM INV_MR_Receive WHERE TRX_UID = ?",
                 [$trxUid]
             );
 
             // If not found, check in INV_MR_Issued (inter-warehouse transfer)
             if (!$document) {
                 $document = DB::selectOne(
-                    "SELECT TRX_UID, DocNo, LastDocStatus, Editable, DeptIdFrom, DeptIdTo, SeriesNum FROM dbo.INV_MR_Issued WHERE TRX_UID = ?",
+                    "SELECT TRX_UID, DocNo, LastDocStatus, Editable, DeptIdFrom, DeptIdTo, SeriesNum FROM INV_MR_Issued WHERE TRX_UID = ?",
                     [$trxUid]
                 );
                 
@@ -1840,7 +1841,7 @@ return response()->json([
             // Pre-check: Prevent double submit for inter-warehouse transfers
             if ($isInterWarehouse) {
                 $existingReceive = DB::selectOne(
-                    "SELECT DocNo FROM INV_MR_Receive WITH (NOLOCK) WHERE RefNumber = ?",
+                    "SELECT DocNo FROM INV_MR_Receive WHERE RefNumber = ?",
                     [$document->DocNo]
                 );
                 
@@ -1906,7 +1907,7 @@ return response()->json([
                 
                 try {
                     // Generate document number for new Receive document
-                    $docNumberResult = DB::select("EXEC SP_ZDocNumbering ?, ?", [
+                    $docNumberResult = DB::select("CALL SP_ZDocNumbering(?, ?)", [
                         $currentDate,
                         $seriesNumTerima
                     ]);
@@ -1934,7 +1935,7 @@ return response()->json([
                 // Execute SP to approve and create Receive document
                 try {
                     $pdo = DB::connection()->getPdo();
-                    $stmt = $pdo->prepare("EXEC SP_Save_ApproveRMIN ?, ?, ?, ?, ?, ?, ?, ?");
+                    $stmt = $pdo->prepare("CALL SP_Save_ApproveRMIN(?, ?, ?, ?, ?, ?, ?, ?)");
                     
                     $params = [
                         $userId,
@@ -1997,12 +1998,12 @@ return response()->json([
                 } catch (\Exception $spError) {
                     // Verify database state to detect successful transaction despite error
                     $verifyIssued = DB::selectOne(
-                        "SELECT LastDocStatus, Editable FROM dbo.INV_MR_Issued WHERE TRX_UID = ?",
+                        "SELECT LastDocStatus, Editable FROM INV_MR_Issued WHERE TRX_UID = ?",
                         [$trxUid]
                     );
                     
                     $verifyReceive = DB::selectOne(
-                        "SELECT TRX_UID, LastDocStatus FROM dbo.INV_MR_Receive WHERE TRX_UID = ?",
+                        "SELECT TRX_UID, LastDocStatus FROM INV_MR_Receive WHERE TRX_UID = ?",
                         [$newTrxUid]
                     );
                     
@@ -2034,7 +2035,7 @@ return response()->json([
                 
                 // Register document number for audit trail
                 try {
-                    DB::statement("EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?", [
+                    DB::statement("CALL SP_ZDOC_SaveRegisterNumber(?, ?, ?, ?)", [
                         date('Y'),
                         $seriesNumTerima,
                         $docNumTerima,
@@ -2069,14 +2070,14 @@ return response()->json([
                 ]);
 
                 DB::update(
-                    "UPDATE dbo.$sourceTable SET LastDocStatus = 3, Editable = 0 WHERE TRX_UID = ?",
+                    "UPDATE $sourceTable SET LastDocStatus = 3, Editable = 0 WHERE TRX_UID = ?",
                     [$trxUid]
                 );
 
                 // Log approval activity
                 try {
                     DB::insert(
-                        "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
+                        "INSERT INTO ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, NOW(), ?)",
                         [$trxUid, 3, $userId, null]
                     );
                 } catch (\Exception $logError) {
@@ -2117,7 +2118,7 @@ return response()->json([
             // Try to call SP for dynamic actions
             // SP signature: SP_ZMODULE_ListActionGET @nModuleId, @nUserId
             try {
-                $actions = DB::select('EXEC SP_ZMODULE_ListActionGET ?, ?', [
+                $actions = DB::select('CALL SP_ZMODULE_ListActionGET(?, ?)', [
                     self::MODULE_ID,
                     $userId
                 ]);

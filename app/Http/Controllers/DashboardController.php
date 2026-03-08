@@ -19,7 +19,7 @@ class DashboardController extends Controller
         // FIXED: Menggunakan SP_Gridutama_RMIN (Module 83) yang benar
         // Module 68 (SP_Gridutama_FGIN) adalah legacy dan tidak konsisten dengan sistem
         $allDocuments = collect(DB::select(
-            'EXEC SP_Gridutama_RMIN @nGrid=?, @nModuleId=?, @cLocation=?, @nPeriode=?, @nDeptId=?, @nDateFrom=?, @nDateTo=?',
+            'CALL SP_Gridutama_RMIN(?, ?, ?, ?, ?, ?, ?)',
             [1, 83, 'SKI', $currentPeriod, $deptId, date('Y-m-01'), date('Y-m-d')]
         ));
         
@@ -56,7 +56,7 @@ class DashboardController extends Controller
         try {
             $currentPeriod = (int)date('Ym');
             
-            $allStocks = DB::select("EXEC SP_Gridutama_INV_sSUM ?, ?, ?", [1, $currentPeriod, 0]);
+            $allStocks = DB::select("CALL SP_Gridutama_INV_sSUM(?, ?, ?)", [1, $currentPeriod, 0]);
             
             $itemMasterData = DB::select("
                 SELECT 
@@ -109,7 +109,7 @@ class DashboardController extends Controller
             $currentMonth = date('Y-m');
             
             $mostIssuedItems = collect(DB::select("
-                SELECT TOP 10
+                SELECT
                     d.ItemCode,
                     COALESCE(m.ItemName, d.ItemCode) as ItemName,
                     SUM(d.QtyOut) as TotalQty,
@@ -117,15 +117,16 @@ class DashboardController extends Controller
                 FROM INV_MR_IssuedDetail d
                 INNER JOIN INV_MR_Issued h ON d.TRX_UID = h.TRX_UID
                 LEFT JOIN FA_ItemMasterData m ON d.ItemCode = m.ItemCode
-                WHERE FORMAT(h.TRX_Date, 'yyyy-MM') = ?
+                WHERE DATE_FORMAT(h.TRX_Date, '%Y-%m') = ?
                 AND d.QtyOut > 0
                 GROUP BY d.ItemCode, m.ItemName
                 ORDER BY SUM(d.QtyOut) DESC
+                LIMIT 10
             ", [$currentMonth]));
             
             if ($mostIssuedItems->isEmpty()) {
                 $mostIssuedItems = collect(DB::select("
-                    SELECT TOP 10
+                    SELECT
                         d.ItemCode,
                         COALESCE(m.ItemName, d.ItemCode) as ItemName,
                         SUM(d.QtyOut) as TotalQty,
@@ -133,10 +134,11 @@ class DashboardController extends Controller
                     FROM INV_MR_IssuedDetail d
                     INNER JOIN INV_MR_Issued h ON d.TRX_UID = h.TRX_UID
                     LEFT JOIN FA_ItemMasterData m ON d.ItemCode = m.ItemCode
-                    WHERE h.TRX_Date >= DATEADD(day, -30, GETDATE())
+                    WHERE h.TRX_Date >= DATE_SUB(NOW(), INTERVAL 30 DAY)
                     AND d.QtyOut > 0
                     GROUP BY d.ItemCode, m.ItemName
                     ORDER BY SUM(d.QtyOut) DESC
+                    LIMIT 10
                 "));
             }
             

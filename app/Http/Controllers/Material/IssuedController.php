@@ -32,7 +32,7 @@ class IssuedController extends Controller
         $deptId = $user['DeptId'] ?? 0;
         
         try {
-            $documents = collect(DB::select("EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?", [
+            $documents = collect(DB::select("CALL SP_Gridutama_RMOUT(?, ?, ?, ?, ?, ?, ?)", [
                 1, 0, 'SKI', $dateFrom, $dateTo, 0, $deptId
             ]));
 
@@ -69,7 +69,7 @@ class IssuedController extends Controller
                 ], 401);
             }
             
-            $series = DB::select('EXEC dbo.SP_ZOpenDocSeries ?, ?', [
+            $series = DB::select('CALL SP_ZOpenDocSeries(?, ?)', [
                 $userId,
                 self::MODULE_ID_FOR_SERIES
             ]);
@@ -142,7 +142,7 @@ class IssuedController extends Controller
         $deptId = $user['DeptId'] ?? 0;
         
         try {
-            $documents = collect(DB::select("EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?", [
+            $documents = collect(DB::select("CALL SP_Gridutama_RMOUT(?, ?, ?, ?, ?, ?, ?)", [
                 1, 0, 'SKI', date('Y-01-01'), date('Y-12-31'), 0, $deptId
             ]));
             
@@ -229,7 +229,7 @@ class IssuedController extends Controller
         
         try {
             $search = $request->input('search', '');
-            $businessPartners = collect(DB::select("EXEC SP_Gridutama_BP ?", [1]))
+            $businessPartners = collect(DB::select("CALL SP_Gridutama_BP(?, ?, ?)", [1, self::MODULE_ID, $search]))
                 ->filter(fn($bp) => $bp->Active == 1 && (
                     empty($search) || 
                     stripos($bp->Name, $search) !== false || 
@@ -306,7 +306,7 @@ class IssuedController extends Controller
             $deptId = 14;
             $series = 275;
             
-            $stockItems = DB::select("EXEC SP_Cari_StockRM ?, ?, ?, ?", [
+            $stockItems = DB::select("CALL SP_Cari_StockRM(?, ?, ?, ?)", [
                 '',
                 $deptId,
                 $location,
@@ -348,7 +348,7 @@ class IssuedController extends Controller
         }
         
         try {
-            $items = DB::select("EXEC SP_Cari_StockRM ?, ?, ?, ?", [
+            $items = DB::select("CALL SP_Cari_StockRM(?, ?, ?, ?)", [
                 $request->input('search', ''),
                 $request->input('dept_id', 0),
                 $request->input('location', 'SKI'),
@@ -412,14 +412,15 @@ class IssuedController extends Controller
                 // Lock ZDOC_RegisterNumber
                 $year = date('Y', strtotime($date));
                 $lockResult = DB::select("
-                    SELECT TOP 1 DocNum 
-                    FROM ZDOC_RegisterNumber WITH (UPDLOCK, HOLDLOCK)
+                    SELECT DocNum 
+                    FROM ZDOC_RegisterNumber
                     WHERE DocYear = ? AND DocSeries = ?
                     ORDER BY DocNum DESC
+                    LIMIT 1
                 ", [$year, $series]);
                 
                 // Generate DocNo
-                $docInfo = DB::selectOne("EXEC dbo.SP_ZDocNumbering ?, ?", [
+                $docInfo = DB::selectOne("CALL SP_ZDocNumbering(?, ?)", [
                     $date,
                     $series
                 ]);
@@ -446,7 +447,7 @@ class IssuedController extends Controller
                 
                 // Reserve DocNum
                 $pdo = DB::connection()->getPdo();
-                $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?");
+                $stmt = $pdo->prepare("CALL SP_ZDOC_SaveRegisterNumber(?, ?, ?, ?)");
                 $stmt->execute([
                     $year,
                     $series,
@@ -496,7 +497,7 @@ class IssuedController extends Controller
         $deptId = $user['DeptId'] ?? 0;
         
         try {
-            $items = DB::select('EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?', [
+            $items = DB::select('CALL SP_Gridutama_RMOUT(?, ?, ?, ?, ?, ?, ?)', [
                 0,
                 0,
                 $location,
@@ -540,7 +541,7 @@ class IssuedController extends Controller
         $deptId = $user['DeptId'] ?? 0;
         
         try {
-            $documents = collect(DB::select("EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?", [
+            $documents = collect(DB::select("CALL SP_Gridutama_RMOUT(?, ?, ?, ?, ?, ?, ?)", [
                 1, 0, 'SKI', $dateFrom, $dateTo, 0, $deptId
             ]));
 
@@ -615,7 +616,7 @@ class IssuedController extends Controller
         $deptId = $user['DeptId'] ?? 0;
         
         try {
-            $documents = collect(DB::select("EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?", [
+            $documents = collect(DB::select("CALL SP_Gridutama_RMOUT(?, ?, ?, ?, ?, ?, ?)", [
                 1, 0, 'SKI', date('Y-01-01'), date('Y-12-31'), 0, $deptId
             ]));
             
@@ -625,7 +626,7 @@ class IssuedController extends Controller
                 return response()->json(['success' => false, 'message' => 'Document not found'], 404);
             }
             
-            $items = collect(DB::select("EXEC SP_Gridutama_RMOUT ?, ?, ?, ?, ?, ?, ?", [
+            $items = collect(DB::select("CALL SP_Gridutama_RMOUT(?, ?, ?, ?, ?, ?, ?)", [
                 0, 0, 'SKI', date('Y-01-01'), date('Y-12-31'), 0, $deptId
             ]));
             
@@ -751,9 +752,9 @@ class IssuedController extends Controller
                 ], 403);
             }
 
-            $trxUid = DB::selectOne("SELECT NEWID() as uid")->uid;
+            $trxUid = DB::selectOne("SELECT UUID() as uid")->uid;
             
-            $docInfo = DB::selectOne("EXEC dbo.SP_ZDocNumbering ?, ?", [
+            $docInfo = DB::selectOne("CALL SP_ZDocNumbering(?, ?)", [
                 $request->input('trx_date'),
                 $seriesNum
             ]);
@@ -763,7 +764,7 @@ class IssuedController extends Controller
             $pdo = DB::connection()->getPdo();
             
             try {
-                $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMOUT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+                $stmt = $pdo->prepare("CALL SP_Save_INV_RMOUT(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
                 $stmt->execute([
                     $trxUid,                                  // @cTRX_UID
                     $request->input('trx_date'),              // @dTRX_Date
@@ -791,9 +792,9 @@ class IssuedController extends Controller
 
             foreach ($request->input('items') as $index => $item) {
                 try {
-                    $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
+                    $lineUid = DB::selectOne("SELECT UUID() as uid")->uid;
 
-                    $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMOUT_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+                    $stmt = $pdo->prepare("CALL SP_Save_INV_RMOUT_Detail(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
                     $stmt->execute([
                         $trxUid,                              // @TRX_UID
                         $lineUid,                             // @LineUID
@@ -819,7 +820,7 @@ class IssuedController extends Controller
             // Log aktivitas create ke ZLOG_Tran
             try {
                 DB::insert(
-                    "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
+                    "INSERT INTO ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, NOW(), ?)",
                     [$trxUid, 1, $userId, null]  // IdAction 1 = Open Data/Create
                 );
             } catch (\Exception $logError) {
@@ -915,7 +916,7 @@ class IssuedController extends Controller
             DB::delete("DELETE FROM INV_MR_IssuedDetail WHERE TRX_UID = ?", [$trxUid]);
 
             $pdo = DB::connection()->getPdo();
-            $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMOUT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+            $stmt = $pdo->prepare("CALL SP_Save_INV_RMOUT(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
             $stmt->execute([
                 $trxUid,                                  // @cTRX_UID (existing)
                 $request->input('trx_date'),              // @dTRX_Date
@@ -939,9 +940,9 @@ class IssuedController extends Controller
             $stmt->closeCursor();
 
             foreach ($request->input('items') as $item) {
-                $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
+                $lineUid = DB::selectOne("SELECT UUID() as uid")->uid;
 
-                $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMOUT_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+                $stmt = $pdo->prepare("CALL SP_Save_INV_RMOUT_Detail(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
                 $stmt->execute([
                     $trxUid,                              // @TRX_UID
                     $lineUid,                             // @LineUID (new)
@@ -964,7 +965,7 @@ class IssuedController extends Controller
             // Log aktivitas update ke ZLOG_Tran
             try {
                 DB::insert(
-                    "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
+                    "INSERT INTO ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, NOW(), ?)",
                     [$trxUid, 1, $userId, null]  // IdAction 1 = Open Data/Update
                 );
             } catch (\Exception $logError) {
@@ -1021,7 +1022,7 @@ class IssuedController extends Controller
             DB::beginTransaction();
 
             $document = DB::selectOne(
-                "SELECT DocNo FROM IM_RMOUT_Header WHERE TRX_UID = ?",
+                "SELECT DocNo FROM INV_MR_Issued WHERE TRX_UID = ?",
                 [$trxUid]
             );
 
@@ -1033,9 +1034,9 @@ class IssuedController extends Controller
                 ], 404);
             }
 
-            DB::delete("DELETE FROM IM_RMOUT_Detail WHERE TRX_UID = ?", [$trxUid]);
+            DB::delete("DELETE FROM INV_MR_IssuedDetail WHERE TRX_UID = ?", [$trxUid]);
 
-            DB::delete("DELETE FROM IM_RMOUT_Header WHERE TRX_UID = ?", [$trxUid]);
+            DB::delete("DELETE FROM INV_MR_Issued WHERE TRX_UID = ?", [$trxUid]);
 
             DB::commit();
 
@@ -1070,7 +1071,7 @@ class IssuedController extends Controller
 
         try {
             $document = DB::selectOne(
-                "SELECT * FROM IM_RMOUT_Header WHERE DocNo = ?",
+                "SELECT * FROM INV_MR_Issued WHERE DocNo = ?",
                 [$docNo]
             );
 
@@ -1082,7 +1083,7 @@ class IssuedController extends Controller
             }
 
             $items = DB::select(
-                "SELECT * FROM IM_RMOUT_Detail WHERE TRX_UID = ? ORDER BY LineNo",
+                "SELECT * FROM INV_MR_IssuedDetail WHERE TRX_UID = ? ORDER BY LineNo",
                 [$document->TRX_UID]
             );
 
@@ -1120,7 +1121,7 @@ class IssuedController extends Controller
 
             $document = DB::selectOne("
                 SELECT TRX_UID, DocNo, LastDocStatus, Editable 
-                FROM dbo.INV_MR_Issued 
+                FROM INV_MR_Issued 
                 WHERE TRX_UID = ?
             ", [$trxUid]);
 
@@ -1132,7 +1133,7 @@ class IssuedController extends Controller
             }
 
             DB::update("
-                UPDATE dbo.INV_MR_Issued 
+                UPDATE INV_MR_Issued 
                 SET LastDocStatus = 2, 
                     Editable = 0
                 WHERE TRX_UID = ?
@@ -1141,7 +1142,7 @@ class IssuedController extends Controller
             // Log aktivitas print ke ZLOG_Tran
             try {
                 DB::insert(
-                    "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
+                    "INSERT INTO ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, NOW(), ?)",
                     [$trxUid, 2, $userId, null]  // IdAction 2 = Print
                 );
             } catch (\Exception $logError) {
@@ -1156,20 +1157,26 @@ class IssuedController extends Controller
             $receivedDocNo = null;
             try {
                 $issuedDoc = DB::selectOne("
-                    SELECT * FROM dbo.INV_MR_Issued WHERE TRX_UID = ?
+                    SELECT * FROM INV_MR_Issued WHERE TRX_UID = ?
                 ", [$trxUid]);
 
                 if ($issuedDoc) {
-                    $receivedTrxUid = DB::selectOne("SELECT NEWID() as uid")->uid;
+                    $receivedTrxUid = DB::selectOne("SELECT UUID() as uid")->uid;
                     
                     $location = $issuedDoc->Location ?? 'SKI';
-                    $docNoData = DocumentNumberHelper::generateDocumentNumber(83, $location);
-                    $receivedDocNo = $docNoData['docNo'];
-                    $seriesNum = $docNoData['seriesNum'];
-                    $docNum = $docNoData['docNum'];
+                    // Get series for module 83 (Material Received)
+                    $seriesData = DB::select('CALL SP_ZOpenDocSeries(?, ?)', [$userId, 83]);
+                    $seriesNum = !empty($seriesData) ? $seriesData[0]->SeriesNum : 1;
+
+                    $docNoData = DocumentNumberHelper::generateDocumentNumber($seriesNum, $issuedDoc->TRX_Date);
+                    if (!$docNoData) {
+                        throw new \Exception('Failed to generate document number for Material Received');
+                    }
+                    $receivedDocNo = $docNoData['DocNo'];
+                    $docNum = $docNoData['DocNum'] ?? 1;
                     
                     $pdo = DB::connection()->getPdo();
-                    $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMIN ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+                    $stmt = $pdo->prepare("CALL SP_Save_INV_RMIN(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
                     $stmt->execute([
                         $receivedTrxUid,                    // @cTRX_UID
                         $issuedDoc->TRX_Date,               // @dTRX_Date
@@ -1189,12 +1196,12 @@ class IssuedController extends Controller
                     ]);
                     $stmt->closeCursor();
 
-                    $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?");
+                    $stmt = $pdo->prepare("CALL SP_ZDOC_SaveRegisterNumber(?, ?, ?, ?)");
                     $stmt->execute([
                         date('Y', strtotime($issuedDoc->TRX_Date)),
                         $seriesNum,
                         $docNum,
-                        $receivedDocNo
+                        $userId
                     ]);
                     $stmt->closeCursor();
 
@@ -1203,8 +1210,8 @@ class IssuedController extends Controller
                     ", [$trxUid]);
 
                     foreach ($issuedDetails as $detail) {
-                        $lineUid = DB::selectOne("SELECT NEWID() as uid")->uid;
-                        $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC SP_Save_INV_RMIN_Detail ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?");
+                        $lineUid = DB::selectOne("SELECT UUID() as uid")->uid;
+                        $stmt = $pdo->prepare("CALL SP_Save_INV_RMIN_Detail(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
                         $stmt->execute([
                             $receivedTrxUid,                // @TRX_UID
                             $lineUid,                       // @LineUID
@@ -1229,7 +1236,7 @@ class IssuedController extends Controller
                     // Log aktivitas auto-create ke ZLOG_Tran
                     try {
                         DB::insert(
-                            "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
+                            "INSERT INTO ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, NOW(), ?)",
                             [$receivedTrxUid, 1, $userId, null]  // IdAction 1 = Open Data
                         );
                     } catch (\Exception $logError) {
@@ -1249,8 +1256,8 @@ class IssuedController extends Controller
 
             try {
                 DB::insert("
-                    INSERT INTO dbo.INV_TRX_LOG (TRX_UID, ActionWhat, ActionDate, ActionBy, ModuleId)
-                    VALUES (?, ?, GETDATE(), ?, ?)
+                    INSERT INTO INV_TRX_LOG (TRX_UID, ActionWhat, ActionDate, ActionBy, ModuleId)
+                    VALUES (?, ?, NOW(), ?, ?)
                 ", [$trxUid, 'Print Document', $userId, self::MODULE_ID]);
             } catch (\Exception $logError) {
                 Log::warning('Failed to log action', [
@@ -1303,7 +1310,7 @@ class IssuedController extends Controller
 
             $document = DB::selectOne("
                 SELECT TRX_UID, DocNo, LastDocStatus, Editable 
-                FROM dbo.INV_MR_Issued 
+                FROM INV_MR_Issued 
                 WHERE TRX_UID = ?
             ", [$trxUid]);
 
@@ -1315,7 +1322,7 @@ class IssuedController extends Controller
             }
 
             DB::update("
-                UPDATE dbo.INV_MR_Issued 
+                UPDATE INV_MR_Issued 
                 SET LastDocStatus = 3, 
                     Editable = 0
                 WHERE TRX_UID = ?
@@ -1324,7 +1331,7 @@ class IssuedController extends Controller
             // Log aktivitas approval ke ZLOG_Tran
             try {
                 DB::insert(
-                    "INSERT INTO dbo.ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, GETDATE(), ?)",
+                    "INSERT INTO ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, NOW(), ?)",
                     [$trxUid, 3, $userId, null]  // IdAction 3 = Dept Verified
                 );
             } catch (\Exception $logError) {
@@ -1337,8 +1344,8 @@ class IssuedController extends Controller
             // Log the action (try-catch untuk handle jika tabel tidak ada)
             try {
                 DB::insert("
-                    INSERT INTO dbo.INV_TRX_LOG (TRX_UID, ActionWhat, ActionDate, ActionBy, ModuleId)
-                    VALUES (?, ?, GETDATE(), ?, ?)
+                    INSERT INTO INV_TRX_LOG (TRX_UID, ActionWhat, ActionDate, ActionBy, ModuleId)
+                    VALUES (?, ?, NOW(), ?, ?)
                 ", [$trxUid, 'Department Approval', $userId, self::MODULE_ID]);
             } catch (\Exception $logError) {
                 Log::warning('Failed to log action', [
@@ -1378,7 +1385,7 @@ class IssuedController extends Controller
     public function getTransactionLog($trxUid)
     {
         try {
-            $logs = DB::select('EXEC SP_ZTRX_LogStatus ?, ?', [$trxUid, 0]);
+            $logs = DB::select('CALL SP_ZTRX_LogStatus(?, ?)', [$trxUid, 0]);
 
             return response()->json([
                 'success' => true,

@@ -25,8 +25,8 @@ class AnalyzeUserPermissions extends Command
             $this->line("─────────────────────────────────────────────────────");
             
             // Get modules (type 1) and actions (type 2)
-            $modules = DB::select("EXEC SP_ZUserAuthGive ?, ?, ?", [$userId, 1, 'debug']);
-            $actions = DB::select("EXEC SP_ZUserAuthGive ?, ?, ?", [$userId, 2, 'debug']);
+            $modules = DB::select("CALL SP_ZUserAuthGive(?, ?, ?)", [$userId, 1, 'debug']);
+            $actions = DB::select("CALL SP_ZUserAuthGive(?, ?, ?)", [$userId, 2, 'debug']);
             
             if (empty($modules)) {
                 $this->error("❌ NO MODULE PERMISSIONS FOUND via SP_ZUserAuthGive");
@@ -110,7 +110,7 @@ class AnalyzeUserPermissions extends Command
             $this->line("─────────────────────────────────────────────────────");
             
             // SP_ZUserAuthDOC requires @UserId, @nTypeGrid (2), @UserName
-            $docPerms = DB::select("EXEC SP_ZUserAuthDOC ?, ?, ?", [$userId, 2, 'debug']);
+            $docPerms = DB::select("CALL SP_ZUserAuthDOC(?, ?, ?)", [$userId, 2, 'debug']);
             
             if (empty($docPerms)) {
                 $this->error("❌ NO DOCUMENT SERIES PERMISSIONS");

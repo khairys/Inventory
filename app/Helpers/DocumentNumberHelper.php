@@ -30,13 +30,12 @@ class DocumentNumberHelper
                 'location' => $location
             ]);
             
-            DB::statement("EXEC SP_ZDOC_SaveRegisterNumber ?, ?, ?, ?, ?, ?", [
-                $moduleId,
+            $docYear = (int)date('Y', strtotime($trxDate));
+            DB::statement("CALL SP_ZDOC_SaveRegisterNumber(?, ?, ?, ?)", [
+                $docYear,
                 $docSeries,
                 $docNumber,
-                $userId,
-                $trxDate,
-                $location
+                $userId
             ]);
             
             Log::info('Document number registered successfully', [
@@ -82,7 +81,7 @@ class DocumentNumberHelper
     public static function generateDocumentNumber(int $series, string $date): ?array
     {
         try {
-            $result = DB::selectOne("EXEC SP_ZDocNumbering ?, ?", [$date, $series]);
+            $result = DB::selectOne("CALL SP_ZDocNumbering(?, ?)", [$date, $series]);
             
             if (!$result || !isset($result->DocNo)) {
                 Log::error('Failed to generate document number', [

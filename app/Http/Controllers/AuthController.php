@@ -30,7 +30,7 @@ class AuthController extends Controller
         $password = $request->input('password');
 
         try {
-            $result = DB::select("EXEC SP_ZLoginAuthUserWeb ?, ?, ?", [$username, $password, 1]);
+            $result = DB::select("CALL SP_ZLoginAuthUserWeb(?, ?, ?)", [$username, $password, 1]);
 
             if (!empty($result)) {
                 $user = $result[0];
@@ -85,7 +85,7 @@ class AuthController extends Controller
     private function loadUserModules($userId)
     {
         try {
-            $modules = DB::select("EXEC SP_ZUserAuth ?", [$userId]);
+            $modules = DB::select("CALL SP_ZUserAuth(?)", [$userId]);
 
             $userModules = [];
             foreach ($modules as $mod) {

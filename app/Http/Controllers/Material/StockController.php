@@ -51,7 +51,7 @@ class StockController extends Controller
             $department = $request->get('department', 'ALL');
             $nDeptId = ($department === 'ALL') ? 0 : intval($department);
             
-            $stocks = DB::select("EXEC SP_Gridutama_INV_MR_sSUMxx ?, ?, ?, ?, ?, ?, ?", [
+            $stocks = DB::select("CALL SP_Gridutama_INV_MR_sSUMxx(?, ?, ?, ?, ?, ?, ?)", [
                 1,
                 'SKI',
                 $dateFrom,
@@ -67,7 +67,7 @@ class StockController extends Controller
             if (!empty($itemCodes)) {
                 $placeholders = implode(',', array_fill(0, count($itemCodes), '?'));
                 $prices = DB::select("
-                    SELECT ItemCode, ISNULL(BasePrice, 0) as BasePrice
+                    SELECT ItemCode, IFNULL(BasePrice, 0) as BasePrice
                     FROM FA_ItemMasterData
                     WHERE ItemCode IN ($placeholders)
                 ", $itemCodes);
@@ -148,7 +148,7 @@ class StockController extends Controller
             $department = $request->get('department', 'ALL');
             $nDeptId = ($department === 'ALL') ? 0 : intval($department);
             
-            $rawStocks = DB::select("EXEC SP_Gridutama_INV_MR_sSUMxx ?, ?, ?, ?, ?, ?, ?", [
+            $rawStocks = DB::select("CALL SP_Gridutama_INV_MR_sSUMxx(?, ?, ?, ?, ?, ?, ?)", [
                 1, 'SKI', $dateFrom, $dateTo, $nDeptId, 0, 1
             ]);
             
@@ -158,7 +158,7 @@ class StockController extends Controller
             if (!empty($itemCodes)) {
                 $placeholders = implode(',', array_fill(0, count($itemCodes), '?'));
                 $prices = DB::select("
-                    SELECT ItemCode, ISNULL(BasePrice, 0) as BasePrice
+                    SELECT ItemCode, IFNULL(BasePrice, 0) as BasePrice
                     FROM FA_ItemMasterData
                     WHERE ItemCode IN ($placeholders)
                 ", $itemCodes);
@@ -272,7 +272,7 @@ class StockController extends Controller
             }
             
             $transactions = DB::select(
-                "EXEC SP_Gridutama_INV_MR_KARTUSTOCK ?, ?, ?, ?",
+                "CALL SP_Gridutama_INV_MR_KARTUSTOCK(?, ?, ?, ?)",
                 [$itemCode, $dateFrom, $dateTo, $deptId]
             );
 
@@ -348,7 +348,7 @@ class StockController extends Controller
             
             // Using stored procedure for price history
             $priceHistory = DB::select(
-                "EXEC SP_Gridutama_INV_MR_PRICE ?, ?, ?, ?",
+                "CALL SP_Gridutama_INV_MR_PRICE(?, ?, ?, ?)",
                 [$itemCode, $dateFrom, $dateTo, $deptId]
             );
             
