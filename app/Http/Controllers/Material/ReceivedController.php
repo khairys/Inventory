@@ -138,14 +138,13 @@ class ReceivedController extends Controller
         }
         
         $search = $request->input('search', '');
-        $deptId = $user['DeptId'] ?? 0;
+        $location = $user['Location'] ?? 'SKI';
+        $deptIdFilter = 0;
         
         try {
-            DB::statement('SET LOCK_TIMEOUT 60000');
-            
             $receivedItems = collect(DB::select(
                 'CALL SP_Gridutama_RMIN(?, ?, ?, ?, ?, ?, ?)',
-                [1, 83, 'SKI', $periodeParam, $deptId, $dateFrom, $dateTo]
+                [1, 83, $location, $periodeParam, $deptIdFilter, $dateFrom, $dateTo]
             ));
             
             // SP_Gridutama_RMIN menampilkan 2 jenis data:
@@ -180,7 +179,7 @@ class ReceivedController extends Controller
         } catch (\Exception $e) {
             Log::error('SP_Gridutama_RMIN Error/Timeout', [
                 'error' => $e->getMessage(),
-                'params' => ['periode' => $periodeParam, 'deptId' => $deptId, 'dateFrom' => $dateFrom, 'dateTo' => $dateTo]
+                'params' => ['periode' => $periodeParam, 'location' => $location, 'deptId' => $deptIdFilter, 'dateFrom' => $dateFrom, 'dateTo' => $dateTo]
             ]);
             $receivedItems = collect([]);
         }
@@ -380,11 +379,12 @@ return response()->json([
         }
         
         $search = $request->input('search', '');
-        $deptId = $user['DeptId'] ?? 0;
+        $location = $user['Location'] ?? 'SKI';
+        $deptIdFilter = 0;
         
         $receivedItems = collect(DB::select(
             'CALL SP_Gridutama_RMIN(?, ?, ?, ?, ?, ?, ?)',
-            [1, 83, 'SKI', $periodeParam, $deptId, $dateFrom, $dateTo]
+            [1, 83, $location, $periodeParam, $deptIdFilter, $dateFrom, $dateTo]
         ));
 
         // Filter rule sama seperti di index():
@@ -1089,17 +1089,18 @@ return response()->json([
                 ], 401);
             }
             
-            // Ambil dept info dari user
+            // Ambil dept info dari user (fallback ketika dept_id tidak dikirim)
             $employeeInfo = DB::table('ZOPR')
                 ->leftJoin('HR_Employee', 'ZOPR.LinkToEmployee', '=', 'HR_Employee.EmployeeNo')
                 ->where('ZOPR.UserId', $userId)
                 ->select('HR_Employee.DeptId')
                 ->first();
             
-            // Gunakan dept 14 untuk tampilkan semua item
-            $userDeptId = 14;
+            $requestedDeptId = (int) $request->input('dept_id', 0);
+            $userDeptId = (int) ($employeeInfo->DeptId ?? ($user['DeptId'] ?? 0));
+            $effectiveDeptId = $requestedDeptId > 0 ? $requestedDeptId : 0;
             
-            $items = DB::select('CALL SP_Cari_ItemPOPR(?)', [$userDeptId]);
+            $items = DB::select('CALL SP_Cari_ItemPOPR(?)', [$effectiveDeptId]);
             // Filter by doc_series removed to show all items (2426 rows expected)
             
             // Filter by search if provided
@@ -1119,7 +1120,9 @@ return response()->json([
                 'success' => true,
                 'items' => $items,
                 'count' => count($items),
-                'doc_series' => $docSeries
+                'doc_series' => $docSeries,
+                'dept_id_used' => $effectiveDeptId,
+                'user_dept_id' => $userDeptId
             ]);
             
         } catch (\Exception $e) {
@@ -1414,22 +1417,22 @@ return response()->json([
 
                     $stmt = $pdo->prepare("CALL SP_Save_INV_RMIN_Detail(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
                     $stmt->execute([
-                        $trxUid,                              // @TRX_UID
-                        $lineUid,                             // @LineUID
-                        $item['line_uid_po'] ?? '',           // @LineUIDPO (from PO)
-                        $item['item_code'],                   // @ItemCode
-                        $item['qty_pack'] ?? 0,               // @QtyPack
-                        $item['uom_pack'] ?? '',              // @UomPack
-                        $item['qty_per_pack'] ?? 1,           // @QtyPerPack
-                        $item['qty_total'],                   // @QtyTotal
-                        $item['uom_content_id'] ?? 1,         // @UomContent (SMALLINT ID, default 1 = PCS)
-                        $item['currency_id'] ?? 1,            // @Cur (SMALLINT ID, default 1 = IDR)
-                        $item['price'] ?? 0,                  // @Price
-                        $item['doc_no_app'] ?? '',            // @DocNoApp
-                        $item['item_receive'] ?? 0,           // @ItemReceive (bit)
-                        $item['use_start'] ?? 0,              // @UseStart (bit)
-                        1,                                    // @ItemLastDocStatus
-                        $item['line_remark'] ?? ''            // @LineRemark
+                        $trxUid,                              // 1: @p_trxUid
+                        $lineUid,                             // 2: @p_lineUid
+                        $item['line_uid_po'] ?? '',           // 3: @p_lineUidJO (from PO LineUID)
+                        $item['item_code'],                   // 4: @p_itemCode
+                        $item['item_name'] ?? '',             // 5: @p_itemName
+                        $item['qty_pack'] ?? 0,               // 6: @p_qtyPack
+                        $item['uom_pack'] ?? '',              // 7: @p_unitPack
+                        $item['qty_per_pack'] ?? 1,           // 8: @p_qtyPerPack
+                        $item['qty_total'],                   // 9: @p_qtyTotal
+                        $item['uom_content_id'] ?? 1,         // 10: @p_uomContent (SMALLINT ID, default 1 = PCS)
+                        $item['currency_id'] ?? 1,            // 11: @p_cur (SMALLINT ID, default 1 = IDR)
+                        $item['price'] ?? 0,                  // 12: @p_price
+                        $item['qty_reject'] ?? 0,             // 13: @p_qtyReject
+                        $item['uom_reject'] ?? 1,             // 14: @p_uomReject (SMALLINT ID, default 1 = PCS)
+                        $item['line_remark'] ?? '',            // 15: @p_lineRemark
+                        ''                                    // 16: @p_batch (for batch/lot tracking, empty for now)
                     ]);
                     $stmt->closeCursor();
                 } catch (\Exception $e) {
@@ -1516,7 +1519,7 @@ return response()->json([
 
             // Get existing document info
             $existing = DB::selectOne(
-                "SELECT DocNo, SeriesNum, DocNum FROM INV_MR_Receive WHERE TRX_UID = ?",
+                "SELECT DocNo, SeriesNum, DocNum, LastDocStatus, Editable FROM INV_MR_Receive WHERE TRX_UID = ?",
                 [$trxUid]
             );
 
@@ -1526,6 +1529,15 @@ return response()->json([
                     'success' => false,
                     'message' => 'Document not found'
                 ], 404);
+            }
+
+            if ((int)($existing->LastDocStatus ?? 0) >= 2 || (int)($existing->Editable ?? 1) === 0) {
+                DB::rollBack();
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Dokumen yang sudah di-print tidak dapat diedit.',
+                    'code' => 'DOCUMENT_LOCKED'
+                ], 422);
             }
 
             $seriesNum = $request->input('series_num');
@@ -1578,22 +1590,22 @@ return response()->json([
 
                     $stmt = $pdo->prepare("CALL SP_Save_INV_RMIN_Detail(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
                     $stmt->execute([
-                        $trxUid,                              // @TRX_UID
-                        $lineUid,                             // @LineUID (new)
-                        $item['line_uid_po'] ?? '',           // @LineUIDPO
-                        $item['item_code'],                   // @ItemCode
-                        $item['qty_pack'] ?? 0,               // @QtyPack
-                        $item['uom_pack'] ?? '',              // @UomPack
-                        $item['qty_per_pack'] ?? 1,           // @QtyPerPack
-                        $item['qty_total'],                   // @QtyTotal
-                        $item['uom_content_id'] ?? 1,         // @UomContent (SMALLINT ID)
-                        $item['currency_id'] ?? 1,            // @Cur (SMALLINT ID)
-                        $item['price'] ?? 0,                  // @Price
-                        $item['doc_no_app'] ?? '',            // @DocNoApp
-                        $item['item_receive'] ?? 0,           // @ItemReceive (bit)
-                        $item['use_start'] ?? 0,              // @UseStart (bit)
-                        1,                                    // @ItemLastDocStatus
-                        $item['line_remark'] ?? ''            // @LineRemark
+                        $trxUid,                              // 1: @p_trxUid
+                        $lineUid,                             // 2: @p_lineUid (new)
+                        $item['line_uid_po'] ?? '',           // 3: @p_lineUidJO
+                        $item['item_code'],                   // 4: @p_itemCode
+                        $item['item_name'] ?? '',             // 5: @p_itemName
+                        $item['qty_pack'] ?? 0,               // 6: @p_qtyPack
+                        $item['uom_pack'] ?? '',              // 7: @p_unitPack
+                        $item['qty_per_pack'] ?? 1,           // 8: @p_qtyPerPack
+                        $item['qty_total'],                   // 9: @p_qtyTotal
+                        $item['uom_content_id'] ?? 1,         // 10: @p_uomContent (SMALLINT ID)
+                        $item['currency_id'] ?? 1,            // 11: @p_cur (SMALLINT ID)
+                        $item['price'] ?? 0,                  // 12: @p_price
+                        $item['qty_reject'] ?? 0,             // 13: @p_qtyReject
+                        $item['uom_reject'] ?? 1,             // 14: @p_uomReject (SMALLINT ID)
+                        $item['line_remark'] ?? '',            // 15: @p_lineRemark
+                        ''                                    // 16: @p_batch
                     ]);
                     $stmt->closeCursor();
                 } catch (\Exception $e) {
@@ -1678,9 +1690,6 @@ return response()->json([
 
     /**
      * Print Document - Update LastDocStatus to 2 (Printed) and Editable to 0
-     * 
-     * IMPORTANT: SP_Gridutama_RMIN returns data from BOTH INV_MR_Receive and INV_MR_Issued,
-     * so we need to check both tables when updating document status.
      */
     public function printDocument($trxUid)
     {
@@ -1703,25 +1712,10 @@ return response()->json([
                 ], 403);
             }
 
-            $sourceTable = 'INV_MR_Receive';
-            
-            // First, try to find document in INV_MR_Receive
             $document = DB::selectOne(
                 "SELECT TRX_UID, DocNo, LastDocStatus, Editable FROM INV_MR_Receive WHERE TRX_UID = ?",
                 [$trxUid]
             );
-
-            // If not found, check in INV_MR_Issued (inter-warehouse transfer)
-            if (!$document) {
-                $document = DB::selectOne(
-                    "SELECT TRX_UID, DocNo, LastDocStatus, Editable FROM INV_MR_Issued WHERE TRX_UID = ?",
-                    [$trxUid]
-                );
-                
-                if ($document) {
-                    $sourceTable = 'INV_MR_Issued';
-                }
-            }
 
             if (!$document) {
                 return response()->json([
@@ -1737,7 +1731,7 @@ return response()->json([
             if (!$alreadyPrinted) {
                 // Update LastDocStatus to 2 (Printed) and Editable to 0
                 DB::update(
-                    "UPDATE $sourceTable SET LastDocStatus = 2, Editable = 0 WHERE TRX_UID = ?",
+                    "UPDATE INV_MR_Receive SET LastDocStatus = 2, Editable = 0 WHERE TRX_UID = ?",
                     [$trxUid]
                 );
 
@@ -1763,7 +1757,7 @@ return response()->json([
                     'doc_no' => $document->DocNo,
                     'last_doc_status' => 2,
                     'editable' => 0,
-                    'source_table' => $sourceTable
+                    'source_table' => 'INV_MR_Receive'
                 ]
             ]);
 
@@ -1805,84 +1799,28 @@ return response()->json([
                 ], 403);
             }
 
-            $sourceTable = 'INV_MR_Receive';
-            
-            // First, try to find document in INV_MR_Receive
             $document = DB::selectOne(
                 "SELECT TRX_UID, DocNo, LastDocStatus, Editable, DeptIdFrom, DeptIdTo FROM INV_MR_Receive WHERE TRX_UID = ?",
                 [$trxUid]
             );
 
-            // If not found, check in INV_MR_Issued (inter-warehouse transfer)
             if (!$document) {
-                $document = DB::selectOne(
-                    "SELECT TRX_UID, DocNo, LastDocStatus, Editable, DeptIdFrom, DeptIdTo, SeriesNum FROM INV_MR_Issued WHERE TRX_UID = ?",
+                $issuedDoc = DB::selectOne(
+                    "SELECT DocNo FROM INV_MR_Issued WHERE TRX_UID = ?",
                     [$trxUid]
                 );
-                
-                if ($document) {
-                    $sourceTable = 'INV_MR_Issued';
-                }
-            }
 
-            if (!$document) {
+                if ($issuedDoc) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Receive document is not generated yet for Issued ' . $issuedDoc->DocNo . '. Please print the Issued document first.'
+                    ], 409);
+                }
+
                 return response()->json([
                     'success' => false,
                     'message' => 'Document not found'
                 ], 404);
-            }
-
-            // Check if this is inter-warehouse transfer
-            $isInterWarehouse = ($sourceTable === 'INV_MR_Issued' && 
-                                 isset($document->DeptIdFrom) && 
-                                 $document->DeptIdFrom != 0 && 
-                                 $document->DeptIdFrom !== null);
-
-            // Pre-check: Prevent double submit for inter-warehouse transfers
-            if ($isInterWarehouse) {
-                $existingReceive = DB::selectOne(
-                    "SELECT DocNo FROM INV_MR_Receive WHERE RefNumber = ?",
-                    [$document->DocNo]
-                );
-                
-                if ($existingReceive) {
-                    Log::info('[AppDept] Document already approved', [
-                        'path' => 'INTER_WAREHOUSE_DOUBLE_SUBMIT_PREVENTED',
-                        'issued_doc' => $document->DocNo,
-                        'receive_doc' => $existingReceive->DocNo
-                    ]);
-                    
-                    return response()->json([
-                        'success' => true,
-                        'message' => 'Document already approved.',
-                        'data' => [
-                            'trx_uid' => $trxUid,
-                            'doc_no' => $document->DocNo,
-                            'receive_doc' => $existingReceive->DocNo,
-                            'last_doc_status' => 3,
-                            'editable' => 0,
-                            'note' => 'Idempotent operation - document was already approved'
-                        ]
-                    ]);
-                }
-                
-                // Check if already approved
-                if ($document->LastDocStatus >= 3) {
-                    Log::info('[AppDept] Document already approved', [
-                        'path' => 'INTER_WAREHOUSE_STATUS_ALREADY_APPROVED',
-                        'issued_doc' => $document->DocNo
-                    ]);
-                    
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Document has already been approved.',
-                        'data' => [
-                            'trx_uid' => $trxUid,
-                            'doc_no' => $document->DocNo,
-                            'last_doc_status' => $document->LastDocStatus
-                        ]
-                    ], 400);
-                }
             }
 
             // Validate document can be approved (must be Printed status = 2)
@@ -1900,203 +1838,33 @@ return response()->json([
                 ], 400);
             }
 
-            if ($isInterWarehouse) {
-                // Inter-warehouse transfer: approve Issued document and create Receive document
-                $seriesNumTerima = 238; // Series untuk Material Received
-                $currentDate = date('Y-m-d');
-                
-                try {
-                    // Generate document number for new Receive document
-                    $docNumberResult = DB::select("CALL SP_ZDocNumbering(?, ?)", [
-                        $currentDate,
-                        $seriesNumTerima
-                    ]);
-                    
-                    if (empty($docNumberResult)) {
-                        throw new \Exception('SP_ZDocNumbering returned empty result');
-                    }
-                    
-                    $docData = $docNumberResult[0];
-                    $newTrxUid = $docData->NoUnik ?? null;
-                    $docNoTerima = $docData->DocNo ?? null;
-                    $docNumTerima = $docData->DocNum ?? null;
-                    
-                    if (!$newTrxUid || !$docNoTerima || !$docNumTerima) {
-                        throw new \Exception('SP_ZDocNumbering did not return required values');
-                    }
-                    
-                } catch (\Exception $docNumError) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Failed to generate document number: ' . $docNumError->getMessage()
-                    ], 500);
-                }
+            DB::update(
+                "UPDATE INV_MR_Receive SET LastDocStatus = 3, Editable = 0 WHERE TRX_UID = ?",
+                [$trxUid]
+            );
 
-                // Execute SP to approve and create Receive document
-                try {
-                    $pdo = DB::connection()->getPdo();
-                    $stmt = $pdo->prepare("CALL SP_Save_ApproveRMIN(?, ?, ?, ?, ?, ?, ?, ?)");
-                    
-                    $params = [
-                        $userId,
-                        $seriesNumTerima,
-                        $trxUid,
-                        $document->DocNo,
-                        $newTrxUid,
-                        $docNoTerima,
-                        $docNumTerima,
-                        $document->DeptIdTo
-                    ];
-                    
-                    $stmt->execute($params);
-                    
-                    // Skip row count result sets, get final SELECT result
-                    $finalResult = null;
-                    do {
-                        $columnCount = $stmt->columnCount();
-                        
-                        if ($columnCount > 0) {
-                            $rows = $stmt->fetchAll(\PDO::FETCH_OBJ);
-                            
-                            if (!empty($rows) && isset($rows[0]->RecStat)) {
-                                $finalResult = $rows[0];
-                                break;
-                            }
-                        }
-                    } while ($stmt->nextRowset());
-                    
-                    // Validate SP result
-                    if (!$finalResult || !isset($finalResult->RecStat)) {
-                        throw new \Exception("SP did not return expected result set with RecStat");
-                    }
-                    
-                    $recStat = $finalResult->RecStat;
-                    $infoMsg = $finalResult->Info ?? 'No message returned';
-
-                    // Check if document already approved
-                    $alreadyApproved = (
-                        $recStat !== 'YES' && 
-                        (stripos($infoMsg, 'approved') !== false || stripos($infoMsg, 'has approved') !== false)
-                    );
-                    
-                    if ($alreadyApproved) {
-                        Log::info('[AppDept] Document already approved', [
-                            'path' => 'INTER_WAREHOUSE_IDEMPOTENT',
-                            'issued_doc' => $document->DocNo,
-                            'receive_doc' => $docNoTerima
-                        ]);
-                    } elseif ($recStat !== 'YES') {
-                        throw new \Exception("SP returned failure: $infoMsg");
-                    } else {
-                        Log::info('[AppDept] Approval successful', [
-                            'path' => 'INTER_WAREHOUSE_SP_SUCCESS',
-                            'issued_doc' => $document->DocNo,
-                            'receive_doc' => $docNoTerima
-                        ]);
-                    }
-                    
-                } catch (\Exception $spError) {
-                    // Verify database state to detect successful transaction despite error
-                    $verifyIssued = DB::selectOne(
-                        "SELECT LastDocStatus, Editable FROM INV_MR_Issued WHERE TRX_UID = ?",
-                        [$trxUid]
-                    );
-                    
-                    $verifyReceive = DB::selectOne(
-                        "SELECT TRX_UID, LastDocStatus FROM INV_MR_Receive WHERE TRX_UID = ?",
-                        [$newTrxUid]
-                    );
-                    
-                    $actuallySucceeded = (
-                        $verifyIssued && 
-                        $verifyIssued->LastDocStatus == 3 && 
-                        $verifyIssued->Editable == 0 &&
-                        $verifyReceive &&
-                        $verifyReceive->LastDocStatus == 3
-                    );
-                    
-                    if (!$actuallySucceeded) {
-                        Log::error('[AppDept] Approval failed', [
-                            'path' => 'INTER_WAREHOUSE_FAILED',
-                            'issued_doc' => $document->DocNo
-                        ]);
-                        return response()->json([
-                            'success' => false,
-                            'message' => 'Failed to approve via SP: ' . $spError->getMessage()
-                        ], 500);
-                    }
-                    
-                    Log::warning('[AppDept] Error recovery successful', [
-                        'path' => 'INTER_WAREHOUSE_ERROR_RECOVERY',
-                        'issued_doc' => $document->DocNo,
-                        'receive_doc' => $docNoTerima
-                    ]);
-                }
-                
-                // Register document number for audit trail
-                try {
-                    DB::statement("CALL SP_ZDOC_SaveRegisterNumber(?, ?, ?, ?)", [
-                        date('Y'),
-                        $seriesNumTerima,
-                        $docNumTerima,
-                        $userId
-                    ]);
-                } catch (\Exception $registerError) {
-                    // Continue even if registration fails
-                }
-                
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Inter-warehouse transfer approved successfully. Receive document created.',
-                    'data' => [
-                        'trx_uid' => $trxUid,
-                        'doc_no' => $document->DocNo,
-                        'receive_trx_uid' => $newTrxUid,
-                        'receive_doc_no' => $docNoTerima,
-                        'last_doc_status' => 3,
-                        'editable' => 0,
-                        'source_table' => $sourceTable,
-                        'approved_by' => $user['UserName'] ?? 'Unknown'
-                    ]
-                ]);
-
-            } else {
-                // Non-inter-warehouse: manual status update (SP not used for this flow)
-                // We must manually UPDATE status and INSERT activity log
-                Log::info('[AppDept] Processing via manual UPDATE (non-inter-warehouse)', [
-                    'path' => 'NON_INTER_WAREHOUSE_MANUAL',
-                    'doc_no' => $document->DocNo,
-                    'source_table' => $sourceTable
-                ]);
-
-                DB::update(
-                    "UPDATE $sourceTable SET LastDocStatus = 3, Editable = 0 WHERE TRX_UID = ?",
-                    [$trxUid]
+            // Log approval activity
+            try {
+                DB::insert(
+                    "INSERT INTO ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, NOW(), ?)",
+                    [$trxUid, 3, $userId, null]
                 );
-
-                // Log approval activity
-                try {
-                    DB::insert(
-                        "INSERT INTO ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, NOW(), ?)",
-                        [$trxUid, 3, $userId, null]
-                    );
-                } catch (\Exception $logError) {
-                    // Continue even if activity logging fails
-                }
-
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Document approved successfully.',
-                    'data' => [
-                        'trx_uid' => $trxUid,
-                        'doc_no' => $document->DocNo,
-                        'last_doc_status' => 3,
-                        'editable' => 0,
-                        'source_table' => $sourceTable
-                    ]
-                ]);
+            } catch (\Exception $logError) {
+                // Continue even if activity logging fails
             }
 
+            return response()->json([
+                'success' => true,
+                'message' => 'Document approved by department successfully.',
+                'data' => [
+                    'trx_uid' => $trxUid,
+                    'doc_no' => $document->DocNo,
+                    'last_doc_status' => 3,
+                    'editable' => 0,
+                    'source_table' => 'INV_MR_Receive',
+                    'approved_by' => $user['UserName'] ?? 'Unknown'
+                ]
+            ]);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,

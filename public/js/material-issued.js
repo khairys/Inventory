@@ -4,8 +4,17 @@ let alertCallback = null;
 
 let selectedRowTrxUid = null;
 let selectedRowDocNo = null;
+let selectedRowStatus = null;
 let currentDocStatus = 1;
 let currentTRX_UID = null;
+
+function isLockedAfterPrint(status) {
+    const normalized = (status ?? '').toString().toLowerCase();
+    return normalized.includes('printed') ||
+        normalized.includes('verified') ||
+        normalized.includes('approved') ||
+        normalized.includes('locked');
+}
 
 // Set field disabled state
 function setFieldDisabled(fieldId, disabled) {
@@ -177,16 +186,17 @@ function selectRow(trxUid, docNo, status) {
     // Simpan data baris terpilih
     selectedRowTrxUid = trxUid;
     selectedRowDocNo = docNo;
+    selectedRowStatus = status || null;
     
     // Disable tombol Edit jika status Verified
     const btnEdit = document.getElementById('btn-edit');
     const btnEditMobile = document.getElementById('btn-edit-mobile');
     
-    const isVerified = status && (status.includes('Verified') || status.includes('verified'));
+    const isLocked = isLockedAfterPrint(status);
     
     // Update desktop button
     if (btnEdit) {
-        if (isVerified) {
+        if (isLocked) {
             btnEdit.disabled = true;
             btnEdit.classList.add('opacity-50', 'cursor-not-allowed');
             btnEdit.classList.remove('hover:bg-blue-50', 'hover:border-blue-400', 'hover:text-blue-700');
@@ -201,7 +211,7 @@ function selectRow(trxUid, docNo, status) {
     
     // Update mobile button
     if (btnEditMobile) {
-        if (isVerified) {
+        if (isLocked) {
             btnEditMobile.disabled = true;
             btnEditMobile.classList.add('opacity-50', 'cursor-not-allowed');
             btnEditMobile.classList.remove('hover:bg-gray-200', 'hover:border-gray-400');
@@ -221,6 +231,11 @@ function editSelectedRow() {
         customAlert('Silakan pilih data terlebih dahulu!', 'Warning');
         return;
     }
+
+    if (isLockedAfterPrint(selectedRowStatus)) {
+        customAlert('Dokumen yang sudah di-print tidak dapat diedit.', 'Warning');
+        return;
+    }
     
     // Panggil fungsi openDetail yang sama dengan double click
     openDetail(selectedRowDocNo);
@@ -228,8 +243,8 @@ function editSelectedRow() {
 
 // Wrapper untuk double click dengan validasi status
 function openDetailWithStatusCheck(docNo, status) {
-    if (status && (status.includes('Verified') || status.includes('verified'))) {
-        customAlert('Edit tidak diizinkan untuk data dengan status: ' + status, 'Warning');
+    if (isLockedAfterPrint(status)) {
+        customAlert('Dokumen yang sudah di-print tidak dapat diedit.', 'Warning');
         return;
     }
     
@@ -847,7 +862,10 @@ function doSearch() {
                 updateExcelButton(docNo); // Update Excel button with docNo
                 
                 // Load data from server
-                await loadDocumentData(docNo);
+                const loaded = await loadDocumentData(docNo);
+                if (loaded === false) {
+                    return;
+                }
                 
                 // Wait for currentDocType to be set from loaded SeriesNum
                 await new Promise(resolve => setTimeout(resolve, 100));
@@ -936,6 +954,12 @@ function doSearch() {
                     
                     // Set destination department
                     const toDeptSelect = document.getElementById('toDeptSelect');
+
+                            if (currentDocStatus >= 2) {
+                                await customAlert('Dokumen yang sudah di-print tidak dapat diedit.', 'Warning');
+                                handleBack();
+                                return false;
+                            }
                     const toDeptId = doc.DeptIdTo || doc.DeptToId || '';
                     const toDeptName = doc.DeptTo || '';
                     
@@ -2067,7 +2091,6 @@ async function loadStockRMData(search = '') {
     }
 }
 
-// Render Tabel Stock RM
 function renderStockRMTable(data) {
     const tbody = document.getElementById('stockRMTableBody');
     if (!tbody) return;
@@ -2086,7 +2109,12 @@ function renderStockRMTable(data) {
     
     tbody.innerHTML = data.map((item, index) => {
         const rowClass = index % 2 === 0 ? 'bg-white hover:bg-blue-50' : 'bg-gray-50 hover:bg-blue-50';
-        const lineUid = item.LINE_UID || item.LineUID || item.Line_UID || '';
+        // Ensure LineUID exists - handle multiple possible field names from API
+        let lineUid = item.LINE_UID || item.LineUID || item.Line_UID || Str.uuid?.() || `item-${index}-${item.ItemCode}`;
+        
+        // Store in item object for consistency
+        item.LineUID = lineUid;
+        
         const isSelected = selectedStockRMItems.has(lineUid);
         
         // SP_Cari_StockRM Series 275 returns (verified):
@@ -2114,11 +2142,15 @@ function renderStockRMTable(data) {
         totalStockContent += stockContent;
         
         return `
-            <tr class="${rowClass} transition-colors cursor-pointer" onclick="toggleStockRMSelection('${lineUid}')">
-                <td class="px-2 py-1.5 text-center border border-gray-200">
+            <tr class="${rowClass} transition-colors cursor-pointer" 
+                data-line-uid="${lineUid}"
+                onclick="toggleStockRMSelection('${lineUid}')">
+                <td class="px-2 py-1.5 text-center border border-gray-200" onclick="event.stopPropagation()">
                     <input type="checkbox" ${isSelected ? 'checked' : ''} 
-                           class="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                           onclick="event.stopPropagation(); toggleStockRMSelection('${lineUid}')">
+                           class="rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                           data-line-uid="${lineUid}"
+                           onchange="toggleStockRMSelection('${lineUid}')"
+                           onclick="event.stopPropagation()">
                 </td>
                 <td class="px-2 py-1.5 text-center font-medium text-gray-700 border border-gray-200">${item.ItemCode || ''}</td>
                 <td class="px-2 py-1.5 text-left text-gray-700 border border-gray-200">${item.ItemName || ''}</td>
@@ -2161,16 +2193,27 @@ function updateStockTotals(totalPack, totalContent) {
 
 // Toggle Pilihan Stock RM
 function toggleStockRMSelection(lineUid) {
-    if (!lineUid) return;
+    if (!lineUid || lineUid.trim() === '') {
+        console.warn('Invalid lineUid:', lineUid);
+        return;
+    }
     
+    // Toggle selection in Set
     if (selectedStockRMItems.has(lineUid)) {
         selectedStockRMItems.delete(lineUid);
     } else {
         selectedStockRMItems.add(lineUid);
     }
     
+    // Update checkbox state and re-render table to reflect changes
     updateStockRMSelectedCount();
     renderStockRMTable(stockRMData);
+    
+    // Update checkbox visually
+    const checkbox = document.querySelector(`input[data-line-uid="${lineUid}"]`);
+    if (checkbox) {
+        checkbox.checked = selectedStockRMItems.has(lineUid);
+    }
 }
 
 // Pilih Semua Stock RM
@@ -2242,21 +2285,28 @@ function clearStockRMSearch() {
 
 // Tambahkan Stock RM Terpilih ke Detail Items
 function addSelectedStockRM() {
+    // Validate selection
     if (selectedStockRMItems.size === 0) {
-        showCustomAlert('Please select at least one item', 'warning');
+        customAlert('Please <strong>select at least one item</strong> from the list by clicking on the item row or checking the checkbox!', 'No Item Selected');
         return;
     }
     
     // Get selected items data
     const selectedItems = stockRMData.filter(item => {
-        const lineUid = item.LINE_UID || item.LineUID || '';
+        const lineUid = item.LineUID || item.LINE_UID || '';
         return selectedStockRMItems.has(lineUid);
     });
+    
+    if (selectedItems.length === 0) {
+        customAlert('Selected items not found in data. Please try again.', 'Error');
+        return;
+    }
     
     // Add to detail items table
     const tbody = document.getElementById('itemTableBody');
     if (!tbody) {
         console.error('Item table body not found');
+        customAlert('Error: Item table not found on the page.', 'Error');
         return;
     }
     
@@ -2264,8 +2314,9 @@ function addSelectedStockRM() {
         addItemToDetailTable(item);
     });
     
-    showCustomAlert(`Successfully added ${selectedItems.length} item(s) to detail`, 'success');
+    customAlert(`<strong>${selectedItems.length} item(s)</strong> successfully added to the transaction!`, 'Items Added');
     closeStockRMLookup();
+    markFormChanged();
 }
 
 // Urutkan Tabel Stock RM

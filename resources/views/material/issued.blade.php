@@ -290,14 +290,14 @@
                                                     </span>
                                                 </a>
                                                 @if($doc->DocSeriesName !== 'Penyerahan Barang Ke Gudang Lain (MEI)')
-                                                <a href="#" class="block px-4 py-2 text-xs text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors" onclick="event.preventDefault(); event.stopPropagation(); handleAction('appDept', '{{ $doc->TRX_UID }}', '{{ $doc->DocNo }}')">
+                                                <a href="#" class="block px-4 py-2 text-xs text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors" onclick="event.preventDefault(); event.stopPropagation(); handleAction('appDept', '{{ $doc->TRX_UID }}', '{{ $doc->DocNo }}', {{ (int)($doc->LastDocStatus ?? 0) }})">
                                                     <span class="flex items-center gap-2">
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                                         AppDept
                                                     </span>
                                                 </a>
                                                 @endif
-                                                <a href="#" class="block px-4 py-2 text-xs text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors" onclick="event.preventDefault(); event.stopPropagation(); handleAction('print', '{{ $doc->TRX_UID }}', '{{ $doc->DocNo }}')">
+                                                <a href="#" class="block px-4 py-2 text-xs text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors" onclick="event.preventDefault(); event.stopPropagation(); handleAction('print', '{{ $doc->TRX_UID }}', '{{ $doc->DocNo }}', {{ (int)($doc->LastDocStatus ?? 0) }})">
                                                     <span class="flex items-center gap-2">
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
                                                         Print
@@ -557,11 +557,11 @@
                     <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="closeVehicleLookup()"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Close</button>
                 </div>
                 <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
-                    <table id="vehicleTable" class="w-full text-xs">
+                    <table id="vehicleTable" class="w-full text-sm">
                         <thead class="bg-gray-100 sticky top-0 z-1">
                             <tr>
-                                <th onclick="sortVehicleTable(0)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Vehicle No ▲▼</th>
-                                <th onclick="sortVehicleTable(1)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Vehicle Description ▲▼</th>
+                                <th onclick="sortVehicleTable(0)" class="px-4 py-3 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Vehicle No ▲▼</th>
+                                <th onclick="sortVehicleTable(1)" class="px-4 py-3 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Vehicle Description ▲▼</th>
                             </tr>
                         </thead>
                         <tbody id="vehicleTableBody" class="divide-y divide-gray-100">
@@ -600,11 +600,11 @@
                     <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="closeDriverLookup()"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Close</button>
                 </div>
                 <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
-                    <table id="driverTable" class="w-full text-xs">
+                    <table id="driverTable" class="w-full text-sm">
                         <thead class="bg-gray-100 sticky top-0 z-1">
                             <tr>
-                                <th onclick="sortDriverTable(0)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Driver ID ▲▼</th>
-                                <th onclick="sortDriverTable(1)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Driver Name ▲▼</th>
+                                <th onclick="sortDriverTable(0)" class="px-4 py-3 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Driver ID ▲▼</th>
+                                <th onclick="sortDriverTable(1)" class="px-4 py-3 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Driver Name ▲▼</th>
                             </tr>
                         </thead>
                         <tbody id="driverTableBody" class="divide-y divide-gray-100">
@@ -786,12 +786,12 @@
                     <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="closeCustomerLookup()"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Close</button>
                 </div>
                 <div class="flex-1 overflow-auto border border-gray-200 rounded-lg">
-                    <table id="customerTable" class="w-full text-xs">
+                    <table id="customerTable" class="w-full text-sm">
                         <thead class="bg-gray-100 sticky top-0 z-1">
                             <tr>
-                                <th onclick="sortTable(0)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Customer Name ▲▼</th>
-                                <th onclick="sortTable(1)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap hidden md:table-cell">Pre Name ▲▼</th>
-                                <th onclick="sortTable(2)" class="px-2 py-2 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap hidden lg:table-cell">Shipment Address ▲▼</th>
+                                <th onclick="sortTable(0)" class="px-4 py-3 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap">Customer Name ▲▼</th>
+                                <th onclick="sortTable(1)" class="px-4 py-3 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap hidden md:table-cell">Pre Name ▲▼</th>
+                                <th onclick="sortTable(2)" class="px-4 py-3 text-center font-semibold text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors whitespace-nowrap hidden lg:table-cell">Shipment Address ▲▼</th>
                             </tr>
                         </thead>
                         <tbody id="customerTableBody" class="divide-y divide-gray-100">
@@ -946,7 +946,7 @@
         });
         
         // Handle action clicks
-        window.handleAction = function(action, trxUid, docNo) {
+        window.handleAction = function(action, trxUid, docNo, lastDocStatus = 0) {
             // Close dropdown
             const allDropdowns = document.querySelectorAll('.action-dropdown');
             allDropdowns.forEach(dd => dd.classList.add('hidden'));
@@ -956,6 +956,10 @@
                     // Just close dropdown - no action needed
                     break;
                 case 'appDept':
+                    if (Number(lastDocStatus) < 2) {
+                        customAlert('Document must be printed before department approval is allowed.', 'Department Approval');
+                        return;
+                    }
                     handleAppDept(trxUid, docNo);
                     break;
                 case 'print':

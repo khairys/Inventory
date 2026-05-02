@@ -34,7 +34,6 @@ Route::middleware(['user.session'])->group(function () {
             Route::get('/detail-items/{trxUid}', [IssuedController::class, 'getDetailItems'])->name('detail-items');
             Route::get('/units', [IssuedController::class, 'getUnits'])->name('units');
             Route::get('/transaction-log/{trxUid}', [IssuedController::class, 'getTransactionLog'])->name('transaction-log');
-            Route::get('/{docNo}', [IssuedController::class, 'show'])->name('show');
             
             // Action Routes
             Route::post('/action/print/{trxUid}', [IssuedController::class, 'printDocument'])->name('action.print');
@@ -44,6 +43,10 @@ Route::middleware(['user.session'])->group(function () {
             Route::post('/store', [IssuedController::class, 'store'])->name('store');
             Route::put('/update/{trxUid}', [IssuedController::class, 'update'])->name('update');
             Route::delete('/destroy/{trxUid}', [IssuedController::class, 'destroy'])->name('destroy');
+
+            Route::get('/{docNo}', [IssuedController::class, 'show'])
+                ->where('docNo', '.*')
+                ->name('show');
         });
     
     // Material Received - Module 83 - PROTECTED
@@ -52,7 +55,9 @@ Route::middleware(['user.session'])->group(function () {
         ->name('material.received.')
         ->group(function () {
             Route::get('/', [ReceivedController::class, 'index'])->name('index');
-            Route::get('/show/{docNo}', [ReceivedController::class, 'show'])->name('show');
+            Route::get('/show/{docNo}', [ReceivedController::class, 'show'])
+                ->where('docNo', '.*')
+                ->name('show');
             Route::get('/details/{trxUid}', [ReceivedController::class, 'getDetails'])->name('details');
             Route::post('/update-details', [ReceivedController::class, 'updateDetails'])->name('update-details');
             Route::get('/export', [ReceivedController::class, 'export'])->name('export');

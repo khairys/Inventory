@@ -1315,11 +1315,15 @@
             const btnEdit = document.getElementById('btnEdit');
             const btnEditMobile = document.getElementById('btnEditMobile');
             
-            // Cek apakah status sudah Verified
-            const isVerified = dataStatus && (dataStatus.includes('Verified') || dataStatus.includes('verified'));
+            const isLocked = dataStatus && (
+                dataStatus.toLowerCase().includes('printed') ||
+                dataStatus.toLowerCase().includes('verified') ||
+                dataStatus.toLowerCase().includes('approved') ||
+                dataStatus.toLowerCase().includes('locked')
+            );
             
             if (btnEdit) {
-                if (isVerified) {
+                if (isLocked) {
                     btnEdit.disabled = true;
                     btnEdit.classList.add('opacity-50', 'cursor-not-allowed');
                     btnEdit.classList.remove('hover:bg-blue-50', 'hover:border-blue-400', 'hover:text-blue-700');
@@ -1333,7 +1337,7 @@
             }
             
             if (btnEditMobile) {
-                if (isVerified) {
+                if (isLocked) {
                     btnEditMobile.disabled = true;
                     btnEditMobile.classList.add('opacity-50', 'cursor-not-allowed');
                     btnEditMobile.title = 'Edit tidak tersedia untuk status: ' + dataStatus;
@@ -1351,6 +1355,16 @@
                 customAlert('Silakan pilih data terlebih dahulu!', 'Warning');
                 return;
             }
+
+            if (window.selectedRowDataStatus && (
+                window.selectedRowDataStatus.toLowerCase().includes('printed') ||
+                window.selectedRowDataStatus.toLowerCase().includes('verified') ||
+                window.selectedRowDataStatus.toLowerCase().includes('approved') ||
+                window.selectedRowDataStatus.toLowerCase().includes('locked')
+            )) {
+                customAlert('Dokumen yang sudah di-print tidak dapat diedit.', 'Warning');
+                return;
+            }
             
             // Panggil fungsi openDetail yang sama dengan double click
             openDetail(window.selectedRowDocNo);
@@ -1358,8 +1372,13 @@
 
         // Wrapper untuk double click dengan validasi status
         window.openDetailWithStatusCheck = function(docNo, status) {
-            if (status && (status.includes('Verified') || status.includes('verified'))) {
-                customAlert('Edit tidak diizinkan untuk data dengan status: ' + status, 'Warning');
+            if (status && (
+                status.toLowerCase().includes('printed') ||
+                status.toLowerCase().includes('verified') ||
+                status.toLowerCase().includes('approved') ||
+                status.toLowerCase().includes('locked')
+            )) {
+                customAlert('Dokumen yang sudah di-print tidak dapat diedit.', 'Warning');
                 return;
             }
             

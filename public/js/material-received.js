@@ -508,6 +508,14 @@
             let selectedRowTrxUid = null;
             let selectedRowDocNo = null;
 
+            function isLockedAfterPrint(status) {
+                const normalized = (status ?? '').toString().toLowerCase();
+                return normalized.includes('printed') ||
+                    normalized.includes('verified') ||
+                    normalized.includes('approved') ||
+                    normalized.includes('locked');
+            }
+
             // Fungsi untuk select row di grid (single click)
             window.selectRow = function(trxUid, docNo, status) {
                 // Hapus selection dari semua row
@@ -524,13 +532,14 @@
                 // Simpan data row yang dipilih
                 selectedRowTrxUid = trxUid;
                 selectedRowDocNo = docNo;
+                window.selectedRowDataStatus = status || null;
                 
-                const isVerified = status && (status.includes('Verified') || status.includes('verified'));
+                const isLocked = isLockedAfterPrint(status);
                 
                 // Tombol Edit (desktop)
                 const btnEdit = document.getElementById('btnEdit');
                 if (btnEdit) {
-                    if (isVerified) {
+                    if (isLocked) {
                         btnEdit.disabled = true;
                         btnEdit.classList.add('opacity-50', 'cursor-not-allowed');
                         btnEdit.classList.remove('hover:bg-blue-50', 'hover:border-blue-400', 'hover:text-blue-700');
@@ -546,7 +555,7 @@
                 // Tombol Edit (mobile)
                 const btnEditMobile = document.getElementById('btnEditMobile');
                 if (btnEditMobile) {
-                    if (isVerified) {
+                    if (isLocked) {
                         btnEditMobile.disabled = true;
                         btnEditMobile.classList.add('opacity-50', 'cursor-not-allowed');
                         btnEditMobile.classList.remove('hover:bg-blue-50', 'hover:border-blue-400', 'hover:text-blue-700');
@@ -562,9 +571,8 @@
 
             // Wrapper untuk double click dengan validasi status
             window.openDetailWithStatusCheck = function(docNo, status) {
-                // Cek apakah status adalah Dept Verified
-                if (status && (status.includes('Verified') || status.includes('verified'))) {
-                    customAlert('Edit tidak diizinkan untuk data dengan status: ' + status, 'Warning');
+                if (isLockedAfterPrint(status)) {
+                    customAlert('Dokumen yang sudah di-print tidak dapat diedit.', 'Warning');
                     return;
                 }
                 
@@ -575,6 +583,11 @@
             window.editSelectedRow = function() {
                 if (!selectedRowDocNo) {
                     customAlert('Silakan pilih data terlebih dahulu!', 'Warning');
+                    return;
+                }
+
+                if (isLockedAfterPrint(window.selectedRowDataStatus || null)) {
+                    customAlert('Dokumen yang sudah di-print tidak dapat diedit.', 'Warning');
                     return;
                 }
                 
@@ -654,6 +667,12 @@
                         currentDocSeries = currentDocument.SeriesNum || 0;
                         currentPeriodeCode = currentDocument.Periode || window.APP_DATA.periode || 0;
                         currentDocStatus = currentDocument.LastDocStatus || 1;
+
+                        if (currentDocStatus >= 2) {
+                            await customAlert('Dokumen yang sudah di-print tidak dapat diedit.', 'Warning');
+                            handleBack();
+                            return;
+                        }
                         
                         // Set selectedDocType from document data
                         // This ensures edit mode has proper document type context
@@ -1124,6 +1143,7 @@
                     if (currentItem) {
                         formData.items.push({
                             item_code: itemCode,
+                            item_name: itemName,                  // Add item name (required for SP)
                             line_uid_po: currentItem.LineUIDPO || '',
                             qty_pack: 0,                          // Not used in current form
                             uom_pack: '',                         // Not used in current form
@@ -1135,7 +1155,9 @@
                             doc_no_app: currentItem.DocPurchase || '',  // Get from currentItem instead of DOM
                             item_receive: 0,                      // Use 0 instead of empty string
                             use_start: 0,                         // Use 0 instead of empty string
-                            line_remark: lineRemark
+                            line_remark: lineRemark,
+                            qty_reject: 0,                        // New field for SP (rejection quantity)
+                            uom_reject: 1                         // New field for SP (rejection UOM, default 1 = PCS)
                         });
                     }
                 });
@@ -1817,7 +1839,7 @@
                             <div class="flex items-center justify-center gap-2">
                                 <svg class="animate-spin h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 714 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                 </svg>
                                 <span>Loading item data...</span>
                             </div>

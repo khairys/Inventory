@@ -107,15 +107,18 @@ class DemoSeeder extends Seeder
             ['DocSeries' => 229, 'ModuleId' => 83, 'DocDesc' => 'Penerimaan Barang Antar Gudang (MEI)', 'Prefix' => 'MEI-GDG'],
             ['DocSeries' => 226, 'ModuleId' => 83, 'DocDesc' => 'Penerimaan Antar Plant (Dari SKC)', 'Prefix' => 'SKC-PLANT'],
             // Material Issued (Module 84)
-            ['DocSeries' => 235, 'ModuleId' => 84, 'DocDesc' => 'Bon Keluar Pemakaian Barang (MEI)', 'Prefix' => 'MEI-BON'],
-            ['DocSeries' => 242, 'ModuleId' => 84, 'DocDesc' => 'Pemakaian Antar Gudang (SKI)', 'Prefix' => 'SKI-GDG'],
+            ['DocSeries' => 235, 'ModuleId' => 84, 'DocDesc' => 'Penyerahan Barang Ke Gudang Lain (MEI)', 'Prefix' => 'MEI-BON'],
+            ['DocSeries' => 242, 'ModuleId' => 84, 'DocDesc' => 'Pengiriman Antar Plant (SKI-SKC)', 'Prefix' => 'SKI-GDG'],
+            ['DocSeries' => 243, 'ModuleId' => 84, 'DocDesc' => 'Pengeluaran Barang Untuk Proses (MEI)', 'Prefix' => 'MEI-PROSES'],
+            ['DocSeries' => 244, 'ModuleId' => 84, 'DocDesc' => 'Adjustment RM Stock OUT (MEI)', 'Prefix' => 'MEI-ADJ'],
             ['DocSeries' => 275, 'ModuleId' => 84, 'DocDesc' => 'Pengeluaran Barang (Retur/Dll)', 'Prefix' => 'RETUR'],
-            ['DocSeries' => 273, 'ModuleId' => 84, 'DocDesc' => 'Bon Keluar Pemakaian Barang (SKI)', 'Prefix' => 'SKI-BON'],
+            ['DocSeries' => 273, 'ModuleId' => 84, 'DocDesc' => 'Penyerahan Hasil Produksi (WIP/FG)', 'Prefix' => 'SKI-BON'],
+            ['DocSeries' => 247, 'ModuleId' => 84, 'DocDesc' => 'Pengeluaran Barang Non Pembelian', 'Prefix' => 'NON-PO'],
         ]);
 
         // Semua user dapat akses semua series
         foreach ($userIds as $uid) {
-            foreach ([234, 240, 229, 226, 235, 242, 275, 273] as $series) {
+            foreach ([234, 240, 229, 226, 235, 242, 243, 244, 247, 275, 273] as $series) {
                 DB::table('Z_UserDocSeries')->insert(['UserId' => $uid, 'DocSeries' => $series]);
             }
         }
@@ -319,7 +322,7 @@ class DemoSeeder extends Seeder
             [
                 'TRX_UID' => $iss1, 'TRX_Date' => '2026-01-22', 'ModuleId' => 84,
                 'SeriesNum' => 235, 'DocNum' => 1, 'DocNo' => 'MEI-BON/2026/0001',
-                'ReffNo' => 'WO-2026/012', 'DocSeriesName' => 'Bon Keluar Pemakaian Barang (MEI)',
+                'ReffNo' => 'WO-2026/012', 'DocSeriesName' => 'Penyerahan Barang Ke Gudang Lain (MEI)',
                 'Location' => 'SKI', 'DeptIdFrom' => 14, 'DeptIdTo' => 8,
                 'VehicleNo' => 'B-1234-ABC', 'DriverName' => 'Joko Widodo',
                 'ShipTo' => 'Maintenance Area Lt.2',
@@ -330,7 +333,7 @@ class DemoSeeder extends Seeder
             [
                 'TRX_UID' => $iss2, 'TRX_Date' => '2026-02-15', 'ModuleId' => 84,
                 'SeriesNum' => 235, 'DocNum' => 2, 'DocNo' => 'MEI-BON/2026/0002',
-                'ReffNo' => 'WO-2026/025', 'DocSeriesName' => 'Bon Keluar Pemakaian Barang (MEI)',
+                'ReffNo' => 'WO-2026/025', 'DocSeriesName' => 'Penyerahan Barang Ke Gudang Lain (MEI)',
                 'Location' => 'SKI', 'DeptIdFrom' => 14, 'DeptIdTo' => 5,
                 'VehicleNo' => 'B-5678-DEF', 'DriverName' => 'Agus Salim',
                 'ShipTo' => 'Production Line 3',
@@ -341,7 +344,7 @@ class DemoSeeder extends Seeder
             [
                 'TRX_UID' => $iss3, 'TRX_Date' => '2026-03-05', 'ModuleId' => 84,
                 'SeriesNum' => 273, 'DocNum' => 1, 'DocNo' => 'SKI-BON/2026/0001',
-                'ReffNo' => null, 'DocSeriesName' => 'Bon Keluar Pemakaian Barang (SKI)',
+                'ReffNo' => null, 'DocSeriesName' => 'Penyerahan Hasil Produksi (WIP/FG)',
                 'Location' => 'SKI', 'DeptIdFrom' => 14, 'DeptIdTo' => 7,
                 'VehicleNo' => null, 'DriverName' => null, 'ShipTo' => 'Engineering Workshop',
                 'Remarks' => 'Pengeluaran tools ke engineering',

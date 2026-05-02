@@ -919,14 +919,84 @@ DELIMITER ;
 -- =============================================================================
 -- Verify: tampilkan semua SPs dan Views yang dibuat
 -- =============================================================================
+-- Additional helper procedures for demo completeness
+DELIMITER $$
+
+-- SP_ZUserAuthGive: simplified helper returning module/action placeholders
+DROP PROCEDURE IF EXISTS SP_ZUserAuthGive;
+CREATE PROCEDURE SP_ZUserAuthGive(IN p_userId INT, IN p_nType INT, IN p_mode VARCHAR(50))
+BEGIN
+    IF p_nType = 1 THEN
+        SELECT ModuleId AS Id, 'Module' AS Name, 1 AS CanOpen FROM Z_UserModules WHERE UserId = p_userId LIMIT 0;
+    ELSE
+        SELECT 1 AS ActionId, 'Open' AS ActionName, 1 AS CanPerform;
+    END IF;
+END$$
+
+-- SP_ZUserAuthDOC: simplified document permission stub
+DROP PROCEDURE IF EXISTS SP_ZUserAuthDOC;
+CREATE PROCEDURE SP_ZUserAuthDOC(IN p_userId INT, IN p_nType INT, IN p_userName VARCHAR(100))
+BEGIN
+    SELECT DocSeries, DocDesc, Prefix FROM Z_DocSeries WHERE DocSeries IN (SELECT DocSeries FROM Z_UserDocSeries WHERE UserId = p_userId);
+END$$
+
+-- SP_ZMODULE_ListActionGET: return default actions for a module/user
+DROP PROCEDURE IF EXISTS SP_ZMODULE_ListActionGET;
+CREATE PROCEDURE SP_ZMODULE_ListActionGET(IN p_nModuleId INT, IN p_nUserId INT)
+BEGIN
+    SELECT 1 AS ActionId, 'Open' AS ActionName, 1 AS CanPerform
+    UNION ALL SELECT 2, 'Add', 1
+    UNION ALL SELECT 3, 'Edit', 1
+    UNION ALL SELECT 4, 'Delete', IF(p_nUserId = 1, 1, 0)
+    UNION ALL SELECT 5, 'Print', 1;
+END$$
+
+-- SP_Save_ApproveRMIN: perform minimal approve flow for inter-warehouse
+DROP PROCEDURE IF EXISTS SP_Save_ApproveRMIN;
+CREATE PROCEDURE SP_Save_ApproveRMIN(
+    IN p_userId INT,
+    IN p_seriesTerima INT,
+    IN p_oldTrxUid VARCHAR(36),
+    IN p_oldDocNo VARCHAR(50),
+    IN p_newTrxUid VARCHAR(36),
+    IN p_newDocNo VARCHAR(50),
+    IN p_newDocNum INT,
+    IN p_deptIdTo INT
+)
+BEGIN
+    -- Mark old Issued document as Dept Verified
+    UPDATE INV_MR_Issued SET LastDocStatus = 3, DataStatus = 'Dept Verified' WHERE TRX_UID = p_oldTrxUid;
+
+    -- Insert new Receive header (basic fields)
+    INSERT INTO INV_MR_Receive (TRX_UID, TRX_Date, ModuleId, SeriesNum, DocNum, DocNo, RefNumber, DocSeriesName, Location, DeptIdFrom, DeptIdTo, Remarks, CreatedBy, CreatedDate, Editable, LastDocStatus, DataStatus, updated_at, created_at)
+    SELECT p_newTrxUid, CURDATE(), 83, p_seriesTerima, p_newDocNum, p_newDocNo, p_oldDocNo, IFNULL((SELECT DocDesc FROM Z_DocSeries WHERE DocSeries = p_seriesTerima LIMIT 1), 'Receive'), 'SKI', 0, p_deptIdTo, '', p_userId, NOW(), 0, 3, 'Dept Verified', NOW(), NOW()
+    FROM DUAL
+    WHERE NOT EXISTS (SELECT 1 FROM INV_MR_Receive WHERE TRX_UID = p_newTrxUid LIMIT 1);
+
+    -- Copy issued details into receive details (QtyOut -> QtyTotal)
+    INSERT IGNORE INTO INV_MR_ReceiveDetail (LineUID, TRX_UID, ItemCode, QtyTotal, QtyPack, QtyPerPack, UomContent, Price, Cur, DocPurchase, LineRemark, ReceiveRemain)
+    SELECT UUID(), p_newTrxUid, d.ItemCode, d.QtyOut, d.QtyPack, d.QtyPerPack, d.UomOut, d.Price, d.Cur, '', CONCAT('Copied from issue ', p_oldDocNo), d.QtyOut
+    FROM INV_MR_IssuedDetail d
+    WHERE d.TRX_UID = p_oldTrxUid;
+
+    -- Insert log entries
+    INSERT INTO ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction) VALUES (p_oldTrxUid, 3, p_userId, NOW());
+    INSERT INTO ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction) VALUES (p_newTrxUid, 1, p_userId, NOW());
+
+    -- Return simple result
+    SELECT 'OK' AS Status, p_newTrxUid AS NewTrxUid, p_newDocNo AS NewDocNo;
+END$$
+
+DELIMITER ;
+
 SELECT
     ROUTINE_NAME AS SP_Name,
     ROUTINE_TYPE AS Type,
     CREATED
 FROM INFORMATION_SCHEMA.ROUTINES
-WHERE ROUTINE_SCHEMA = 'imap_demo'
+WHERE ROUTINE_SCHEMA = DATABASE()
 ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
 
 SELECT TABLE_NAME AS ViewName
 FROM INFORMATION_SCHEMA.VIEWS
-WHERE TABLE_SCHEMA = 'imap_demo';
+WHERE TABLE_SCHEMA = DATABASE();

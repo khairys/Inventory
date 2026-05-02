@@ -325,6 +325,13 @@ class IssuedController extends Controller
                 $stockItems = array_values($stockItems);
             }
             
+            // Add unique LineUID to each item for JavaScript selection tracking
+            $stockItems = array_map(function($item, $index) {
+                $item->LineUID = bin2hex(random_bytes(8)) . '-' . ($index + 1);
+                $item->LINE_UID = $item->LineUID;
+                return $item;
+            }, $stockItems, array_keys($stockItems));
+            
             return response()->json([
                 'success' => true, 
                 'data' => $stockItems,
@@ -889,7 +896,7 @@ class IssuedController extends Controller
             ]);
 
             $existing = DB::selectOne(
-                "SELECT DocNo, SeriesNum, DocNum FROM INV_MR_Issued WHERE TRX_UID = ?",
+                "SELECT DocNo, SeriesNum, DocNum, LastDocStatus, Editable FROM INV_MR_Issued WHERE TRX_UID = ?",
                 [$trxUid]
             );
 
@@ -899,6 +906,15 @@ class IssuedController extends Controller
                     'success' => false,
                     'message' => 'Document not found'
                 ], 404);
+            }
+
+            if ((int)($existing->LastDocStatus ?? 0) >= 2 || (int)($existing->Editable ?? 1) === 0) {
+                DB::rollBack();
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Dokumen yang sudah di-print tidak dapat diedit.',
+                    'code' => 'DOCUMENT_LOCKED'
+                ], 422);
             }
 
             $seriesNum = $request->input('series_num');
@@ -1082,6 +1098,14 @@ class IssuedController extends Controller
                 ], 404);
             }
 
+            if ((int)($document->LastDocStatus ?? 0) < 2) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Document must be printed before department approval is allowed.',
+                    'code' => 'APPROVAL_REQUIRES_PRINT'
+                ], 422);
+            }
+
             $items = DB::select(
                 "SELECT * FROM INV_MR_IssuedDetail WHERE TRX_UID = ? ORDER BY LineNo",
                 [$document->TRX_UID]
@@ -1132,24 +1156,28 @@ class IssuedController extends Controller
                 ], 404);
             }
 
-            DB::update("
-                UPDATE INV_MR_Issued 
-                SET LastDocStatus = 2, 
-                    Editable = 0
-                WHERE TRX_UID = ?
-            ", [$trxUid]);
+            $alreadyPrinted = ((int)($document->LastDocStatus ?? 0) >= 2);
 
-            // Log aktivitas print ke ZLOG_Tran
-            try {
-                DB::insert(
-                    "INSERT INTO ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, NOW(), ?)",
-                    [$trxUid, 2, $userId, null]  // IdAction 2 = Print
-                );
-            } catch (\Exception $logError) {
-                Log::warning('Gagal log aktivitas print', [
-                    'error' => $logError->getMessage(),
-                    'trx_uid' => $trxUid
-                ]);
+            if (!$alreadyPrinted) {
+                DB::update("
+                    UPDATE INV_MR_Issued 
+                    SET LastDocStatus = 2, 
+                        Editable = 0
+                    WHERE TRX_UID = ?
+                ", [$trxUid]);
+
+                // Log aktivitas print ke ZLOG_Tran
+                try {
+                    DB::insert(
+                        "INSERT INTO ZLOG_Tran (TRX_UID, IdAction, UserId, DateTimeAction, MAC) VALUES (?, ?, ?, NOW(), ?)",
+                        [$trxUid, 2, $userId, null]  // IdAction 2 = Print
+                    );
+                } catch (\Exception $logError) {
+                    Log::warning('Gagal log aktivitas print', [
+                        'error' => $logError->getMessage(),
+                        'trx_uid' => $trxUid
+                    ]);
+                }
             }
 
             // Auto-create Material Received from printed Material Issued
@@ -1161,12 +1189,27 @@ class IssuedController extends Controller
                 ", [$trxUid]);
 
                 if ($issuedDoc) {
-                    $receivedTrxUid = DB::selectOne("SELECT UUID() as uid")->uid;
-                    
-                    $location = $issuedDoc->Location ?? 'SKI';
-                    // Get series for module 83 (Material Received)
-                    $seriesData = DB::select('CALL SP_ZOpenDocSeries(?, ?)', [$userId, 83]);
-                    $seriesNum = !empty($seriesData) ? $seriesData[0]->SeriesNum : 1;
+                    $issueSeries = (int)($issuedDoc->SeriesNum ?? 0);
+                    $receiveSeriesMap = [
+                        235 => 229,
+                        242 => 226,
+                    ];
+                    $receiveSeries = $receiveSeriesMap[$issueSeries] ?? null;
+                    $shouldAutoCreate = $receiveSeries !== null;
+
+                    if ($shouldAutoCreate) {
+                        $existingReceive = DB::selectOne(
+                            "SELECT TRX_UID, DocNo FROM INV_MR_Receive WHERE RefNumber = ? LIMIT 1",
+                            [$issuedDoc->DocNo]
+                        );
+
+                        if ($existingReceive) {
+                            $receivedTrxUid = $existingReceive->TRX_UID;
+                            $receivedDocNo = $existingReceive->DocNo;
+                        } else {
+                        $receivedTrxUid = DB::selectOne("SELECT UUID() as uid")->uid;
+                        
+                        $seriesNum = $receiveSeries;
 
                     $docNoData = DocumentNumberHelper::generateDocumentNumber($seriesNum, $issuedDoc->TRX_Date);
                     if (!$docNoData) {
@@ -1188,7 +1231,7 @@ class IssuedController extends Controller
                         $issuedDoc->Location,               // @cLocation
                         $issuedDoc->DeptIdTo,               // @nDeptIdFrom (swap: issued TO becomes received FROM)
                         $issuedDoc->DeptIdFrom,             // @nDeptIdTo (swap: issued FROM becomes received TO)
-                        'Auto-generated from Material Issued: ' . $issuedDoc->DocNo, // @cRemarks
+                        '',                                 // @cRemarks
                         $userId,                            // @nCreatedBy
                         now(),                              // @dCreatedDate
                         0,                                  // @bEditable (0 = no, auto-generated)
@@ -1245,6 +1288,8 @@ class IssuedController extends Controller
                             'trx_uid' => $receivedTrxUid
                         ]);
                     }
+                    }
+                    }
                 }
             } catch (\Exception $autoCreateError) {
                 Log::warning('Gagal auto-create Material Received', [
@@ -1269,7 +1314,7 @@ class IssuedController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => $receivedDocNo 
-                    ? "Document printed successfully. Material Received ($receivedDocNo) auto-created." 
+                    ? "Document printed successfully. Material Received ($receivedDocNo) is ready." 
                     : 'Document printed successfully.',
                 'data' => [
                     'trx_uid' => $trxUid,
@@ -1385,7 +1430,20 @@ class IssuedController extends Controller
     public function getTransactionLog($trxUid)
     {
         try {
-            $logs = DB::select('CALL SP_ZTRX_LogStatus(?, ?)', [$trxUid, 0]);
+            $raw = DB::select('CALL SP_ZTRX_LogStatus(?, ?)', [$trxUid, 0]);
+
+            // Normalize keys for frontend compatibility
+            $logs = array_map(function ($row) {
+                return [
+                    'id' => $row->id ?? null,
+                    'TRX_UID' => $row->TRX_UID ?? null,
+                    'IdAction' => $row->IdAction ?? null,
+                    'ActionWhat' => $row->ActionName ?? ($row->ActionWhat ?? null),
+                    'ActionDate' => isset($row->DateTimeAction) ? (string)$row->DateTimeAction : ($row->ActionDate ?? null),
+                    'ActionBy' => $row->UserName ?? ($row->ActionBy ?? null),
+                    'UserId' => $row->UserId ?? null,
+                ];
+            }, $raw);
 
             return response()->json([
                 'success' => true,
