@@ -13,22 +13,50 @@ let priceHistoryTotals = null;
 /** Inisialisasi halaman saat DOM loaded */
 document.addEventListener('DOMContentLoaded', function () {
     const deptSelect = document.getElementById('department');
-    const dateFrom = document.getElementById('dateFrom');
-    const dateTo = document.getElementById('dateTo');
 
     // Inisialisasi Flatpickr
-    flatpickr("#dateFrom", {
+    const fpFromMobile = flatpickr("#dateFromMobile", {
         dateFormat: "Y-m-d",
         altInput: true,
         altFormat: "d M Y",
-        onChange: validateAndLoadData
+        allowInput: true,
+        onChange: function(selectedDates, dateStr, instance) {
+            if(dateStr) fpToMobile.set('minDate', dateStr);
+            validateAndLoadData();
+        }
     });
-    
-    flatpickr("#dateTo", {
+
+    const fpToMobile = flatpickr("#dateToMobile", {
         dateFormat: "Y-m-d",
         altInput: true,
         altFormat: "d M Y",
-        onChange: validateAndLoadData
+        allowInput: true,
+        onChange: function(selectedDates, dateStr, instance) {
+            if(dateStr) fpFromMobile.set('maxDate', dateStr);
+            validateAndLoadData();
+        }
+    });
+
+    const fpFromDesktop = flatpickr("#dateFromDesktop", {
+        dateFormat: "Y-m-d",
+        altInput: true,
+        altFormat: "d M Y",
+        allowInput: true,
+        onChange: function(selectedDates, dateStr, instance) {
+            if(dateStr) fpToDesktop.set('minDate', dateStr);
+            validateAndLoadData();
+        }
+    });
+
+    const fpToDesktop = flatpickr("#dateToDesktop", {
+        dateFormat: "Y-m-d",
+        altInput: true,
+        altFormat: "d M Y",
+        allowInput: true,
+        onChange: function(selectedDates, dateStr, instance) {
+            if(dateStr) fpFromDesktop.set('maxDate', dateStr);
+            validateAndLoadData();
+        }
     });
 
     // Load initial data
@@ -38,10 +66,20 @@ document.addEventListener('DOMContentLoaded', function () {
     deptSelect.addEventListener('change', loadStockData);
 });
 
+// Helper to get active dates
+function getActiveDates() {
+    const isDesktop = window.innerWidth >= 768;
+    return {
+        from: isDesktop ? document.getElementById('dateFromDesktop')?.value : document.getElementById('dateFromMobile')?.value,
+        to: isDesktop ? document.getElementById('dateToDesktop')?.value : document.getElementById('dateToMobile')?.value
+    };
+}
+
 // Validate date range and load data
 function validateAndLoadData() {
-    const dateFrom = document.getElementById('dateFrom').value;
-    const dateTo = document.getElementById('dateTo').value;
+    const dates = getActiveDates();
+    const dateFrom = dates.from;
+    const dateTo = dates.to;
 
     if (dateFrom && dateTo) {
         const fromDate = new Date(dateFrom);
@@ -55,7 +93,11 @@ function validateAndLoadData() {
                 confirmButtonColor: '#3b82f6'
             });
             // Reset dateTo to dateFrom
-            document.getElementById('dateTo')._flatpickr.setDate(dateFrom);
+            if (window.innerWidth >= 768) {
+                document.getElementById('dateToDesktop')._flatpickr.setDate(dateFrom);
+            } else {
+                document.getElementById('dateToMobile')._flatpickr.setDate(dateFrom);
+            }
             return;
         }
     }
@@ -65,8 +107,9 @@ function validateAndLoadData() {
 
 // Load stock data
 function loadStockData() {
-    const dateFrom = document.getElementById('dateFrom').value;
-    const dateTo = document.getElementById('dateTo').value;
+    const dates = getActiveDates();
+    const dateFrom = dates.from;
+    const dateTo = dates.to;
     const department = document.getElementById('department').value;
 
     // Show skeleton loader
@@ -75,7 +118,7 @@ function loadStockData() {
     for (let i = 0; i < 5; i++) {
         skeletonHtml += `
             <tr class="animate-pulse">
-                ${Array(11).fill(0).map(() => `
+                ${Array(12).fill(0).map(() => `
                     <td class="px-2 py-3"><div class="skeleton-text ${Math.random() > 0.5 ? 'short' : ''}"></div></td>
                 `).join('')}
             </tr>`;
@@ -136,10 +179,11 @@ function renderTable(stocks) {
     }
 
     let html = '';
-    stocks.forEach(stock => {
+    stocks.forEach((stock, index) => {
         // Tippy initialization should be done after render, but we add title for fallback
         html += `
                     <tr class="hover:bg-blue-100 border-b border-gray-100 transition-colors" style="background: rgba(59, 131, 246, 0.1);" data-item="${stock.ItemCode}">
+                        <td class="px-2 py-2 text-center text-gray-700 font-medium">${index + 1}</td>
                         <td class="px-2 py-2 text-left text-blue-600 font-medium clickable-column" onclick="showStockCard('${stock.ItemCode}', '${stock.ItemName}')">
                             ${stock.ItemCode || ''}
                             <span class="info-icon">i</span>
@@ -214,8 +258,9 @@ function showError(message) {
 
 // Terapkan filter
 function applyFilter() {
-    const dateFrom = document.getElementById('dateFrom').value;
-    const dateTo = document.getElementById('dateTo').value;
+    const dates = getActiveDates();
+    const dateFrom = dates.from;
+    const dateTo = dates.to;
 
     if (!dateFrom || !dateTo) {
         alert('Please select both From and To dates');
@@ -254,9 +299,11 @@ function clearSearch() {
     document.getElementById('entryCount').textContent = `Showing ${currentData.length} entries`;
 }
 
+// Excel Export
 function exportExcel() {
-    const dateFrom = document.getElementById('dateFrom').value;
-    const dateTo = document.getElementById('dateTo').value;
+    const dates = getActiveDates();
+    const dateFrom = dates.from;
+    const dateTo = dates.to;
     const department = document.getElementById('department').value;
 
     // Get search value from visible input (mobile or desktop)
@@ -276,9 +323,12 @@ function exportExcel() {
     window.location.href = `/material/stock/export?${params.toString()}`;
 }
 
-// Toggle visibilitas kolom harga
+// Toggle visibilitas kolom harga (kolom ke-7 karena ada kolom No di posisi 1)
 document.getElementById('priceCheckbox')?.addEventListener('change', function () {
-    const priceColumns = document.querySelectorAll('table th:nth-child(6), table td:nth-child(6)');
+    // Index 6 = Item Price, 11 = Subtotal, 12 = PPN, 13 = Total
+    const priceColumns = document.querySelectorAll(
+        'table th:nth-child(6), table td:nth-child(6)'
+    );
     priceColumns.forEach(col => {
         col.style.display = this.checked ? '' : 'none';
     });
@@ -288,10 +338,11 @@ document.getElementById('priceCheckbox')?.addEventListener('change', function ()
 let currentStockCardItem = '';
 
 function showStockCard(itemCode, itemName) {
-    currentStockCardItem = itemCode;
+    const dates = getActiveDates();
+    const dateFrom = dates.from;
+    const dateTo = dates.to;
 
-    const dateFrom = document.getElementById('dateFrom').value;
-    const dateTo = document.getElementById('dateTo').value;
+    currentStockCardItem = itemCode;
 
     // Update modal info details
     document.getElementById('stockCardItemCode').textContent = itemCode;
@@ -489,9 +540,11 @@ document.addEventListener('keydown', function (e) {
 let currentPriceHistoryItem = '';
 
 function showPriceHistory(itemCode, itemName) {
+    const dates = getActiveDates();
+    const dateFrom = dates.from;
+    const dateTo = dates.to;
+
     currentPriceHistoryItem = itemCode;
-    const dateFrom = document.getElementById('dateFrom').value;
-    const dateTo = document.getElementById('dateTo').value;
 
     // Update modal info details
     document.getElementById('priceHistoryItemCode').textContent = itemCode;

@@ -112,13 +112,13 @@
                             <div class="flex gap-2">
                                 <div class="flex-1">
                                     <label class="block text-xs font-medium text-gray-700 mb-1">Date From</label>
-                                    <input type="date" id="dateFrom" value="{{ $dateFrom }}" 
-                                           class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                    <input type="date" id="dateFromMobile" value="{{ $dateFrom }}" 
+                                           class="date-filter-input w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                 </div>
                                 <div class="flex-1">
                                     <label class="block text-xs font-medium text-gray-700 mb-1">Date To</label>
-                                    <input type="date" id="dateTo" value="{{ $dateTo }}" 
-                                           class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                    <input type="date" id="dateToMobile" value="{{ $dateTo }}" 
+                                           class="date-filter-input w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                 </div>
                             </div>
                         </div>
@@ -132,13 +132,13 @@
                             </div>
                             <div class="flex-1">
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Date From</label>
-                                <input type="date" id="dateFrom" value="{{ $dateFrom }}" 
-                                       class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                <input type="date" id="dateFromDesktop" value="{{ $dateFrom }}" 
+                                       class="date-filter-input w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                             </div>
                             <div class="flex-1">
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Date To</label>
-                                <input type="date" id="dateTo" value="{{ $dateTo }}" 
-                                       class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                <input type="date" id="dateToDesktop" value="{{ $dateTo }}" 
+                                       class="date-filter-input w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                             </div>
                         </div>
                         

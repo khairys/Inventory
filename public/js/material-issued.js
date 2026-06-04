@@ -497,9 +497,13 @@ function hideDynamicLoading() {
 
 // Date filter
 function filterByDate() {
-    const dateFrom = document.getElementById('dateFrom').value;
-    const dateTo = document.getElementById('dateTo').value;
-    const search = document.getElementById('searchInput').value;
+    const isDesktop = window.innerWidth >= 768;
+    const dateFrom = isDesktop ? document.getElementById('dateFromDesktop')?.value : document.getElementById('dateFromMobile')?.value;
+    const dateTo = isDesktop ? document.getElementById('dateToDesktop')?.value : document.getElementById('dateToMobile')?.value;
+    
+    const mobileSearch = document.getElementById('searchInputMobile');
+    const desktopSearch = document.getElementById('searchInput');
+    const search = isDesktop ? desktopSearch?.value : mobileSearch?.value;
     
     const params = new URLSearchParams();
     if (dateFrom) params.append('date_from', dateFrom);
@@ -1666,8 +1670,13 @@ function doSearch() {
                 if (btnExcelMobile) btnExcelMobile.href = url;
             } else {
                 // Mode list - export semua dokumen
-                const dateFrom = document.getElementById('dateFrom')?.value || '';
-                const dateTo = document.getElementById('dateTo')?.value || '';
+                const isDesktop = window.innerWidth >= 768;
+                const dateFrom = isDesktop 
+                    ? document.getElementById('dateFromDesktop')?.value 
+                    : document.getElementById('dateFromMobile')?.value || '';
+                const dateTo = isDesktop 
+                    ? document.getElementById('dateToDesktop')?.value 
+                    : document.getElementById('dateToMobile')?.value || '';
                 const search = document.getElementById('searchInput')?.value || '';
                 
                 const params = new URLSearchParams();
@@ -2516,7 +2525,45 @@ window.clearLogSearch = clearLogSearch;
 window.closeTransactionLogModal = closeTransactionLogModal;
 
 document.addEventListener('DOMContentLoaded', function() {
-    flatpickr('#dateFrom', { dateFormat: 'Y-m-d', altInput: true, altFormat: 'd M Y' });
-    flatpickr('#dateTo', { dateFormat: 'Y-m-d', altInput: true, altFormat: 'd M Y' });
-    flatpickr('#docDateInput', { dateFormat: 'Y-m-d', altInput: true, altFormat: 'd M Y' });
+    const fpFromMobile = flatpickr('#dateFromMobile', {
+        dateFormat: 'Y-m-d',
+        altInput: true,
+        altFormat: 'd M Y',
+        allowInput: true,
+        onChange: function(selectedDates, dateStr, instance) {
+            if(dateStr) fpToMobile.set('minDate', dateStr);
+        }
+    });
+
+    const fpToMobile = flatpickr('#dateToMobile', {
+        dateFormat: 'Y-m-d',
+        altInput: true,
+        altFormat: 'd M Y',
+        allowInput: true,
+        onChange: function(selectedDates, dateStr, instance) {
+            if(dateStr) fpFromMobile.set('maxDate', dateStr);
+        }
+    });
+
+    const fpFromDesktop = flatpickr('#dateFromDesktop', {
+        dateFormat: 'Y-m-d',
+        altInput: true,
+        altFormat: 'd M Y',
+        allowInput: true,
+        onChange: function(selectedDates, dateStr, instance) {
+            if(dateStr) fpToDesktop.set('minDate', dateStr);
+        }
+    });
+
+    const fpToDesktop = flatpickr('#dateToDesktop', {
+        dateFormat: 'Y-m-d',
+        altInput: true,
+        altFormat: 'd M Y',
+        allowInput: true,
+        onChange: function(selectedDates, dateStr, instance) {
+            if(dateStr) fpFromDesktop.set('maxDate', dateStr);
+        }
+    });
+
+    flatpickr('#docDateInput', { dateFormat: 'Y-m-d', altInput: true, altFormat: 'd M Y', allowInput: true });
 });

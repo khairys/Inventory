@@ -2501,7 +2501,60 @@
         window.closeCustomAlert = closeCustomAlert;
 
 document.addEventListener('DOMContentLoaded', function() {
-    flatpickr('input[name="date_from"]', { dateFormat: 'Y-m-d', altInput: true, altFormat: 'd M Y' });
-    flatpickr('input[name="date_to"]', { dateFormat: 'Y-m-d', altInput: true, altFormat: 'd M Y' });
-    flatpickr('#docDateInput', { dateFormat: 'Y-m-d', altInput: true, altFormat: 'd M Y' });
+    const fpFromMobile = flatpickr('#dateFromMobile', {
+        dateFormat: 'Y-m-d',
+        altInput: true,
+        altFormat: 'd M Y',
+        allowInput: true,
+        onChange: function(selectedDates, dateStr, instance) {
+            if(dateStr) fpToMobile.set('minDate', dateStr);
+        }
+    });
+
+    const fpToMobile = flatpickr('#dateToMobile', {
+        dateFormat: 'Y-m-d',
+        altInput: true,
+        altFormat: 'd M Y',
+        allowInput: true,
+        onChange: function(selectedDates, dateStr, instance) {
+            if(dateStr) fpFromMobile.set('maxDate', dateStr);
+        }
+    });
+
+    const fpFromDesktop = flatpickr('#dateFromDesktop', {
+        dateFormat: 'Y-m-d',
+        altInput: true,
+        altFormat: 'd M Y',
+        allowInput: true,
+        onChange: function(selectedDates, dateStr, instance) {
+            if(dateStr) fpToDesktop.set('minDate', dateStr);
+        }
+    });
+
+    const fpToDesktop = flatpickr('#dateToDesktop', {
+        dateFormat: 'Y-m-d',
+        altInput: true,
+        altFormat: 'd M Y',
+        allowInput: true,
+        onChange: function(selectedDates, dateStr, instance) {
+            if(dateStr) fpFromDesktop.set('maxDate', dateStr);
+        }
+    });
+
+    flatpickr('#docDateInput', { dateFormat: 'Y-m-d', altInput: true, altFormat: 'd M Y', allowInput: true });
 });
+
+window.handleSearchSubmit = function(form) {
+    const isDesktop = window.innerWidth >= 768;
+    if (isDesktop) {
+        document.getElementById('dateFromMobile').disabled = true;
+        document.getElementById('dateToMobile').disabled = true;
+        document.getElementById('searchMobile').disabled = true;
+        // The visible inputs don't get disabled
+    } else {
+        document.getElementById('dateFromDesktop').disabled = true;
+        document.getElementById('dateToDesktop').disabled = true;
+        document.getElementById('searchDesktop').disabled = true;
+    }
+    return true;
+};

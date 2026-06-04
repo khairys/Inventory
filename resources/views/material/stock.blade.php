@@ -92,13 +92,13 @@
                             <div class="flex gap-2">
                                 <div class="flex-1">
                                     <label class="block text-xs font-medium text-gray-700 mb-1">Date From</label>
-                                    <input type="date" id="dateFrom" value="{{ $dateFrom }}" 
-                                        class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                    <input type="date" id="dateFromMobile" value="{{ $dateFrom }}" 
+                                        class="date-filter-input w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                 </div>
                                 <div class="flex-1">
                                     <label class="block text-xs font-medium text-gray-700 mb-1">Date To</label>
-                                    <input type="date" id="dateTo" value="{{ $dateTo }}" 
-                                        class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                    <input type="date" id="dateToMobile" value="{{ $dateTo }}" 
+                                        class="date-filter-input w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                 </div>
                             </div>
                             <div class="w-full">
@@ -122,13 +122,13 @@
                         <div class="hidden md:flex gap-2">
                             <div class="flex-1">
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Date From</label>
-                                <input type="date" id="dateFrom" value="{{ $dateFrom }}" 
-                                    class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                <input type="date" id="dateFromDesktop" value="{{ $dateFrom }}" 
+                                    class="date-filter-input w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                             </div>
                             <div class="flex-1">
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Date To</label>
-                                <input type="date" id="dateTo" value="{{ $dateTo }}" 
-                                    class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                <input type="date" id="dateToDesktop" value="{{ $dateTo }}" 
+                                    class="date-filter-input w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                             </div>
                             <div class="flex-1">
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Department</label>
@@ -242,6 +242,7 @@
                     <table class="w-full text-xs">
                         <thead class="bg-gray-100 sticky top-0 z-10">
                             <tr>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 50px;">No</th>
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="min-width: 120px;">Item Code</th>
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="min-width: 250px;">Item Name</th>
                                 <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 60px;">Unit</th>
@@ -402,6 +403,7 @@
                             <tr>
                                 <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Doc No</th>
                                 <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">TRX_Date</th>
+                                <th class="px-2 py-2 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 50px;">No</th>
                                 <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Code</th>
                                 <th class="px-2 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">Item Name</th>
                                 <th class="px-2 py-2 text-right font-semibold text-gray-700 whitespace-nowrap">Item Price (Rp)</th>
