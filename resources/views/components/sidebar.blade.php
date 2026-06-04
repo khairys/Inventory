@@ -6,12 +6,8 @@
     // Filter: Only show top-level modules (ParentId is NULL or 0) OR specific implemented modules
     $implementedModuleIds = [83, 84, 85];
     $filteredModules = array_filter($userModules, function($module) use ($implementedModuleIds) {
-        // Always show implemented modules
-        if (in_array($module['Id'], $implementedModuleIds)) {
-            return true;
-        }
-        // Show only top-level modules (ParentId is NULL or empty)
-        return empty($module['ParentId']) || $module['ParentId'] === null;
+        // Only show implemented modules temporarily
+        return in_array($module['Id'], $implementedModuleIds);
     });
     
     // Sort: Prioritize material modules (83,84,85) first, then by ModSequence
@@ -38,7 +34,7 @@
 <nav id="desktopSidebar" class="hidden lg:flex w-64 shrink-0 flex-col px-6 py-7 rounded-2xl shadow-xl h-full">
     <div class="mb-9 pb-5">
         <h2 class="text-[1.75rem] font-bold text-white m-0">
-            IM<span class="text-blue-400 font-bold">MEI</span>
+            IMAP
         </h2>
     </div>
     <ul class="flex-1 flex flex-col gap-1.5 p-0 m-0 list-none overflow-y-auto sidebar-menu-scroll">
@@ -88,7 +84,7 @@
     <div class="flex items-center justify-between px-3 sm:px-4 py-2.5 sm:py-3">
         <div class="flex items-center gap-2 shrink-0">
             <h2 class="text-lg sm:text-xl md:text-2xl font-bold text-white m-0 whitespace-nowrap">
-                IM<span class="text-blue-400 font-bold">MEI</span>
+                IMAP
             </h2>
         </div>
         

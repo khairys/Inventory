@@ -13,9 +13,9 @@
     <main class="login-container">
 
         <section class="glass-card">
-            <header>
-                <h1>Welcome Back</h1>
-                <p>Please enter your details to sign in.</p>
+            <header class="login-header">
+                <h1 class="project-title">IMAP</h1>
+                <p class="login-desc">Silakan masuk menggunakan akun Anda untuk melanjutkan.</p>
             </header>
 
             @if (session('success'))
@@ -36,7 +36,7 @@
                 @csrf
                 <div class="input-group">
                     <label for="email">Username</label>
-                    <input type="text" id="email" name="email" placeholder="Username" value="{{ old('email') }}" required autocomplete="off">
+                    <input type="text" id="email" name="email" placeholder="Masukkan username Anda" value="{{ old('email') }}" required autocomplete="off" autofocus>
                 </div>
 
                 <div class="input-group">

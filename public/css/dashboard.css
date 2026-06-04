@@ -713,13 +713,23 @@
         gap: 1rem;
     }
     
-    /* Card 1 & 2: Baris atas, 50% width, 50% height */
-    .dashboard-grid > section:nth-child(1),
+    /* Card 1: Approval List (Lebih lebar) */
+    .dashboard-grid > section:nth-child(1) {
+        flex: 0 0 calc(60% - 0.5rem) !important;
+        width: calc(60% - 0.5rem) !important;
+        min-width: calc(60% - 0.5rem) !important;
+        max-width: calc(60% - 0.5rem) !important;
+        height: calc(50% - 0.5rem) !important;
+        max-height: calc(50% - 0.5rem) !important;
+        overflow: hidden;
+    }
+
+    /* Card 2: Low Stock (Lebih kecil) */
     .dashboard-grid > section:nth-child(2) {
-        flex: 0 0 calc(50% - 0.5rem) !important;
-        width: calc(50% - 0.5rem) !important;
-        min-width: calc(50% - 0.5rem) !important;
-        max-width: calc(50% - 0.5rem) !important;
+        flex: 0 0 calc(40% - 0.5rem) !important;
+        width: calc(40% - 0.5rem) !important;
+        min-width: calc(40% - 0.5rem) !important;
+        max-width: calc(40% - 0.5rem) !important;
         height: calc(50% - 0.5rem) !important;
         max-height: calc(50% - 0.5rem) !important;
         overflow: hidden;

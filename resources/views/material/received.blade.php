@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Material Received - IM MEI</title>
+    <title>{{ $moduleTitle ?? 'Material Received' }}</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     
     <!-- Pra-koneksi ke CDN -->
@@ -15,6 +15,23 @@
     
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Flatpickr -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    
+    <!-- SweetAlert2 -->
+    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+
+
+
     
     <!-- CSS Lokal -->
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
@@ -72,10 +89,10 @@
             <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2 shadow-md shrink-0">
                 <div class="flex justify-between items-start gap-3">
                     <div class="flex-1 min-w-0">
-                        <h3 class="text-sm sm:text-base font-semibold text-gray-800 page-title">
-                            Material Received - IM MEI
-                        </h3>
-                        <p class="text-xs text-gray-500">Penerimaan Material Masuk - Inventory Management</p>
+                        <h2 class="text-xl sm:text-2xl font-bold text-gray-800 page-title">
+                            {{ $moduleTitle ?? 'Material Received' }}
+                        </h2>
+                        <p class="text-sm text-gray-500">Pencatatan dan Pemantauan Penerimaan Material</p>
                     </div>
                     <div class="flex items-center gap-3 shrink-0">
                         <div class="hidden sm:flex flex-col items-end">
@@ -167,7 +184,7 @@
                                 </button>
                                 @endif
                                 
-                                <!-- Edit & To Excel -->
+                                <!-- Edit & Export -->
                                 <div class="flex gap-1.5">
                                     @if(can_perform_action(83, 'EDIT'))
                                     <button type="button" id="btnEditMobile" class="flex-1 px-3 py-2 bg-gray-100 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-200 hover:border-gray-400 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed" onclick="editSelectedRow()" disabled>
@@ -182,7 +199,7 @@
                                     @if(can_perform_action(83, 'Print'))
                                     <a href="{{ route('material.received.export', array_filter(['search' => $search, 'date_from' => $dateFrom, 'date_to' => $dateTo])) }}" 
                                        class="flex-1 px-3 py-2 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg hover:bg-emerald-100 hover:border-emerald-300 text-xs font-medium transition-all duration-300 flex items-center justify-center gap-1">
-                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> To Excel
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> Export
                                     </a>
                                     @else
                                     <button type="button" class="flex-1 px-3 py-2 bg-gray-100 border border-gray-300 text-gray-400 rounded-lg cursor-not-allowed text-xs font-medium flex items-center justify-center gap-1" disabled>
@@ -238,7 +255,7 @@
                                 <a href="{{ route('material.received.export', array_filter(['search' => $search, 'date_from' => $dateFrom, 'date_to' => $dateTo])) }}" 
                                    class="px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg hover:bg-emerald-100 hover:border-emerald-300 text-xs font-medium transition-all duration-300 flex items-center gap-1">
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                                    To Excel
+                                    Export
                                 </a>
                                 @else
                                 <button type="button" class="px-3 py-1.5 bg-gray-100 border border-gray-300 text-gray-400 rounded-lg cursor-not-allowed text-xs font-medium flex items-center gap-1" disabled>
@@ -343,20 +360,20 @@
                                             <span class="icon-expand">▶</span>
                                         </button>
                                     </td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ date('d/m/Y', strtotime($item->TRX_Date)) }}</td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->DocSeriesName ?? 'N/A' }}</td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->DocNum ?? '-' }}</td>
-                                    <td class="px-2 py-1.5 text-center">
+                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ date('d M Y', strtotime($item->TRX_Date)) }}</td>
+                                    <td class="px-2 py-1.5 text-left text-gray-700">{{ $item->DocSeriesName ?? 'N/A' }}</td>
+                                    <td class="px-2 py-1.5 text-left text-gray-700">{{ $item->DocNum ?? '-' }}</td>
+                                    <td class="px-2 py-1.5 text-left">
                                         <span class="font-semibold text-blue-600">{{ $item->DocNo }}</span>
                                     </td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->RefNumber }}</td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->DeptFrom ?? 'N/A' }}</td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->DeptTo ?? 'OFFICE' }}</td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->Remarks ?? '' }}</td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->Operator ?? 'N/A' }}</td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->CreatedDate ? date('d/m/Y', strtotime($item->CreatedDate)) : '-' }}</td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->PaymentDue ? date('d/m/Y', strtotime($item->PaymentDue)) : '-' }}</td>
-                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->BPName ?? '-' }}</td>
+                                    <td class="px-2 py-1.5 text-left text-gray-700">{{ $item->RefNumber }}</td>
+                                    <td class="px-2 py-1.5 text-left text-gray-700">{{ $item->DeptFrom ?? 'N/A' }}</td>
+                                    <td class="px-2 py-1.5 text-left text-gray-700">{{ $item->DeptTo ?? 'OFFICE' }}</td>
+                                    <td class="px-2 py-1.5 text-left text-gray-700">{{ $item->Remarks ?? '' }}</td>
+                                    <td class="px-2 py-1.5 text-left text-gray-700">{{ $item->Operator ?? 'N/A' }}</td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->CreatedDate ? date('d M Y', strtotime($item->CreatedDate)) : '-' }}</td>
+                                    <td class="px-2 py-1.5 text-center text-gray-700">{{ $item->PaymentDue ? date('d M Y', strtotime($item->PaymentDue)) : '-' }}</td>
+                                    <td class="px-2 py-1.5 text-left text-gray-700">{{ $item->BPName ?? '-' }}</td>
                                     <td class="px-2 py-1.5 text-center">
                                         @php
                                             $statusText = $item->DataStatus ?? 'Unknown';
@@ -424,7 +441,7 @@
                             @if(can_perform_action(83, 'EXPORT'))
                             <a id="btnExcelDetail" href="#" 
                                class="px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg hover:bg-emerald-100 hover:border-emerald-300 text-xs font-medium transition-all duration-300 flex items-center gap-1">
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> <span>To Excel</span>
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> <span>Export</span>
                             </a>
                             @else
                             <button class="px-3 py-1.5 bg-gray-100 border border-gray-300 text-gray-400 rounded-lg cursor-not-allowed text-xs font-medium flex items-center gap-1" disabled>
@@ -605,7 +622,7 @@
                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> OK
                         </button>
                         <button class="px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs font-medium transition-colors flex items-center gap-1 shadow-sm" onclick="exportItemPOPRToExcel()">
-                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> To Excel
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> Export
                         </button>
                         <button class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-medium transition-colors flex items-center gap-1" onclick="closeItemPOPRLookup()">
                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Close
@@ -779,7 +796,7 @@
                             <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/>
                             </svg>
-                            To Excel
+                            Export
                         </button>
                         <button 
                             class="px-3 py-1.5 bg-purple-600 text-white rounded hover:bg-purple-700 text-xs font-medium transition-colors flex items-center gap-1"

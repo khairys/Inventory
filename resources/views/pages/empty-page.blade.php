@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $moduleTitle ?? 'Module' }} - IM MEI</title>
+    <title>{{ $moduleTitle ?? 'Module' }}</title>
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -26,9 +26,9 @@
             <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2 shadow-md shrink-0">
                 <div class="flex justify-between items-start gap-3">
                     <div class="flex-1 min-w-0">
-                        <h3 class="text-sm sm:text-base font-semibold text-gray-800 page-title">
+                        <h2 class="text-xl sm:text-2xl font-bold text-gray-800 page-title">
                             {{ $moduleTitle ?? 'Module' }}
-                        </h3>
+                        </h2>
                         <p class="text-xs text-gray-500">
                             @if(isset($moduleInitial))
                                 {{ $moduleInitial }} • 

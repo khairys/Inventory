@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - IM MEI</title>
+    <title>Dashboard</title>
     
     <!-- Optimalisasi -->
     <link rel="preconnect" href="https://cdn.tailwindcss.com">
@@ -12,6 +12,23 @@
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Flatpickr -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    
+    <!-- SweetAlert2 -->
+    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+
+
+
     
     <!-- CSS  -->
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
@@ -31,10 +48,10 @@
             <header class="bg-white rounded-xl border border-gray-200 px-3 sm:px-4 py-2 shadow-md shrink-0">
                 <div class="flex justify-between items-start gap-3">
                     <div class="flex-1 min-w-0">
-                        <h3 class="text-sm sm:text-base font-semibold text-gray-800 page-title">
-                            Dashboard - IM MEI
-                        </h3>
-                        <p class="text-xs text-gray-500">Dashboard Inventory Management • {{ date('d M Y, H:i') }}</p>
+                        <h2 class="text-xl sm:text-2xl font-bold text-gray-800 page-title">
+                            Dashboard
+                        </h2>
+                        <p class="text-sm text-gray-500">Ringkasan Aktivitas dan Status Sistem • {{ date('d M Y, H:i') }}</p>
                     </div>
                     <div class="flex items-center gap-3 shrink-0">
                         <div class="hidden sm:flex flex-col items-end">
@@ -52,7 +69,7 @@
                 <!-- Daftar Dokumen Pending Approval -->
                 <section class="glass-panel dashboard-section">
                     <div class="section-header">
-                        <h4>Approval List Dokumen IN</h4>
+                        <h4>Pending Document Approvals</h4>
                         <div class="flex items-center gap-2">
                             <span class="px-2.5 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-semibold">{{ count($pendingApprovals) }} Pending</span>
                         </div>
@@ -95,7 +112,7 @@
                                         $year = date('Y', $paymentDate);
                                         // Hide jika tahun 1900 (default invalid) atau sebelum 2000
                                         if ($year >= 2000) {
-                                            $paymentDue = date('d/m/Y', $paymentDate);
+                                            $paymentDue = date('d M Y', $paymentDate);
                                         }
                                     }
                                 @endphp
@@ -108,7 +125,7 @@
                                     <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden lg:table-cell">{{ $doc->DeptFrom ?? 'N/A' }}</td>
                                     <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden lg:table-cell">{{ $doc->DeptTo ?? 'N/A' }}</td>
                                     <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden xl:table-cell">{{ $doc->CreatedBy ?? '-' }}</td>
-                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 text-xs hidden xl:table-cell">{{ isset($doc->CreatedDate) ? date('d/m/Y H:i', strtotime($doc->CreatedDate)) : '-' }}</td>
+                                    <td class="px-2 sm:px-3 py-2.5 text-gray-700 text-xs hidden xl:table-cell">{{ isset($doc->CreatedDate) ? date('d M Y H:i', strtotime($doc->CreatedDate)) : '-' }}</td>
                                     <td class="px-2 sm:px-3 py-2.5 text-gray-700 hidden xl:table-cell">{{ $paymentDue }}</td>
                                     <td class="px-2 sm:px-3 py-2.5 text-center">
                                         <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border {{ $statusClass }}">
@@ -136,7 +153,7 @@
                 <!-- Stok Rendah -->
                 <section class="bg-white rounded-xl border border-gray-200 shadow-md flex-1 flex flex-col overflow-hidden">
                     <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between">
-                        <h4 class="text-sm font-semibold text-gray-800">Low Stock Item List</h4>
+                        <h4 class="text-sm font-semibold text-gray-800">Critical & Low Stock Items</h4>
                         <div class="flex items-center gap-2">
                             <span class="px-2.5 py-1 bg-red-100 text-red-800 rounded-full text-xs font-semibold">{{ count($lowStockItems) }} Critical</span>
                         </div>
@@ -189,7 +206,7 @@
                 <!-- Item Keluar Terbanyak -->
                 <section class="bg-white rounded-xl border border-gray-200 shadow-md lg:col-span-2 flex flex-col overflow-hidden">
                     <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between">
-                        <h4 class="text-sm font-semibold text-gray-800">Most Outgoing Item ({{ date('F Y') }})</h4>
+                        <h4 class="text-sm font-semibold text-gray-800">Outgoing Items - {{ date('F Y') }}</h4>
                         <div class="flex items-center gap-2">
                             <span class="px-2.5 py-1 bg-green-100 text-green-800 rounded-full text-xs font-semibold">{{ count($mostIssuedItems) }} Items</span>
                         </div>

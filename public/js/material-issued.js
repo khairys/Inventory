@@ -429,43 +429,29 @@ function showCustomAlert(message, type = 'info') {
 }
 
 function customAlert(message, title = 'Alert') {
-    return new Promise((resolve) => {
-        document.getElementById('alertTitle').innerHTML = title;
-        document.getElementById('alertMessage').innerHTML = message;
-        document.getElementById('alertBtnCancel').style.display = 'none';
-        document.getElementById('alertBtnOk').textContent = 'OK';
-        document.getElementById('customAlert').style.display = 'flex';
-        ModalHistory.pushModalState('customAlert', 'modal');
-        document.body.classList.add('modal-open');
-        alertCallback = () => {
-            resolve(true);
-        };
-    });
+    return Swal.fire({
+        title: title,
+        html: message.replace(/\n/g, '<br>'),
+        icon: 'info',
+        confirmButtonColor: '#3b82f6'
+    }).then(() => true);
 }
 
 function customConfirm(message, title = 'Confirmation') {
-    return new Promise((resolve) => {
-        document.getElementById('alertTitle').innerHTML = title;
-        document.getElementById('alertMessage').innerHTML = message;
-        document.getElementById('alertBtnCancel').style.display = 'inline-block';
-        document.getElementById('alertBtnOk').textContent = 'Yes';
-        document.getElementById('customAlert').style.display = 'flex';
-        ModalHistory.pushModalState('customAlert', 'modal');
-        document.body.classList.add('modal-open');
-        alertCallback = (result) => {
-            resolve(result);
-        };
-    });
+    return Swal.fire({
+        title: title,
+        html: message.replace(/\n/g, '<br>'),
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#3b82f6',
+        cancelButtonColor: '#d33',
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'No'
+    }).then((result) => result.isConfirmed);
 }
 
 function closeCustomAlert(result) {
-    document.getElementById('customAlert').style.display = 'none';
-    ModalHistory.removeFromStack('customAlert');
-    document.body.classList.remove('modal-open');
-    if (alertCallback) {
-        alertCallback(result);
-        alertCallback = null;
-    }
+    // handled by Swal
 }
 
 // Dynamic Loading Indicator
@@ -1047,7 +1033,7 @@ function doSearch() {
                                 <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-blue-600 font-medium">${item.ItemCode || ''}</span></td>
                                 <td class="px-3 py-2 border-r border-gray-200"><span class="text-gray-700">${item.ItemName || ''}</span></td>
                                 <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-gray-600">${item.Brand || '--'}</span></td>
-                                <td class="px-3 py-2 border-r border-gray-200"><input type="number" class="table-input w-full text-right" value="${item.QtyOut || 0}" step="1.00" min="0"></td>
+                                <td class="px-3 py-2 border-r border-gray-200"><input type="number" class="table-input w-full text-right" value="${item.QtyOut || 0}" step="1" min="0"></td>
                                 <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-gray-700">${item.UnitContent || 'Pcs'}</span></td>
                                 <td class="px-3 py-2"><input type="text" class="table-input w-full" value="${item.LineRemark || ''}" placeholder="Add remark..."></td>
                             `;
@@ -1778,7 +1764,7 @@ function doSearch() {
                                 if (item.TRX_Date) {
                                     try {
                                         const date = new Date(item.TRX_Date);
-                                        trxDate = date.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                                        trxDate = date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
                                     } catch (e) {
                                         trxDate = item.TRX_Date;
                                     }
@@ -1791,7 +1777,7 @@ function doSearch() {
                                         <td class="px-2 py-2 border-r border-gray-200 whitespace-nowrap"><span class="font-medium text-gray-900">${item.ItemCode || '-'}</span></td>
                                         <td class="px-2 py-2 border-r border-gray-200 text-gray-700" style="max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${item.ItemName || '-'}">${item.ItemName || '-'}</td>
                                         <td class="px-2 py-2 border-r border-gray-200 text-gray-600 whitespace-nowrap">${item.Brand || '--'}</td>
-                                        <td class="px-2 py-2 text-right border-r border-gray-200 font-medium text-gray-900 whitespace-nowrap">${parseFloat(item.QtyOut || 0).toFixed(2)}</td>
+                                        <td class="px-2 py-2 text-right border-r border-gray-200 font-medium text-gray-900 whitespace-nowrap">${parseFloat(item.QtyOut || 0).toFixed(0)}</td>
                                         <td class="px-2 py-2 text-center border-r border-gray-200 text-gray-700 whitespace-nowrap">${item.UnitContent || 'Pcs'}</td>
                                         <td class="px-2 py-2 border-r border-gray-200 text-gray-600" style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${item.LineRemark || '-'}">${item.LineRemark || '-'}</td>
                                         <td class="px-2 py-2 text-center border-r border-gray-200 whitespace-nowrap">${statusText}</td>

@@ -14,53 +14,29 @@
         
         // Fungsi Custom Alert
         function customAlert(message, title = 'Alert') {
-            return new Promise((resolve) => {
-                document.getElementById('alertTitle').innerHTML = `
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                    </svg>
-                    ${title}
-                `;
-                document.getElementById('alertMessage').innerHTML = message;
-                document.getElementById('alertBtnCancel').style.display = 'none';
-                document.getElementById('alertBtnOk').textContent = 'OK';
-                document.getElementById('customAlert').style.display = 'flex';
-                document.body.classList.add('modal-open');
-                ModalHistory.pushModalState('customAlert', 'modal');
-                alertCallback = () => {
-                    resolve(true);
-                };
-            });
+            return Swal.fire({
+                title: title,
+                html: message.replace(/\n/g, '<br>'),
+                icon: 'info',
+                confirmButtonColor: '#3b82f6'
+            }).then(() => true);
         }
 
         function customConfirm(message, title = 'Confirmation') {
-            return new Promise((resolve) => {
-                document.getElementById('alertTitle').innerHTML = `
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                    ${title}
-                `;
-                document.getElementById('alertMessage').innerHTML = message;
-                document.getElementById('alertBtnCancel').style.display = 'inline-block';
-                document.getElementById('alertBtnOk').textContent = 'Yes';
-                document.getElementById('customAlert').style.display = 'flex';
-                document.body.classList.add('modal-open');
-                ModalHistory.pushModalState('customAlert', 'modal');
-                alertCallback = (result) => {
-                    resolve(result);
-                };
-            });
+            return Swal.fire({
+                title: title,
+                html: message.replace(/\n/g, '<br>'),
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#3b82f6',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Yes',
+                cancelButtonText: 'No'
+            }).then((result) => result.isConfirmed);
         }
 
         function closeCustomAlert(result) {
-            document.getElementById('customAlert').style.display = 'none';
-            document.body.classList.remove('modal-open');
-            ModalHistory.removeFromStack('customAlert');
-            if (alertCallback) {
-                alertCallback(result);
-                alertCallback = null;
-            }
+            // handled by Swal
         }
         
         // Load document series dari server
@@ -356,7 +332,7 @@
                         if (item.TRX_Date) {
                             try {
                                 const date = new Date(item.TRX_Date);
-                                formattedDate = date.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                                formattedDate = date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
                             } catch (e) {
                                 formattedDate = item.TRX_Date;
                             }
@@ -377,7 +353,7 @@
                         html += `<td class="px-2 py-2 border-r border-gray-200 text-gray-600 whitespace-nowrap">${item.Brand || '--'}</td>`;
                         
                         // Qty Total
-                        html += `<td class="px-2 py-2 text-right border-r border-gray-200 font-medium text-gray-900 whitespace-nowrap">${parseFloat(item.QtyTotal || 0).toFixed(2)}</td>`;
+                        html += `<td class="px-2 py-2 text-right border-r border-gray-200 font-medium text-gray-900 whitespace-nowrap">${parseFloat(item.QtyTotal || 0).toFixed(0)}</td>`;
                         
                         // Unit Content
                         html += `<td class="px-2 py-2 text-center border-r border-gray-200 text-gray-700 whitespace-nowrap">${item.UnitContent || 'LOT'}</td>`;
@@ -879,7 +855,7 @@
                         <span class="text-xs text-gray-600">${item.Brand || ''}</span>
                     </td>
                     <td class="px-3 py-2.5 text-center border-r border-gray-200">
-                        <input type="number" class="w-20 px-2 py-1 border border-gray-300 rounded text-right text-xs qty-receive" value="${item.QtyTotal || 1}" step="1.00" min="0" onclick="event.stopPropagation()" onchange="updateItemQty(${index}, this.value)" title="Received Quantity">
+                        <input type="number" class="w-20 px-2 py-1 border border-gray-300 rounded text-right text-xs qty-receive" value="${item.QtyTotal || 1}" step="1" min="0" onclick="event.stopPropagation()" onchange="updateItemQty(${index}, this.value)" title="Received Quantity">
                     </td>
                     <td class="px-3 py-2.5 text-center border-r border-gray-200">
                         <span class="text-xs text-orange-600 font-medium">${item.OutReceive || 0}</span>
@@ -1943,9 +1919,9 @@
                     <td class="px-2 py-1.5 text-left text-gray-700 border border-gray-300">${item.ItemName || ''}</td>
                     <td class="px-2 py-1.5 text-center text-gray-700 border border-gray-300">${item.Brand || ''}</td>
                     <td class="px-2 py-1.5 text-left text-gray-700 border border-gray-300">${item.AddSpecification || ''}</td>
-                    <td class="px-2 py-1.5 text-center text-gray-700 border border-gray-300">${parseFloat(item.QtyPO || 0).toFixed(2)}</td>
-                    <td class="px-2 py-1.5 text-center text-gray-700 border border-gray-300">${parseFloat(item.QtyReceived || 0).toFixed(2)}</td>
-                    <td class="px-2 py-1.5 text-center font-semibold text-blue-600 border border-gray-300">${parseFloat(item.Outstanding || 0).toFixed(2)}</td>
+                    <td class="px-2 py-1.5 text-center text-gray-700 border border-gray-300">${parseFloat(item.QtyPO || 0).toFixed(0)}</td>
+                    <td class="px-2 py-1.5 text-center text-gray-700 border border-gray-300">${parseFloat(item.QtyReceived || 0).toFixed(0)}</td>
+                    <td class="px-2 py-1.5 text-center font-semibold text-blue-600 border border-gray-300">${parseFloat(item.Outstanding || 0).toFixed(0)}</td>
                     <td class="px-2 py-1.5 text-center text-gray-700 border border-gray-300">${item.UnitPO || ''}</td>
                     <td class="px-2 py-1.5 text-left text-gray-700 border border-gray-300">${item.Vendor || ''}</td>
                     <td class="px-2 py-1.5 text-center text-gray-700 border border-gray-300">${item.DocPurchase || ''}</td>
@@ -2178,10 +2154,10 @@
                             <span class="text-xs text-gray-600">${item.Brand || ''}</span>
                         </td>
                         <td class="px-3 py-2.5 text-center border-r border-gray-200">
-                            <input type="number" class="w-20 px-2 py-1 border border-gray-300 rounded text-right text-xs qty-receive" value="1.00" step="1.00" min="0" onclick="event.stopPropagation()" onchange="updateItemQty(${currentItems.length - 1}, this.value)" title="Received Quantity">
+                            <input type="number" class="w-20 px-2 py-1 border border-gray-300 rounded text-right text-xs qty-receive" value="1" step="1" min="0" onclick="event.stopPropagation()" onchange="updateItemQty(${currentItems.length - 1}, this.value)" title="Received Quantity">
                         </td>
                         <td class="px-3 py-2.5 text-center border-r border-gray-200">
-                            <span class="text-xs text-orange-600 font-medium">${parseFloat(item.Outstanding || 0).toFixed(2)}</span>
+                            <span class="text-xs text-orange-600 font-medium">${parseFloat(item.Outstanding || 0).toFixed(0)}</span>
                         </td>
                         <td class="px-3 py-2.5 text-center border-r border-gray-200">
                             <span class="text-xs text-gray-700">${item.UnitPO || ''}</span>
@@ -2296,9 +2272,9 @@
                         item.ItemName || '',
                         item.Brand || '',
                         item.AddSpecification || '',
-                        parseFloat(item.QtyPO || 0).toFixed(2),
-                        parseFloat(item.QtyReceived || 0).toFixed(7),
-                        parseFloat(item.Outstanding || 0).toFixed(7),
+                        parseFloat(item.QtyPO || 0).toFixed(0),
+                        parseFloat(item.QtyReceived || 0).toFixed(0),
+                        parseFloat(item.Outstanding || 0).toFixed(0),
                         item.UomPO || '',
                         item.UnitPO || '',
                         item.Vendor || '',
