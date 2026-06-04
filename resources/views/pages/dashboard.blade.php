@@ -215,7 +215,7 @@
                         <table class="w-full text-xs sm:text-sm">
                             <thead class="bg-gray-100 sticky top-0 z-10">
                                 <tr>
-                                    <th class="px-2 sm:px-3 py-2.5 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 50px;">#</th>
+                                    <th class="px-2 sm:px-3 py-2.5 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 50px;">No</th>
                                     <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap">Item</th>
                                     <th class="px-2 sm:px-3 py-2.5 text-right font-semibold text-gray-700 whitespace-nowrap">Total Qty</th>
                                     <th class="px-2 sm:px-3 py-2.5 text-right font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Transactions</th>

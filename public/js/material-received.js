@@ -2500,4 +2500,8 @@
         // Expose closeCustomAlert untuk ModalHistoryManager
         window.closeCustomAlert = closeCustomAlert;
 
-
+document.addEventListener('DOMContentLoaded', function() {
+    flatpickr('input[name="date_from"]', { dateFormat: 'Y-m-d', altInput: true, altFormat: 'd M Y' });
+    flatpickr('input[name="date_to"]', { dateFormat: 'Y-m-d', altInput: true, altFormat: 'd M Y' });
+    flatpickr('#docDateInput', { dateFormat: 'Y-m-d', altInput: true, altFormat: 'd M Y' });
+});

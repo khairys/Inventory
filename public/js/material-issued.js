@@ -2514,3 +2514,9 @@ window.populateTransactionLog = populateTransactionLog;
 window.searchTransactionLog = searchTransactionLog;
 window.clearLogSearch = clearLogSearch;
 window.closeTransactionLogModal = closeTransactionLogModal;
+
+document.addEventListener('DOMContentLoaded', function() {
+    flatpickr('#dateFrom', { dateFormat: 'Y-m-d', altInput: true, altFormat: 'd M Y' });
+    flatpickr('#dateTo', { dateFormat: 'Y-m-d', altInput: true, altFormat: 'd M Y' });
+    flatpickr('#docDateInput', { dateFormat: 'Y-m-d', altInput: true, altFormat: 'd M Y' });
+});

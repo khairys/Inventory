@@ -139,7 +139,7 @@ function renderTable(stocks) {
     stocks.forEach(stock => {
         // Tippy initialization should be done after render, but we add title for fallback
         html += `
-                    <tr class="hover:bg-blue-50 border-b border-gray-100 transition-colors" data-item="${stock.ItemCode}">
+                    <tr class="hover:bg-blue-100 border-b border-gray-100 transition-colors" style="background: rgba(59, 131, 246, 0.1);" data-item="${stock.ItemCode}">
                         <td class="px-2 py-2 text-left text-blue-600 font-medium clickable-column" onclick="showStockCard('${stock.ItemCode}', '${stock.ItemName}')">
                             ${stock.ItemCode || ''}
                             <span class="info-icon">i</span>
