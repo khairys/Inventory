@@ -51,7 +51,7 @@
                         <h2 class="text-xl sm:text-2xl font-bold text-gray-800 page-title">
                             Dashboard
                         </h2>
-                        <p class="text-sm text-gray-500">Ringkasan Aktivitas dan Status Sistem • {{ date('d M Y, H:i') }}</p>
+                        <p class="text-sm text-gray-500">Ringkasan Aktivitas dan Status Sistem</p>
                     </div>
                     <div class="flex items-center gap-3 shrink-0">
                         <div class="hidden sm:flex flex-col items-end">
@@ -79,13 +79,13 @@
                             <thead>
                                 <tr>
                                     <th>Doc No</th>
-                                    <th>Doc Series</th>
-                                    <th>Doc Reference</th>
-                                    <th>From Dept</th>
-                                    <th>To Dept</th>
-                                    <th>Created By</th>
-                                    <th>Created Date</th>
-                                    <th>Payment Due</th>
+                                    <th class="hidden md:table-cell">Doc Series</th>
+                                    <th class="hidden md:table-cell">Doc Reference</th>
+                                    <th class="hidden lg:table-cell">From Dept</th>
+                                    <th class="hidden lg:table-cell">To Dept</th>
+                                    <th class="hidden xl:table-cell">Created By</th>
+                                    <th class="hidden xl:table-cell">Created Date</th>
+                                    <th class="hidden xl:table-cell">Payment Due</th>
                                     <th class="text-center">Status</th>
                                 </tr>
                             </thead>
@@ -151,22 +151,22 @@
                 </section>
 
                 <!-- Stok Rendah -->
-                <section class="bg-white rounded-xl border border-gray-200 shadow-md flex-1 flex flex-col overflow-hidden">
-                    <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between">
-                        <h4 class="text-sm font-semibold text-gray-800">Critical & Low Stock Items</h4>
+                <section class="glass-panel dashboard-section">
+                    <div class="section-header">
+                        <h4>Critical & Low Stock Items</h4>
                         <div class="flex items-center gap-2">
                             <span class="px-2.5 py-1 bg-red-100 text-red-800 rounded-full text-xs font-semibold">{{ count($lowStockItems) }} Critical</span>
                         </div>
                     </div>
                     <div class="flex-1 overflow-auto">
-                        <table class="w-full text-xs sm:text-sm">
-                            <thead class="bg-gray-100 sticky top-0 z-10">
+                        <table class="data-table">
+                            <thead>
                                 <tr>
-                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap">Item</th>
-                                    <th class="px-2 sm:px-3 py-2.5 text-right font-semibold text-gray-700 whitespace-nowrap">Current</th>
-                                    <th class="px-2 sm:px-3 py-2.5 text-right font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Min</th>
-                                    <th class="px-2 sm:px-3 py-2.5 text-right font-semibold text-gray-700 whitespace-nowrap hidden lg:table-cell">Max</th>
-                                    <th class="px-2 sm:px-3 py-2.5 text-right font-semibold text-gray-700 whitespace-nowrap">Level</th>
+                                    <th>Item</th>
+                                    <th class="text-right">Current</th>
+                                    <th class="text-right hidden md:table-cell">Min</th>
+                                    <th class="text-right hidden lg:table-cell">Max</th>
+                                    <th class="text-right">Level</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -204,22 +204,22 @@
                 </section>
 
                 <!-- Item Keluar Terbanyak -->
-                <section class="bg-white rounded-xl border border-gray-200 shadow-md lg:col-span-2 flex flex-col overflow-hidden">
-                    <div class="border-b border-gray-200 px-3 sm:px-4 py-1.5 bg-gray-50 flex items-center justify-between">
-                        <h4 class="text-sm font-semibold text-gray-800">Outgoing Items - {{ date('F Y') }}</h4>
+                <section class="glass-panel dashboard-section lg:col-span-2">
+                    <div class="section-header">
+                        <h4>Outgoing Items - {{ date('F Y') }}</h4>
                         <div class="flex items-center gap-2">
                             <span class="px-2.5 py-1 bg-green-100 text-green-800 rounded-full text-xs font-semibold">{{ count($mostIssuedItems) }} Items</span>
                         </div>
                     </div>
                     <div class="flex-1 overflow-auto">
-                        <table class="w-full text-xs sm:text-sm">
-                            <thead class="bg-gray-100 sticky top-0 z-10">
+                        <table class="data-table">
+                            <thead>
                                 <tr>
-                                    <th class="px-2 sm:px-3 py-2.5 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 50px;">No</th>
-                                    <th class="px-2 sm:px-3 py-2.5 text-left font-semibold text-gray-700 whitespace-nowrap">Item</th>
-                                    <th class="px-2 sm:px-3 py-2.5 text-right font-semibold text-gray-700 whitespace-nowrap">Total Qty</th>
-                                    <th class="px-2 sm:px-3 py-2.5 text-right font-semibold text-gray-700 whitespace-nowrap hidden md:table-cell">Transactions</th>
-                                    <th class="px-2 sm:px-3 py-2.5 text-center font-semibold text-gray-700 whitespace-nowrap" style="width: 250px;">Percentage</th>
+                                    <th class="text-center" style="width: 50px;">No</th>
+                                    <th>Item</th>
+                                    <th class="text-right">Total Qty</th>
+                                    <th class="text-right hidden md:table-cell">Transactions</th>
+                                    <th class="text-center" style="width: 250px;">Percentage</th>
                                 </tr>
                             </thead>
                             <tbody>
