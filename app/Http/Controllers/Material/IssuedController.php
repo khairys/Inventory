@@ -313,6 +313,58 @@ class IssuedController extends Controller
                 $series
             ]);
             
+            // Extract item codes to calculate actual stock pack and content
+            $itemCodes = collect($stockItems)->pluck('ItemCode')->filter()->unique()->toArray();
+            
+            if (!empty($itemCodes)) {
+                $placeholders = implode(',', array_fill(0, count($itemCodes), '?'));
+                
+                // Calculate Total Received and Total Issued per ItemCode for Content and Pack
+                $actualStocks = DB::select("
+                    SELECT 
+                        m.ItemCode,
+                        (COALESCE(recv.TotalReceived, 0) - COALESCE(iss.TotalIssued, 0)) as StockContent,
+                        (COALESCE(recv.TotalReceivedPack, 0) - COALESCE(iss.TotalIssuedPack, 0)) as StockPack
+                    FROM FA_ItemMasterData m
+                    LEFT JOIN (
+                        SELECT rd.ItemCode, 
+                               SUM(rd.QtyTotal) as TotalReceived,
+                               SUM(COALESCE(rd.QtyPack, 0)) as TotalReceivedPack
+                        FROM INV_MR_ReceiveDetail rd
+                        INNER JOIN INV_MR_Receive r ON rd.TRX_UID = r.TRX_UID
+                        WHERE r.LastDocStatus >= 2
+                        GROUP BY rd.ItemCode
+                    ) recv ON m.ItemCode = recv.ItemCode
+                    LEFT JOIN (
+                        SELECT id.ItemCode, 
+                               SUM(id.QtyOut) as TotalIssued,
+                               SUM(COALESCE(id.QtyPack, 0)) as TotalIssuedPack
+                        FROM INV_MR_IssuedDetail id
+                        INNER JOIN INV_MR_Issued i ON id.TRX_UID = i.TRX_UID
+                        WHERE i.LastDocStatus >= 2
+                        GROUP BY id.ItemCode
+                    ) iss ON m.ItemCode = iss.ItemCode
+                    WHERE m.ItemCode IN ($placeholders)
+                ", $itemCodes);
+
+                $stockMap = [];
+                foreach ($actualStocks as $st) {
+                    $stockMap[$st->ItemCode] = [
+                        'StockContent' => $st->StockContent,
+                        'StockPack' => $st->StockPack,
+                    ];
+                }
+
+                // Inject actual calculated stock into stockItems
+                foreach ($stockItems as &$item) {
+                    if (isset($stockMap[$item->ItemCode])) {
+                        $item->StockContent = $stockMap[$item->ItemCode]['StockContent'];
+                        $item->StockPack = $stockMap[$item->ItemCode]['StockPack'];
+                        $item->OnhandStock = $stockMap[$item->ItemCode]['StockContent'];
+                    }
+                }
+            }
+
             if (!empty($search)) {
                 $searchLower = strtolower($search);
                 $stockItems = array_filter($stockItems, function($item) use ($searchLower) {

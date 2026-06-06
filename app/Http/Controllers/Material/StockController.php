@@ -50,19 +50,91 @@ class StockController extends Controller
             $dateTo = $request->get('date_to', date('Y-m-d'));
             $department = $request->get('department', 'ALL');
             $nDeptId = ($department === 'ALL') ? 0 : intval($department);
+
+            $stocks = [];
             
-            $stocks = DB::select("CALL SP_Gridutama_INV_MR_sSUMxx(?, ?, ?, ?, ?, ?, ?)", [
-                1,
-                'SKI',
-                $dateFrom,
-                $dateTo,
-                $nDeptId,
-                0,
-                1
-            ]);
+            // Try SP first
+            try {
+                $stocks = DB::select("CALL SP_Gridutama_INV_MR_sSUMxx(?, ?, ?, ?, ?, ?, ?)", [
+                    1,
+                    'SKI',
+                    $dateFrom,
+                    $dateTo,
+                    $nDeptId,
+                    0,
+                    1
+                ]);
+            } catch (\Exception $spError) {
+                Log::warning('SP_Gridutama_INV_MR_sSUMxx failed, using fallback query: ' . $spError->getMessage());
+                $stocks = [];
+            }
             
+            // Fallback: direct query if SP returns empty or fails
+            if (empty($stocks)) {
+                $stocks = DB::select("
+                    SELECT
+                        m.ItemCode,
+                        COALESCE(m.ItemName, m.ItemCode) as ItemName,
+                        COALESCE(s.SpecDescription, 'GENERAL') as Brand,
+                        COALESCE(u.Uom, 'PCS') as UnitContent,
+                        COALESCE(recv.TotalReceived, 0) as ReceivedContent,
+                        COALESCE(iss.TotalIssued, 0) as IssuedContent,
+                        (COALESCE(recv.TotalReceived, 0) - COALESCE(iss.TotalIssued, 0)) as EndStockContent,
+                        (COALESCE(recv.TotalReceived, 0) - COALESCE(iss.TotalIssued, 0)) as OnhandStock,
+                        0 as BeginContent,
+                        COALESCE(recvP.TotalReceivedPack, 0) as ReceivedPack,
+                        COALESCE(issP.TotalIssuedPack, 0) as IssuedPack,
+                        (COALESCE(recvP.TotalReceivedPack, 0) - COALESCE(issP.TotalIssuedPack, 0)) as EndStockPack,
+                        0 as BeginPack,
+                        COALESCE(m.InvMinStock, 0) as MinStock,
+                        COALESCE(m.InvMaxStock, 0) as MaxStock,
+                        m.ItemGroup as ItemGroup,
+                        'General' as SubCategory
+                    FROM FA_ItemMasterData m
+                    LEFT JOIN FA_mSpec07 s ON m.Spec07 = s.Id
+                    LEFT JOIN INV_mUOM u ON m.BaseUom = u.Id
+                    LEFT JOIN (
+                        SELECT rd.ItemCode,
+                            SUM(rd.QtyTotal) as TotalReceived
+                        FROM INV_MR_ReceiveDetail rd
+                        INNER JOIN INV_MR_Receive r ON rd.TRX_UID = r.TRX_UID
+                        WHERE r.LastDocStatus >= 2
+                        AND r.TRX_Date BETWEEN ? AND ?
+                        GROUP BY rd.ItemCode
+                    ) recv ON m.ItemCode = recv.ItemCode
+                    LEFT JOIN (
+                        SELECT id.ItemCode,
+                            SUM(id.QtyOut) as TotalIssued
+                        FROM INV_MR_IssuedDetail id
+                        INNER JOIN INV_MR_Issued i ON id.TRX_UID = i.TRX_UID
+                        WHERE i.LastDocStatus >= 2
+                        AND i.TRX_Date BETWEEN ? AND ?
+                        GROUP BY id.ItemCode
+                    ) iss ON m.ItemCode = iss.ItemCode
+                    LEFT JOIN (
+                        SELECT rd.ItemCode, SUM(COALESCE(rd.QtyPack, 0)) as TotalReceivedPack
+                        FROM INV_MR_ReceiveDetail rd
+                        INNER JOIN INV_MR_Receive r ON rd.TRX_UID = r.TRX_UID
+                        WHERE r.LastDocStatus >= 2
+                        AND r.TRX_Date BETWEEN ? AND ?
+                        GROUP BY rd.ItemCode
+                    ) recvP ON m.ItemCode = recvP.ItemCode
+                    LEFT JOIN (
+                        SELECT id.ItemCode, SUM(COALESCE(id.QtyPack, 0)) as TotalIssuedPack
+                        FROM INV_MR_IssuedDetail id
+                        INNER JOIN INV_MR_Issued i ON id.TRX_UID = i.TRX_UID
+                        WHERE i.LastDocStatus >= 2
+                        AND i.TRX_Date BETWEEN ? AND ?
+                        GROUP BY id.ItemCode
+                    ) issP ON m.ItemCode = issP.ItemCode
+                    WHERE m.InventoryItem = 1
+                    AND m.Active = 1
+                    ORDER BY m.ItemCode
+                ", [$dateFrom, $dateTo, $dateFrom, $dateTo, $dateFrom, $dateTo, $dateFrom, $dateTo]);
+            }
+
             $itemCodes = collect($stocks)->pluck('ItemCode')->filter()->unique()->toArray();
-            
+
             $itemPrices = [];
             if (!empty($itemCodes)) {
                 $placeholders = implode(',', array_fill(0, count($itemCodes), '?'));
@@ -71,57 +143,57 @@ class StockController extends Controller
                     FROM FA_ItemMasterData
                     WHERE ItemCode IN ($placeholders)
                 ", $itemCodes);
-                
+
                 foreach ($prices as $price) {
                     $itemPrices[$price->ItemCode] = $price->BasePrice;
                 }
             }
-            
+
             $formattedStocks = collect($stocks)->map(function($stock) use ($itemPrices) {
                 $itemCode = $stock->ItemCode ?? '';
                 $basePrice = $itemPrices[$itemCode] ?? 0;
                 $category = $stock->SubCategory ?? 'NoSpec';
-                
+
                 return (object) [
-                    'ItemCode' => $itemCode,
-                    'ItemName' => $stock->ItemName ?? '',
-                    'Category' => $category,
-                    'SubCategory' => '',
-                    'Brand' => $stock->Brand ?? '',
-                    'Unit' => $stock->UnitContent ?? 'PCS',
-                    'BeginStock' => $stock->BeginContent ?? 0,
-                    'Received' => $stock->ReceivedContent ?? 0,
-                    'Issued' => $stock->IssuedContent ?? 0,
-                    'EndStock' => $stock->EndStockContent ?? 0,
-                    'BasePrice' => $basePrice,
-                    'LastPO' => '',
-                    'Subtotal' => ($stock->EndStockContent ?? 0) * $basePrice,
-                    'PPN' => (($stock->EndStockContent ?? 0) * $basePrice) * 0.11,
-                    'Total' => (($stock->EndStockContent ?? 0) * $basePrice) * 1.11,
+                    'ItemCode'     => $itemCode,
+                    'ItemName'     => $stock->ItemName ?? '',
+                    'Category'     => $category,
+                    'SubCategory'  => '',
+                    'Brand'        => $stock->Brand ?? '',
+                    'Unit'         => $stock->UnitContent ?? 'PCS',
+                    'BeginStock'   => $stock->BeginContent ?? 0,
+                    'Received'     => $stock->ReceivedContent ?? 0,
+                    'Issued'       => $stock->IssuedContent ?? 0,
+                    'EndStock'     => $stock->EndStockContent ?? 0,
+                    'BasePrice'    => $basePrice,
+                    'LastPO'       => '',
+                    'Subtotal'     => ($stock->EndStockContent ?? 0) * $basePrice,
+                    'PPN'          => (($stock->EndStockContent ?? 0) * $basePrice) * 0.11,
+                    'Total'        => (($stock->EndStockContent ?? 0) * $basePrice) * 1.11,
                     'BeginStockPack' => $stock->BeginPack ?? 0,
-                    'ReceivedPack' => $stock->ReceivedPack ?? 0,
-                    'IssuedPack' => $stock->IssuedPack ?? 0,
-                    'EndStockPack' => $stock->EndStockPack ?? 0,
+                    'ReceivedPack'   => $stock->ReceivedPack ?? 0,
+                    'IssuedPack'     => $stock->IssuedPack ?? 0,
+                    'EndStockPack'   => $stock->EndStockPack ?? 0,
                 ];
             });
-            
+
             $totals = [
-                'count' => $formattedStocks->count(),
-                'totalBeginStock' => $formattedStocks->sum('BeginStock'),
-                'totalReceived' => $formattedStocks->sum('Received'),
-                'totalIssued' => $formattedStocks->sum('Issued'),
-                'totalEndStock' => $formattedStocks->sum('EndStock'),
-                'subtotal' => $formattedStocks->sum('Subtotal'),
-                'ppn' => $formattedStocks->sum('PPN'),
-                'total' => $formattedStocks->sum('Total'),
+                'count'          => $formattedStocks->count(),
+                'totalBeginStock'=> $formattedStocks->sum('BeginStock'),
+                'totalReceived'  => $formattedStocks->sum('Received'),
+                'totalIssued'    => $formattedStocks->sum('Issued'),
+                'totalEndStock'  => $formattedStocks->sum('EndStock'),
+                'subtotal'       => $formattedStocks->sum('Subtotal'),
+                'ppn'            => $formattedStocks->sum('PPN'),
+                'total'          => $formattedStocks->sum('Total'),
             ];
-            
+
             return response()->json([
                 'success' => true,
-                'data' => $formattedStocks,
-                'totals' => $totals,
-                'dateFrom' => $dateFrom,
-                'dateTo' => $dateTo
+                'data'    => $formattedStocks,
+                'totals'  => $totals,
+                'dateFrom'=> $dateFrom,
+                'dateTo'  => $dateTo
             ]);
         } catch (\Exception $e) {
             Log::error('Stock data error: ' . $e->getMessage());
@@ -131,6 +203,7 @@ class StockController extends Controller
             ], 500);
         }
     }
+
 
     public function export(Request $request)
     {

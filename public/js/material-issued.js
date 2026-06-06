@@ -9,12 +9,19 @@ let currentDocStatus = 1;
 let currentTRX_UID = null;
 
 function isLockedAfterPrint(status) {
+    // Handle numeric status: 2 = Printed, 3 = Verified/Approved → both are locked
+    const numericStatus = parseInt(status, 10);
+    if (!isNaN(numericStatus)) {
+        return numericStatus >= 2;
+    }
+    // Handle string status
     const normalized = (status ?? '').toString().toLowerCase();
     return normalized.includes('printed') ||
         normalized.includes('verified') ||
         normalized.includes('approved') ||
         normalized.includes('locked');
 }
+
 
 // Set field disabled state
 function setFieldDisabled(fieldId, disabled) {
@@ -2001,7 +2008,7 @@ function addItemToDetailTable(item) {
         <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-blue-600 font-medium">${item.ItemCode || ''}</span></td>
         <td class="px-3 py-2 border-r border-gray-200"><span class="text-gray-700">${item.ItemName || ''}</span></td>
         <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-gray-600">${item.Brand || '--'}</span></td>
-        <td class="px-3 py-2 border-r border-gray-200"><input type="number" class="table-input w-full text-right" value="1.00" step="1.00" min="0"></td>
+        <td class="px-3 py-2 border-r border-gray-200"><input type="number" class="table-input w-full text-right" value="1" step="1" min="1" max="${item.StockContent || 999999}" onchange="if(this.value > ${item.StockContent || 999999}) { this.value = ${item.StockContent || 999999}; customAlert('Quantity cannot exceed available stock (' + ${item.StockContent || 999999} + ')', 'Warning'); }"></td>
         <td class="px-3 py-2 text-center border-r border-gray-200"><span class="text-gray-700">${item.UnitContent || 'Pcs'}</span></td>
         <td class="px-3 py-2"><input type="text" class="table-input w-full" value="" placeholder="Add remark..."></td>
     `;
@@ -2135,7 +2142,19 @@ function renderStockRMTable(data) {
     let totalStockPack = 0;
     let totalStockContent = 0;
     
-    tbody.innerHTML = data.map((item, index) => {
+    // Filter out items with 0 stock content
+    const validData = data.filter(item => parseFloat(item.StockContent || 0) > 0);
+    
+    if (validData.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="13" class="px-4 py-12 text-center text-gray-400">No items with available stock</td>
+            </tr>`;
+        updateStockTotals(0, 0);
+        return;
+    }
+    
+    tbody.innerHTML = validData.map((item, index) => {
         const rowClass = index % 2 === 0 ? 'bg-white hover:bg-blue-50' : 'bg-gray-50 hover:bg-blue-50';
         // Ensure LineUID exists - handle multiple possible field names from API
         let lineUid = item.LINE_UID || item.LineUID || item.Line_UID || Str.uuid?.() || `item-${index}-${item.ItemCode}`;
@@ -2183,9 +2202,9 @@ function renderStockRMTable(data) {
                 <td class="px-2 py-1.5 text-center font-medium text-gray-700 border border-gray-200">${item.ItemCode || ''}</td>
                 <td class="px-2 py-1.5 text-left text-gray-700 border border-gray-200">${item.ItemName || ''}</td>
                 <td class="px-2 py-1.5 text-center text-gray-700 border border-gray-200">${brand}</td>
-                <td class="px-2 py-1.5 text-right text-gray-700 border border-gray-200">${stockPack.toFixed(2)}</td>
+                <td class="px-2 py-1.5 text-right text-gray-700 border border-gray-200">${stockPack.toFixed(0)}</td>
                 <td class="px-2 py-1.5 text-center text-gray-600 border border-gray-200">${unitPack}</td>
-                <td class="px-2 py-1.5 text-right text-gray-700 border border-gray-200">${stockContent.toFixed(2)}</td>
+                <td class="px-2 py-1.5 text-right text-gray-700 border border-gray-200">${stockContent.toFixed(0)}</td>
                 <td class="px-2 py-1.5 text-center text-gray-600 border border-gray-200">${unitContent}</td>
                 <td class="px-2 py-1.5 text-center text-gray-600 border border-gray-200">${uomPack}</td>
                 <td class="px-2 py-1.5 text-center text-gray-600 border border-gray-200">${uomContent}</td>
@@ -2342,7 +2361,6 @@ function addSelectedStockRM() {
         addItemToDetailTable(item);
     });
     
-    customAlert(`<strong>${selectedItems.length} item(s)</strong> successfully added to the transaction!`, 'Items Added');
     closeStockRMLookup();
     markFormChanged();
 }
@@ -2350,8 +2368,10 @@ function addSelectedStockRM() {
 // Urutkan Tabel Stock RM
 let stockRMSortDirection = {};
 function sortStockRMTable(columnIndex) {
-    if (!stockRMSortDirection[columnIndex]) {
+    if (stockRMSortDirection[columnIndex] === undefined) {
         stockRMSortDirection[columnIndex] = true;
+    } else {
+        stockRMSortDirection[columnIndex] = !stockRMSortDirection[columnIndex];
     }
     
     const ascending = stockRMSortDirection[columnIndex];

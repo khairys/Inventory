@@ -7,7 +7,7 @@
 input[disabled], 
 select[disabled],
 textarea[disabled],
-input[readonly],
+input[readonly]:not(.cursor-pointer),
 textarea[readonly] {
     background-color: #f3f4f6 !important; /* bg-gray-100 */
     cursor: not-allowed !important;
@@ -1066,4 +1066,15 @@ section, header, .bg-white {
 /* Ensure doc type dropdowns work but below modals */
 .doc-type-dropdown {
     z-index: 50 !important;
+}
+/* Force number input arrows to be always visible */
+input[type=number]::-webkit-inner-spin-button, 
+input[type=number]::-webkit-outer-spin-button {
+  opacity: 1 !important;
+  display: block !important;
+}
+
+/* Ensure cursor pointer on hover for readonly inputs with .cursor-pointer class */
+input[readonly].cursor-pointer {
+    cursor: pointer !important;
 }

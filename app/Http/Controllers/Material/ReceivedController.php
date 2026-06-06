@@ -1843,6 +1843,72 @@ return response()->json([
                 [$trxUid]
             );
 
+            // ─────────────────────────────────────────────────────────────────
+            // APPROVAL SYNC: If this document originated from INV_MR_Issued
+            // (inter-warehouse transfer — ModuleId=84), sync the approval status
+            // back to the original Issued document.
+            // ─────────────────────────────────────────────────────────────────
+            try {
+                // The Received doc stores the Issued TRX_UID in RefNumber or DeptIdFrom chain.
+                // More reliably: look up INV_MR_Issued where DocNo matches this Receive's RefNumber,
+                // OR where the Issued TRX_UID = this document's TRX_UID (cross-stored).
+                $receiveDoc = DB::selectOne(
+                    "SELECT TRX_UID, DocNo, RefNumber, ModuleId FROM INV_MR_Receive WHERE TRX_UID = ?",
+                    [$trxUid]
+                );
+                
+                if ($receiveDoc) {
+                    $issuedSynced = false;
+                    
+                    // Approach 1: If ModuleId = 84, it came from Issued — TRX_UID is same as Issued
+                    if ((int)($receiveDoc->ModuleId ?? 0) === 84) {
+                        $issuedDoc = DB::selectOne(
+                            "SELECT TRX_UID, DocNo, LastDocStatus FROM INV_MR_Issued WHERE TRX_UID = ?",
+                            [$trxUid]
+                        );
+                        
+                        if ($issuedDoc && (int)$issuedDoc->LastDocStatus < 3) {
+                            DB::update(
+                                "UPDATE INV_MR_Issued SET LastDocStatus = 3, DataStatus = 'Dept Verified', Editable = 0 WHERE TRX_UID = ?",
+                                [$trxUid]
+                            );
+                            $issuedSynced = true;
+                            Log::info('Approval sync: Issued doc updated', [
+                                'receive_trx_uid' => $trxUid,
+                                'issued_trx_uid' => $trxUid,
+                                'issued_doc_no' => $issuedDoc->DocNo
+                            ]);
+                        }
+                    }
+                    
+                    // Approach 2: Match by RefNumber (receive's ref = issued doc no)
+                    if (!$issuedSynced && !empty($receiveDoc->RefNumber)) {
+                        $issuedByRef = DB::selectOne(
+                            "SELECT TRX_UID, DocNo, LastDocStatus FROM INV_MR_Issued WHERE DocNo = ?",
+                            [$receiveDoc->RefNumber]
+                        );
+                        
+                        if ($issuedByRef && (int)$issuedByRef->LastDocStatus < 3) {
+                            DB::update(
+                                "UPDATE INV_MR_Issued SET LastDocStatus = 3, DataStatus = 'Dept Verified', Editable = 0 WHERE TRX_UID = ?",
+                                [$issuedByRef->TRX_UID]
+                            );
+                            Log::info('Approval sync (by ref): Issued doc updated', [
+                                'receive_doc_no' => $receiveDoc->DocNo,
+                                'issued_doc_no' => $issuedByRef->DocNo
+                            ]);
+                        }
+                    }
+                }
+            } catch (\Exception $syncError) {
+                // Non-fatal: log but don't fail the approval
+                Log::warning('Approval sync to Issued failed (non-fatal)', [
+                    'trx_uid' => $trxUid,
+                    'error' => $syncError->getMessage()
+                ]);
+            }
+            // ─────────────────────────────────────────────────────────────────
+
             // Log approval activity
             try {
                 DB::insert(

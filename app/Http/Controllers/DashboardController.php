@@ -54,56 +54,56 @@ class DashboardController extends Controller
         });
 
         try {
-            $currentPeriod = (int)date('Ym');
-            
-            $allStocks = DB::select("CALL SP_Gridutama_INV_sSUM(?, ?, ?)", [1, $currentPeriod, 0]);
-            
-            $itemMasterData = DB::select("
-                SELECT 
+            // Calculate actual stock directly from receive/issued transactions
+            // Stock = Total Received - Total Issued (across all time)
+            $stockData = DB::select("
+                SELECT
                     m.ItemCode,
                     m.ItemName,
                     COALESCE(m.InvMinStock, 0) as MinStock,
-                    COALESCE(m.InvMaxStock, 0) as MaxStock
+                    COALESCE(m.InvMaxStock, 0) as MaxStock,
+                    COALESCE(recv.TotalReceived, 0) as TotalReceived,
+                    COALESCE(iss.TotalIssued, 0) as TotalIssued,
+                    (COALESCE(recv.TotalReceived, 0) - COALESCE(iss.TotalIssued, 0)) as EndingStock
                 FROM FA_ItemMasterData m
-                WHERE m.InventoryItem = 1 
+                LEFT JOIN (
+                    SELECT rd.ItemCode, SUM(rd.QtyTotal) as TotalReceived
+                    FROM INV_MR_ReceiveDetail rd
+                    INNER JOIN INV_MR_Receive r ON rd.TRX_UID = r.TRX_UID
+                    WHERE r.LastDocStatus >= 2
+                    GROUP BY rd.ItemCode
+                ) recv ON m.ItemCode = recv.ItemCode
+                LEFT JOIN (
+                    SELECT id.ItemCode, SUM(id.QtyOut) as TotalIssued
+                    FROM INV_MR_IssuedDetail id
+                    INNER JOIN INV_MR_Issued i ON id.TRX_UID = i.TRX_UID
+                    WHERE i.LastDocStatus >= 2
+                    GROUP BY id.ItemCode
+                ) iss ON m.ItemCode = iss.ItemCode
+                WHERE m.InventoryItem = 1
                 AND m.Active = 1
-                AND m.ItemCode IN (
-                    SELECT ItemCode FROM FA_ItemMasterData 
-                    WHERE InventoryItem=1 AND ItemGroup IN (3,4,5,6,8)
-                )
+                AND m.InvMinStock > 0
+                ORDER BY m.ItemCode
             ");
-            
-            $stockMap = [];
-            foreach ($allStocks as $stock) {
-                $stockMap[$stock->ItemCode] = $stock->OnhandStock ?? 0;
-            }
-            
-            $lowStockItems = collect($itemMasterData)
-                ->map(function($item) use ($stockMap) {
-                    $item->EndingStock = $stockMap[$item->ItemCode] ?? 0;
-                    
-                    if ($item->MinStock > 0) {
-                        $item->StockPercentage = round(($item->EndingStock / $item->MinStock) * 100, 1);
-                        $item->IsLowStock = $item->EndingStock < $item->MinStock;
-                    } else {
-                        $threshold = 100;
-                        $item->MinStock = $threshold;
-                        $item->StockPercentage = round(($item->EndingStock / $threshold) * 100, 1);
-                        $item->IsLowStock = $item->EndingStock < $threshold;
-                    }
-                    
+
+            $lowStockItems = collect($stockData)
+                ->map(function($item) {
+                    $item->StockPercentage = round(($item->EndingStock / $item->MinStock) * 100, 1);
+                    $item->IsLowStock = $item->EndingStock < $item->MinStock;
                     return $item;
                 })
                 ->filter(function($item) {
-                    return $item->IsLowStock && $item->EndingStock > 0;
+                    // Include ALL items below min stock (including 0 stock)
+                    return $item->IsLowStock;
                 })
                 ->sortBy('StockPercentage')
                 ->take(10);
-                
+
         } catch (\Exception $e) {
             Log::error('Error getting low stock items: ' . $e->getMessage());
             $lowStockItems = collect([]);
         }
+
 
         try {
             $currentMonth = date('Y-m');

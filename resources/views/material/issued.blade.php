@@ -489,24 +489,24 @@
 
                         <div>
                             <label class="block text-xs font-medium text-gray-700 mb-1">Ship To:</label>
-                            <div class="flex gap-1.5">
-                                <input type="text" id="shipToInput" class="flex-1 px-2 py-1.5 border border-gray-300 rounded bg-gray-100 text-gray-700 text-xs cursor-not-allowed" value="" disabled>
+                            <div class="flex gap-1.5 relative">
+                                <input type="text" id="shipToInput" class="flex-1 px-2 py-1.5 border border-gray-300 rounded bg-white text-gray-700 text-xs cursor-pointer hover:bg-blue-50 focus:outline-none focus:ring-1 focus:ring-blue-500 transition-colors" value="" readonly onclick="openCustomerLookup()" placeholder="Select destination...">
                                 <button id="btnShipTo" class="px-2.5 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors text-xs" onclick="openCustomerLookup()"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg></button>
                             </div>
                         </div>
 
                         <div>
                             <label class="block text-xs font-medium text-gray-700 mb-1">Vehicle:</label>
-                            <div class="flex gap-1.5">
-                                <input type="text" id="vehicleInput" class="flex-1 px-2 py-1.5 border border-gray-300 rounded bg-gray-100 text-gray-700 text-xs cursor-not-allowed" value="" disabled>
+                            <div class="flex gap-1.5 relative">
+                                <input type="text" id="vehicleInput" class="flex-1 px-2 py-1.5 border border-gray-300 rounded bg-white text-gray-700 text-xs cursor-pointer hover:bg-blue-50 focus:outline-none focus:ring-1 focus:ring-blue-500 transition-colors" value="" readonly onclick="openVehicleLookup()" placeholder="Select vehicle...">
                                 <button id="btnVehicle" class="px-2.5 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors text-xs" onclick="openVehicleLookup()"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg></button>
                             </div>
                         </div>
 
                         <div class="lg:col-span-2">
                             <label class="block text-xs font-medium text-gray-700 mb-1">Driver:</label>
-                            <div class="flex gap-1.5">
-                                <input type="text" id="driverInput" class="flex-1 px-2 py-1.5 border border-gray-300 rounded bg-gray-100 text-gray-700 text-xs cursor-not-allowed" value="" disabled>
+                            <div class="flex gap-1.5 relative">
+                                <input type="text" id="driverInput" class="flex-1 px-2 py-1.5 border border-gray-300 rounded bg-white text-gray-700 text-xs cursor-pointer hover:bg-blue-50 focus:outline-none focus:ring-1 focus:ring-blue-500 transition-colors" value="" readonly onclick="openDriverLookup()" placeholder="Select driver...">
                                 <button id="btnDriver" class="px-2.5 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors text-xs" onclick="openDriverLookup()"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg></button>
                             </div>
                         </div>
@@ -524,9 +524,17 @@
                         <div class="overflow-x-auto rounded-lg border border-gray-300 bg-white shadow-sm">
                             <table class="w-full text-xs border-collapse">
                                 <thead class="bg-gray-50">
-                                    <tr class="border-b border-gray-300">
-                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-12">+</th>
-                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-12">X</th>
+                                    <tr class="border-b border-gray-300 bg-gray-100">
+                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-16">
+                                            <div class="flex items-center justify-center gap-1">
+                                                <span>Add</span>
+                                            </div>
+                                        </th>
+                                        <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap w-16">
+                                            <div class="flex items-center justify-center gap-1">
+                                                <span>Del</span>
+                                            </div>
+                                        </th>
                                         <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-30">Job Order</th>
                                         <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-30">Item Code</th>
                                         <th class="px-3 py-2.5 text-center font-semibold text-gray-700 border-r border-gray-200 whitespace-nowrap min-w-50">Item Name</th>
@@ -983,9 +991,9 @@
                     handlePrint(trxUid, docNo);
                     break;
                 case 'open':
-                    // Open document detail
+                    // Open document detail — pass actual numeric status for proper lock check
                     if (typeof openDetailWithStatusCheck === 'function') {
-                        openDetailWithStatusCheck(docNo, 'Open Data');
+                        openDetailWithStatusCheck(docNo, Number(lastDocStatus));
                     } else {
                         window.location.href = window.APP_ROUTES.materialIssuedShow.replace('__ID__', docNo);
                     }

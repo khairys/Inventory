@@ -613,6 +613,7 @@ function renderPriceHistoryTable(data, totals = null) {
                     <tr class="hover:bg-blue-50 transition-colors">
                         <td class="px-2 py-2 text-left text-gray-700">${item.DocNo || '-'}</td>
                         <td class="px-2 py-2 text-left text-gray-700">${item.TRX_Date ? formatDateOnly(item.TRX_Date) : '-'}</td>
+                        <td class="px-2 py-2 text-center text-gray-500 font-mono text-xs">${index + 1}</td>
                         <td class="px-2 py-2 text-left text-gray-700">${item.ItemCode || '-'}</td>
                         <td class="px-2 py-2 text-left text-gray-700">${item.ItemName || '-'}</td>
                         <td class="px-2 py-2 text-right text-blue-600 font-semibold">${formatNumber(item.ItemPrice)}</td>
@@ -623,6 +624,7 @@ function renderPriceHistoryTable(data, totals = null) {
                     </tr>
                 `;
     });
+
 
     tbody.innerHTML = html;
     updatePriceHistoryTotals(data, totals);
