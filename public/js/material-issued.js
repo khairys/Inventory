@@ -228,7 +228,7 @@ function selectRow(trxUid, docNo, status) {
 // Fungsi untuk edit row yang dipilih (sama dengan double click)
 function editSelectedRow() {
     if (!selectedRowDocNo) {
-        customAlert('Silakan pilih data terlebih dahulu!', 'Warning');
+        customAlert('Please select data first!', 'Warning');
         return;
     }
 
@@ -510,7 +510,40 @@ function filterByDate() {
     if (dateTo) params.append('date_to', dateTo);
     if (search) params.append('search', search);
     
-    window.location.href = window.APP_ROUTES.materialIssuedIndex + '?' + params.toString();
+    const fetchUrl = window.APP_ROUTES.materialIssuedIndex + '?' + params.toString();
+    
+    fetch(fetchUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(response => response.text())
+        .then(html => {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            
+            const currentContainer = document.querySelector('.table-wrapper-scroll');
+            const newContainer = doc.querySelector('.table-wrapper-scroll');
+            
+            if (currentContainer && newContainer) {
+                currentContainer.innerHTML = newContainer.innerHTML;
+            }
+            
+            // Update Records Count Badge
+            const badgeSelectors = ['.bg-blue-100.text-blue-800.rounded-full'];
+            badgeSelectors.forEach(selector => {
+                const currentCount = document.querySelector(selector);
+                const newCount = doc.querySelector(selector);
+                if(currentCount && newCount) currentCount.innerHTML = newCount.innerHTML;
+            });
+            
+            window.history.pushState({}, '', fetchUrl);
+            
+            // Reset selections
+            selectedRowDocNo = null;
+            selectedRowTrxUid = null;
+            const btnEdit = document.getElementById('btn-edit');
+            if(btnEdit) btnEdit.disabled = true;
+        })
+        .catch(err => {
+            console.error('Error fetching data', err);
+        });
 }
 
 // Search

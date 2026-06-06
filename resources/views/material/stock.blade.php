@@ -64,7 +64,7 @@
                         <h2 class="text-xl sm:text-2xl font-bold text-gray-800 page-title">
                             {{ $moduleTitle ?? 'Material Stock Monitoring' }}
                         </h2>
-                        <p class="text-sm text-gray-500">Pantau Posisi dan Pergerakan Stok Material</p>
+                        <p class="text-sm text-gray-500">Monitor Material Stock Position and Movement</p>
                     </div>
                     <div class="flex items-center gap-3 shrink-0">
                         <div class="hidden sm:flex flex-col items-end">
@@ -92,12 +92,12 @@
                             <div class="flex gap-2">
                                 <div class="flex-1">
                                     <label class="block text-xs font-medium text-gray-700 mb-1">Date From</label>
-                                    <input type="date" id="dateFromMobile" value="{{ $dateFrom }}" 
+                                    <input type="text" id="dateFromMobile" value="{{ $dateFrom }}" 
                                         class="date-filter-input w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                 </div>
                                 <div class="flex-1">
                                     <label class="block text-xs font-medium text-gray-700 mb-1">Date To</label>
-                                    <input type="date" id="dateToMobile" value="{{ $dateTo }}" 
+                                    <input type="text" id="dateToMobile" value="{{ $dateTo }}" 
                                         class="date-filter-input w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                 </div>
                             </div>
@@ -122,12 +122,12 @@
                         <div class="hidden md:flex gap-2">
                             <div class="flex-1">
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Date From</label>
-                                <input type="date" id="dateFromDesktop" value="{{ $dateFrom }}" 
+                                <input type="text" id="dateFromDesktop" value="{{ $dateFrom }}" 
                                     class="date-filter-input w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                             </div>
                             <div class="flex-1">
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Date To</label>
-                                <input type="date" id="dateToDesktop" value="{{ $dateTo }}" 
+                                <input type="text" id="dateToDesktop" value="{{ $dateTo }}" 
                                     class="date-filter-input w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                             </div>
                             <div class="flex-1">
@@ -212,7 +212,7 @@
                 
                 <!-- Filter Info Message -->
                 <div id="filterInfoMessage" style="display: none; padding: 12px; margin: 0 12px 12px 12px; background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%); border-left: 4px solid #3b82f6; border-radius: 8px; color: #1e40af;">
-                    <strong>ℹ️ Info Filter:</strong> <span id="filterInfoText"></span>
+                    <strong>ℹ️ Filter Info:</strong> <span id="filterInfoText"></span>
                 </div>
             </section>
 

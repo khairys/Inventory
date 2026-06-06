@@ -43,14 +43,14 @@
 
 .login-container .glass-card { 
     width: 100%; 
-    max-width: 420px; 
-    padding: 48px; 
-    background: rgba(255, 255, 255, 0.85);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    box-shadow: 0 8px 32px rgba(31, 38, 135, 0.1);
-    border-radius: 20px;
+    max-width: 400px; 
+    padding: 48px 40px; 
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.04);
+    border-radius: 24px;
     position: relative;
     z-index: 1;
 }
@@ -61,15 +61,23 @@
 }
 
 .project-title {
-    background: linear-gradient(135deg, #1e3a8a, #2563eb, #60a5fa);
+    background: linear-gradient(135deg, #1e3a8a, #3b82f6);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-    font-size: 3rem;
-    font-weight: 900;
-    margin: 0 0 0.5rem 0;
-    letter-spacing: 4px;
+    font-size: 2.75rem;
+    font-weight: 800;
+    margin: 0 0 0.25rem 0;
+    letter-spacing: 2px;
     text-transform: uppercase;
-    filter: drop-shadow(0 4px 6px rgba(37, 99, 235, 0.3));
+}
+
+.project-subtitle {
+    color: #64748b;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin: 0 0 1.5rem 0;
 }
 
 .welcome-text {
@@ -178,30 +186,39 @@
 
 /* Enhanced Login Input Styles */
 .login-container .input-group input {
-    background: rgba(255, 255, 255, 0.9);
-    border: 1px solid #e5e7eb;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
     padding: 14px 16px;
-    border-radius: 10px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    transition: all 0.2s ease;
 }
 .login-container .input-group input:focus {
     border-color: #3b82f6;
-    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
     background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    outline: none;
 }
 
 /* Enhanced Login Button */
 .login-container .btn-primary {
     padding: 14px;
-    font-size: 1.05rem;
+    font-size: 1rem;
+    font-weight: 600;
     letter-spacing: 0.5px;
-    background: linear-gradient(135deg, #2563eb, #3b82f6);
-    border-radius: 10px;
-    box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    width: 100%;
 }
 
 .login-container .btn-primary:hover {
-    background: linear-gradient(135deg, #1e40af, #2563eb);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
+    background: #1d4ed8;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
 }
 

@@ -51,7 +51,7 @@
                         <h2 class="text-xl sm:text-2xl font-bold text-gray-800 page-title">
                             Dashboard
                         </h2>
-                        <p class="text-sm text-gray-500">Ringkasan Aktivitas dan Status Sistem</p>
+                        <p class="text-sm text-gray-500">Activity Summary and System Status</p>
                     </div>
                     <div class="flex items-center gap-3 shrink-0">
                         <div class="hidden sm:flex flex-col items-end">

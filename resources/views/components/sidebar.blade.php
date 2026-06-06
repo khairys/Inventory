@@ -34,7 +34,7 @@
 <nav id="desktopSidebar" class="hidden lg:flex w-64 shrink-0 flex-col px-6 py-7 rounded-2xl shadow-xl h-full">
     <div class="mb-9 pb-5 text-center border-b border-white/10">
         <h2 class="text-[1.75rem] font-bold text-blue-500 m-0 tracking-wider">
-            IMAP
+            IMWA
         </h2>
     </div>
     <ul class="flex-1 flex flex-col gap-1.5 p-0 m-0 list-none overflow-y-auto sidebar-menu-scroll">
@@ -84,7 +84,7 @@
     <div class="flex items-center justify-between px-3 sm:px-4 py-2.5 sm:py-3">
         <div class="flex items-center gap-2 shrink-0">
             <h2 class="text-lg sm:text-xl md:text-2xl font-bold text-blue-500 m-0 whitespace-nowrap">
-                IMAP
+                IMWA
             </h2>
         </div>
         

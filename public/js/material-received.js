@@ -39,6 +39,64 @@
             // handled by Swal
         }
         
+        // AJAX Search Function for Received Page
+        window.doSearch = function(event) {
+            if (event) event.preventDefault();
+            
+            try {
+                const isDesktop = window.innerWidth >= 768;
+                const dateFrom = isDesktop ? document.getElementById('dateFromDesktop')?.value : document.getElementById('dateFromMobile')?.value;
+                const dateTo = isDesktop ? document.getElementById('dateToDesktop')?.value : document.getElementById('dateToMobile')?.value;
+                const search = isDesktop ? document.getElementById('searchDesktop')?.value : document.getElementById('searchMobile')?.value;
+                
+                const params = new URLSearchParams();
+                if (dateFrom) params.append('date_from', dateFrom);
+                if (dateTo) params.append('date_to', dateTo);
+                if (search) params.append('search', search);
+                
+                const fetchUrl = window.APP_ROUTES.materialReceivedIndex + '?' + params.toString();
+                
+                fetch(fetchUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(response => response.text())
+                    .then(html => {
+                        const parser = new DOMParser();
+                        const doc = parser.parseFromString(html, 'text/html');
+                        
+                        const currentContainer = document.querySelector('.table-wrapper-scroll');
+                        const newContainer = doc.querySelector('.table-wrapper-scroll');
+                        
+                        if (currentContainer && newContainer) {
+                            currentContainer.innerHTML = newContainer.innerHTML;
+                        }
+                        
+                        // Update Records Count Badge
+                        const badgeSelectors = ['.bg-blue-100.text-blue-800.rounded-full'];
+                        badgeSelectors.forEach(selector => {
+                            const currentCount = document.querySelector(selector);
+                            const newCount = doc.querySelector(selector);
+                            if(currentCount && newCount) currentCount.innerHTML = newCount.innerHTML;
+                        });
+                        
+                        window.history.pushState({}, '', fetchUrl);
+                        
+                        // Reset selections
+                        window.selectedRowDocNo = null;
+                        const btnEditMobile = document.getElementById('btnEditMobile');
+                        const btnEditDesktop = document.getElementById('btnEditDesktop');
+                        if(btnEditMobile) btnEditMobile.disabled = true;
+                        if(btnEditDesktop) btnEditDesktop.disabled = true;
+                    })
+                    .catch(err => {
+                        console.error('Error fetching data', err);
+                    });
+            } catch (error) {
+                console.error(error);
+            }
+                
+            return false; // Prevent full page reload
+        };
+
+        
         // Load document series dari server
         async function loadDocumentSeries() {
             try {
@@ -558,7 +616,7 @@
             // Fungsi untuk edit row yang dipilih (sama dengan double click)
             window.editSelectedRow = function() {
                 if (!selectedRowDocNo) {
-                    customAlert('Silakan pilih data terlebih dahulu!', 'Warning');
+                    customAlert('Please select data first!', 'Warning');
                     return;
                 }
 

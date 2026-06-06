@@ -78,7 +78,7 @@
                         <h2 class="text-xl sm:text-2xl font-bold text-gray-800 page-title">
                             {{ $moduleTitle ?? 'Material Issued' }}
                         </h2>
-                        <p class="text-sm text-gray-500">Pencatatan dan Pemantauan Pengeluaran Material</p>
+                        <p class="text-sm text-gray-500">Recording and Monitoring of Material Issuance</p>
                     </div>
                     <div class="flex items-center gap-3 shrink-0">
                         <div class="hidden sm:flex flex-col items-end">
@@ -106,18 +106,18 @@
                         <div class="md:hidden flex flex-col gap-2">
                             <div class="w-full">
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Search Doc No</label>
-                                <input type="text" id="searchInput" placeholder="Enter Doc No..." value="{{ $search ?? '' }}" 
+                                <input type="text" id="searchInputMobile" placeholder="Enter Doc No..." value="{{ $search ?? '' }}" 
                                        class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                             </div>
                             <div class="flex gap-2">
                                 <div class="flex-1">
                                     <label class="block text-xs font-medium text-gray-700 mb-1">Date From</label>
-                                    <input type="date" id="dateFromMobile" value="{{ $dateFrom }}" 
+                                    <input type="text" id="dateFromMobile" value="{{ $dateFrom }}" 
                                            class="date-filter-input w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                 </div>
                                 <div class="flex-1">
                                     <label class="block text-xs font-medium text-gray-700 mb-1">Date To</label>
-                                    <input type="date" id="dateToMobile" value="{{ $dateTo }}" 
+                                    <input type="text" id="dateToMobile" value="{{ $dateTo }}" 
                                            class="date-filter-input w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                 </div>
                             </div>
@@ -132,12 +132,12 @@
                             </div>
                             <div class="flex-1">
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Date From</label>
-                                <input type="date" id="dateFromDesktop" value="{{ $dateFrom }}" 
+                                <input type="text" id="dateFromDesktop" value="{{ $dateFrom }}" 
                                        class="date-filter-input w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                             </div>
                             <div class="flex-1">
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Date To</label>
-                                <input type="date" id="dateToDesktop" value="{{ $dateTo }}" 
+                                <input type="text" id="dateToDesktop" value="{{ $dateTo }}" 
                                        class="date-filter-input w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                             </div>
                         </div>
@@ -463,13 +463,13 @@
 
                         <div>
                             <label class="block text-xs font-medium text-gray-700 mb-1">Doc Date:</label>
-                            <input type="date" id="docDateInput" class="w-full px-2 py-1.5 border border-gray-300 rounded bg-gray-100 text-gray-700 text-xs cursor-not-allowed" value="2025-12-18" disabled>
+                            <input type="text" id="docDateInput" class="w-full px-2 py-1.5 border border-gray-300 rounded bg-gray-100 text-gray-700 text-xs cursor-not-allowed" value="2025-12-18" disabled>
                         </div>
 
                         <div>
                             <label class="block text-xs font-medium text-gray-700 mb-1">From Dept:</label>
                             <select id="fromDeptSelect" class="w-full px-2 py-1.5 border border-gray-300 rounded bg-gray-100 text-gray-700 text-xs cursor-not-allowed" onchange="markFormChanged()" disabled>
-                                <option value="">- Pilih Dept -</option>
+                                <option value="">- Select Dept -</option>
                                 <option value="OFFICE" selected>OFFICE</option>
                                 <option value="WAREHOUSE">WAREHOUSE</option>
                                 <option value="PRODUCTION">PRODUCTION</option>
@@ -483,7 +483,7 @@
                         <div>
                             <label class="block text-xs font-medium text-gray-700 mb-1">To Dept:</label>
                             <select id="toDeptSelect" class="w-full px-2 py-1.5 border border-gray-300 rounded bg-white text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500" onchange="markFormChanged()">
-                                <option value="">- Pilih Dept -</option>
+                                <option value="">- Select Dept -</option>
                             </select>
                         </div>
 

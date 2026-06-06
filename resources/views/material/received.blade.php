@@ -92,7 +92,7 @@
                         <h2 class="text-xl sm:text-2xl font-bold text-gray-800 page-title">
                             {{ $moduleTitle ?? 'Material Received' }}
                         </h2>
-                        <p class="text-sm text-gray-500">Pencatatan dan Pemantauan Penerimaan Material</p>
+                        <p class="text-sm text-gray-500">Recording and Monitoring of Material Receipt</p>
                     </div>
                     <div class="flex items-center gap-3 shrink-0">
                         <div class="hidden sm:flex flex-col items-end">
@@ -115,7 +115,7 @@
                         <span class="text-xs text-gray-600">Period: <strong class="text-blue-600" id="activePeriodDisplay">{{ $periode ?? date('Ym') }}</strong></span>
                     </div>
                     <div class="p-2.5 sm:p-3">
-                        <form method="GET" action="{{ route('material.received.index') }}" class="flex flex-col gap-2" onsubmit="return window.handleSearchSubmit ? window.handleSearchSubmit(this) : true">
+                        <form method="GET" action="{{ route('material.received.index') }}" class="flex flex-col gap-2" onsubmit="event.preventDefault(); if(window.doSearch) window.doSearch(event); return false;">
                             <!-- Mobile -->
                             <div class="md:hidden flex flex-col gap-2">
                                 <div class="w-full">
@@ -126,12 +126,12 @@
                                 <div class="flex gap-2">
                                     <div class="flex-1">
                                         <label class="block text-xs font-medium text-gray-700 mb-1">Date From</label>
-                                        <input type="date" name="date_from" id="dateFromMobile" value="{{ $dateFrom }}" 
+                                        <input type="text" name="date_from" id="dateFromMobile" value="{{ $dateFrom }}" 
                                                class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                     </div>
                                     <div class="flex-1">
                                         <label class="block text-xs font-medium text-gray-700 mb-1">Date To</label>
-                                        <input type="date" name="date_to" id="dateToMobile" value="{{ $dateTo }}" 
+                                        <input type="text" name="date_to" id="dateToMobile" value="{{ $dateTo }}" 
                                                class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                     </div>
                                 </div>
@@ -146,12 +146,12 @@
                                 </div>
                                 <div class="flex-1">
                                     <label class="block text-xs font-medium text-gray-700 mb-1">Date From</label>
-                                    <input type="date" name="date_from" id="dateFromDesktop" value="{{ $dateFrom }}" 
+                                    <input type="text" name="date_from" id="dateFromDesktop" value="{{ $dateFrom }}" 
                                            class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                 </div>
                                 <div class="flex-1">
                                     <label class="block text-xs font-medium text-gray-700 mb-1">Date To</label>
-                                    <input type="date" name="date_to" id="dateToDesktop" value="{{ $dateTo }}" 
+                                    <input type="text" name="date_to" id="dateToDesktop" value="{{ $dateTo }}" 
                                            class="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                 </div>
                             </div>
@@ -476,20 +476,20 @@
 
                             <div>
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Doc Date:</label>
-                                <input type="date" id="docDateInput" class="w-full px-2 py-1.5 border border-gray-300 rounded bg-white text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500" value="">
+                                <input type="text" id="docDateInput" class="w-full px-2 py-1.5 border border-gray-300 rounded bg-white text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500" value="">
                             </div>
 
                             <div>
                                 <label class="block text-xs font-medium text-gray-700 mb-1">From Dept:</label>
                                 <select id="fromDeptSelect" class="w-full px-2 py-1.5 border border-gray-300 rounded bg-white text-gray-700 text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                                    <option value="">- Pilih Dept -</option>
+                                    <option value="">- Select Dept -</option>
                                 </select>
                             </div>
 
                             <div>
                                 <label class="block text-xs font-medium text-gray-700 mb-1">To Dept:</label>
                                 <select id="toDeptSelect" class="w-full px-2 py-1.5 border border-gray-300 rounded bg-white text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                                    <option value="">- Pilih Dept -</option>
+                                    <option value="">- Select Dept -</option>
                                 </select>
                             </div>
 
@@ -1369,7 +1369,7 @@
         // Fungsi untuk edit row yang dipilih (sama dengan double click)
         window.editSelectedRow = function() {
             if (!window.selectedRowDocNo) {
-                customAlert('Silakan pilih data terlebih dahulu!', 'Warning');
+                customAlert('Please select data first!', 'Warning');
                 return;
             }
 

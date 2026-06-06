@@ -14,8 +14,9 @@
 
         <section class="glass-card">
             <header class="login-header">
-                <h1 class="project-title">IMAP</h1>
-                <p class="login-desc">Silakan masuk menggunakan akun Anda untuk melanjutkan.</p>
+                <h1 class="project-title">IMWA</h1>
+                <p class="project-subtitle">Inventory Management Web Application</p>
+                <p class="login-desc">Please log in to your account to continue.</p>
             </header>
 
             @if (session('success'))
@@ -36,7 +37,7 @@
                 @csrf
                 <div class="input-group">
                     <label for="email">Username</label>
-                    <input type="text" id="email" name="email" placeholder="Masukkan username Anda" value="{{ old('email') }}" required autocomplete="off" autofocus>
+                    <input type="text" id="email" name="email" placeholder="Enter your username" value="{{ old('email') }}" required autocomplete="off" autofocus>
                 </div>
 
                 <div class="input-group">
@@ -49,7 +50,7 @@
                     </div>
                 </div>
 
-                <button type="submit" class="btn-primary">Sign In</button>
+                <button type="submit" class="btn-primary">Log In</button>
             </form>
         </section>
     </main>
