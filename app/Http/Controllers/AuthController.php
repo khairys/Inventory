@@ -65,8 +65,8 @@ class AuthController extends Controller
             return back()->withErrors(['email' => 'Username atau password tidak tepat.'])->onlyInput('email');
 
         } catch (\Exception $e) {
-            return back()->withErrors(['email' => 'Terjadi kesalahan sistem. Silakan coba lagi.'])
-                ->onlyInput('email');
+            // Ini akan memunculkan error teknis aslinya di layar
+            dd($e->getMessage()); 
         }
     }
 
