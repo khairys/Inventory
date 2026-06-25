@@ -3,7 +3,7 @@
 $mysqlExe = 'C:\\laragon\\bin\\mysql\\mysql-8.4.3-winx64\\bin\\mysql.exe'
 $dbUser = 'root'
 $dbPass = ''
-$dbName = 'demo'
+$dbName = 'imwa'
 
 Write-Host "Running migrations (will wipe database)."
 php artisan migrate:fresh --force
