@@ -19,10 +19,12 @@
                         class="flex-1 px-3 py-2 rounded border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50 transition-colors">
                     Cancel
                 </button>
-                <a href="{{ route('logout') }}" 
-                   class="flex-1 px-3 py-2 rounded bg-red-600 text-white text-sm font-medium hover:bg-red-700 transition-colors text-center no-underline">
-                    Yes, Logout
-                </a>
+                <form method="POST" action="{{ route('logout') }}" class="flex-1 m-0">
+                   @csrf
+                   <button type="submit" class="w-full px-3 py-2 rounded bg-red-600 text-white text-sm font-medium hover:bg-red-700 transition-colors text-center">
+                       Yes, Logout
+                   </button>
+                </form>
             </div>
         </div>
     </div>

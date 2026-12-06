@@ -1,9 +1,9 @@
-# 📘 PANDUAN PENGGUNA SISTEM IMAP
-## Inventory Management Application Project - MEI
+# 📘 PANDUAN PENGGUNA SISTEM IMWA
+## Inventory Management Web App
 
 **Versi:** 1.0  
 **Tanggal:** Februari 2026  
-**Sistem:** IMAP - IM MEI (Inventory Management)
+**Sistem:** IMWA (Inventory Management Web App)
 
 ---
 
@@ -21,9 +21,9 @@
 
 ## 1. PENGENALAN SISTEM
 
-### Apa itu IMAP?
+### Apa itu IMWA?
 
-**IMAP (Inventory Management Application Project)** adalah sistem manajemen inventori berbasis web yang dirancang untuk mengelola pergerakan material di lingkungan MEI. Sistem ini membantu Anda:
+**IMWA (Inventory Management Web App)** adalah sistem manajemen inventori berbasis web yang dirancang untuk mengelola pergerakan material di lingkungan gudang perusahaan. Sistem ini membantu Anda:
 
 - ✅ Mencatat penerimaan material dari supplier atau departemen lain
 - ✅ Mengelola pengeluaran material ke departemen atau project
@@ -51,7 +51,7 @@
 ### Langkah-langkah Login:
 
 1. **Buka Browser**
-   - Ketik alamat: `http://[alamat-server]/IMAP`
+   - Ketik alamat: `http://[alamat-server]/imwa`
    - Atau klik shortcut yang disediakan
 
 2. **Halaman Login**

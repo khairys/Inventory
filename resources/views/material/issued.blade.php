@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Material Issued - IM MEI</title>
+    <title>Material Issued - IMWA</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     
     {{-- Preconnect untuk performance --}}
@@ -59,7 +59,7 @@
                 <div class="flex justify-between items-start gap-3">
                     <div class="flex-1 min-w-0">
                         <h3 class="text-sm sm:text-base font-semibold text-gray-800 page-title">
-                            Material Issued - IM MEI
+                            Material Issued - IMWA
                         </h3>
                         <p class="text-xs text-gray-500">Pengeluaran Material Keluar - Inventory Management</p>
                     </div>

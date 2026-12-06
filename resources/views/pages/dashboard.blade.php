@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - IM MEI</title>
+    <title>Dashboard - IMWA</title>
     
     <!-- Optimalisasi -->
     <link rel="preconnect" href="https://cdn.tailwindcss.com">
@@ -32,7 +32,7 @@
                 <div class="flex justify-between items-start gap-3">
                     <div class="flex-1 min-w-0">
                         <h3 class="text-sm sm:text-base font-semibold text-gray-800 page-title">
-                            Dashboard - IM MEI
+                            Dashboard - IMWA
                         </h3>
                         <p class="text-xs text-gray-500">Dashboard Inventory Management • {{ date('d M Y, H:i') }}</p>
                     </div>

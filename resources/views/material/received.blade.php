@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Material Received - IM MEI</title>
+    <title>Material Received - IMWA</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     
     <!-- Pra-koneksi ke CDN -->
@@ -73,7 +73,7 @@
                 <div class="flex justify-between items-start gap-3">
                     <div class="flex-1 min-w-0">
                         <h3 class="text-sm sm:text-base font-semibold text-gray-800 page-title">
-                            Material Received - IM MEI
+                            Material Received - IMWA
                         </h3>
                         <p class="text-xs text-gray-500">Penerimaan Material Masuk - Inventory Management</p>
                     </div>

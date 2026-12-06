@@ -38,7 +38,7 @@
 <nav id="desktopSidebar" class="hidden lg:flex w-64 shrink-0 flex-col px-6 py-7 rounded-2xl shadow-xl h-full">
     <div class="mb-9 pb-5">
         <h2 class="text-[1.75rem] font-bold text-white m-0">
-            IM<span class="text-blue-400 font-bold">MEI</span>
+            IM<span class="text-blue-400 font-bold">WA</span>
         </h2>
     </div>
     <ul class="flex-1 flex flex-col gap-1.5 p-0 m-0 list-none overflow-y-auto sidebar-menu-scroll">
@@ -88,7 +88,7 @@
     <div class="flex items-center justify-between px-3 sm:px-4 py-2.5 sm:py-3">
         <div class="flex items-center gap-2 shrink-0">
             <h2 class="text-lg sm:text-xl md:text-2xl font-bold text-white m-0 whitespace-nowrap">
-                IM<span class="text-blue-400 font-bold">MEI</span>
+                IM<span class="text-blue-400 font-bold">WA</span>
             </h2>
         </div>
         
@@ -213,10 +213,12 @@
                         class="flex-1 px-3 py-2 rounded border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50 transition-colors">
                     Cancel
                 </button>
-                <a href="{{ route('logout') }}" 
-                   class="flex-1 px-3 py-2 rounded bg-red-600 text-white text-sm font-medium hover:bg-red-700 transition-colors text-center no-underline">
-                    Yes, Logout
-                </a>
+                <form method="POST" action="{{ route('logout') }}" class="flex-1 m-0">
+                   @csrf
+                   <button type="submit" class="w-full px-3 py-2 rounded bg-red-600 text-white text-sm font-medium hover:bg-red-700 transition-colors text-center">
+                       Yes, Logout
+                   </button>
+                </form>
             </div>
         </div>
     </div>

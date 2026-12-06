@@ -38,6 +38,8 @@ class AuthController extends Controller
                 if (isset($user->LogonStatus) && $user->LogonStatus === 'OK' && 
                     isset($user->PasswordStatus) && $user->PasswordStatus === 'OK') {
                     
+                    $request->session()->regenerate();
+
                     Session::put('user', [
                         'UserId' => $user->UserId,
                         'UserLogon' => $user->UserLogon ?? $username,
@@ -77,7 +79,9 @@ class AuthController extends Controller
         Session::forget('user_modules');
         Session::forget('remember_user');
         Session::flush();
-        
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
         return redirect()->route('login')->with('success', 'Anda telah berhasil logout.');
     }
 

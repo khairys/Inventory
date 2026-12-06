@@ -554,7 +554,7 @@ class IssuedController extends Controller
             $spreadsheet = new Spreadsheet();
             $sheet = $spreadsheet->getActiveSheet();
             $spreadsheet->getProperties()
-                ->setCreator("IMAP Inventory")
+                ->setCreator("IMWA Inventory")
                 ->setTitle("Material Issued Report");
 
             $headers = ['Date', 'Doc Series', 'Doc No', 'Reff No', 'Dept From', 'Dept To', 'Vehicle', 'Driver', 'Ship To', 'Location', 'Remark', 'Status'];
@@ -634,7 +634,7 @@ class IssuedController extends Controller
             $spreadsheet = new Spreadsheet();
             $sheet = $spreadsheet->getActiveSheet();
             $spreadsheet->getProperties()
-                ->setCreator("IMAP Inventory")
+                ->setCreator("IMWA Inventory")
                 ->setTitle("Material Issued Detail - " . $docNo);
 
             $sheet->mergeCells('A1:J1');

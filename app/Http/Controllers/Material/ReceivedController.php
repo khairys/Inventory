@@ -418,7 +418,7 @@ return response()->json([
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
         $spreadsheet->getProperties()
-            ->setCreator("IMAP Inventory")
+            ->setCreator("IMWA Inventory")
             ->setTitle("Material Received Report");
 
         $headers = ['Date', 'Doc Series', 'Doc No', 'Ref Number', 'Dept From', 'Dept To', 'Remark', 'Created By', 'Created Date', 'Payment Due', 'Vendor', 'Status'];
@@ -598,7 +598,7 @@ return response()->json([
             $spreadsheet = new Spreadsheet();
             $sheet = $spreadsheet->getActiveSheet();
             $spreadsheet->getProperties()
-                ->setCreator("IMAP Inventory")
+                ->setCreator("IMWA Inventory")
                 ->setTitle("Material Received Detail - " . $docNo);
 
             // Header title
